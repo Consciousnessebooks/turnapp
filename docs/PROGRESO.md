@@ -2,7 +2,7 @@
 Actualizado: 2026-12-16 (hora Argentina) — Fase 1b-2 aprobada por los revisores; PR abierto, esperando CI y merge
 Fase actual: 1b-2 — Base visual (PR abierto)
 Rama de trabajo: claude/stoic-ride-yk4por (base: 84494b1)
-PR abierto: ninguno
+PR abierto: #7 (https://github.com/Consciousnessebooks/turnapp/pull/7)
 Último commit verificado: 1e76d3e — npm ci, lint, typecheck (3 tsconfig), 338 unit, build, size 64,83/150 kB, e2e 34/34, audit high 0, gitleaks rango y árbol limpios, exit 0 (.verificacion/1e76d3e/)
 ## Arranque (terminado 2026-11-16)
 - [x] 1. CLAUDE.md cargado; los 7 subagentes aparecen en la herramienta de agentes

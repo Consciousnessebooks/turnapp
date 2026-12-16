@@ -71,6 +71,17 @@ Martín sube el kit a `main` antes de la primera sesión (guía). Por eso `CLAUD
 ## Registro de decisiones nuevas (Claude Code)
 _(agregá acá, la más nueva arriba)_
 
+### N-13 · 2026-12-16 · Fase 1b-1: tooling, CI y headers
+- **Versiones:** la última publicada hace al menos 2 semanas (fecha del tag o de npm). Actions fijadas por SHA de commit: checkout v7.0.1 (3d3c42e, 2026-07-17), setup-node v7.2.0 (8fccf15, 2026-12-01), cache v6.1.0 (55cc834, 2026-06-23). Gitleaks por imagen `v8.30.1` con digest (tag del 2026-03-12). Fuente: `git ls-remote` + fecha del commit del tag en github.com, consultado 2026-12-16.
+- **Monolito fuera del lint y de Prettier:** `src/App.jsx` tiene 17 errores de ESLint (reglas de react-hooks v7: `Date.now` en render, funciones usadas antes de declararse; props sin usar). Corregirlos ahí es reescribir el monolito; se va extrayendo en la Fase 1b-3 y cada pieza extraída entra al lint estricto. Tampoco se reformatea (diff enorme sin valor). `allowJs: false`: TypeScript solo revisa los `.ts`/`.tsx`.
+- **`restrict-template-expressions` con `allowNumber`:** interpolar números en textos es seguro; es configuración de la regla, no un desactivado.
+- **CSP provisoria:** `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com` y `font-src 'self' https://fonts.gstatic.com`, porque el monolito usa estilos en línea, un `<style>` y DM Sans de Google. Se quitan en la 1b-2 (fuente autoalojada) y la 1b-3 (CSS Modules). `script-src 'self'` sin excepciones desde ya. Sin `upgrade-insecure-requests` (rompe `vite preview` en http://localhost; HSTS ya cubre producción).
+- **Fuente única de headers:** `public/_headers` (formato Cloudflare). `vite preview` lee la regla `/*` (así el e2e ve la CSP real) y un test unitario compara `vercel.json` con `_headers`. `dist/_headers` queda publicado en Vercel como archivo estático: no tiene nada sensible.
+- **Fallback SPA:** Vercel reescribe a `/index.html` todo salvo `/assets/`, `/icons/`, `/sw.js`, `/manifest.webmanifest`, `/manifest.json` y `/favicon.svg`. En Cloudflare, `not_found_handling: single-page-application` sirve el index en navegaciones; que los assets inexistentes den 404 queda `[VERIFICAR]` en la Fase 1c (puede requerir `run_worker_first`).
+- **Gitleaks en CI por rango:** el historial viejo tiene 3 hallazgos ya rotados (N-08, N-09), así que se escanean los commits nuevos del PR o push más todos los archivos del árbol actual (`gitleaks dir`). El escaneo de todo el historial se corre a mano en cada fase y debe seguir dando exactamente esos 3.
+- **Presupuesto de tamaño:** 150 kB gzip para JS+CSS inicial (el límite de `/ingresar` de §8.1) mientras haya un solo bundle; con el router de la 1b-3 se separa por ruta.
+- **`npm ci --ignore-scripts` en CI:** ninguna dependencia necesita scripts de instalación (Vite 8 usa binarios opcionales; los navegadores se instalan aparte).
+
 ### N-12 · 2026-12-16 · Dominio postergado: la Fase 1c se hace más adelante
 Textual de Martín (chat): "sigamos sin el dominio por el momento, luego migramos todo".
 - Se sigue con la Fase 1b sobre el origen actual (turnapp-4typ.vercel.app). M-06 (compra de miturnapp.com.ar) queda en pausa, no cancelado.

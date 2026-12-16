@@ -15,11 +15,9 @@ const BOTONES_LOGIN = [
 ] as const;
 
 let problemas: string[];
-let paginaActual: Page;
 
 test.beforeEach(async ({ page }) => {
   problemas = [];
-  paginaActual = page;
   await registrarViolacionesCsp(page);
   // Nunca le pegamos a un proyecto de Supabase real desde el humo.
   await page.route('**/*.supabase.co/**', (ruta) => ruta.abort());
@@ -33,9 +31,9 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Tu agenda clínica');
 });
 
-test.afterEach(async () => {
+test.afterEach(async ({ page }) => {
   expect(problemas, 'errores o warnings en la consola').toEqual([]);
-  expect(await leerViolacionesCsp(paginaActual), 'violaciones de CSP').toEqual([]);
+  expect(await leerViolacionesCsp(page), 'violaciones de CSP').toEqual([]);
 });
 
 async function abrirLogin(page: Page, nombre: string, titulo: string) {

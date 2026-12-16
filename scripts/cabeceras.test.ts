@@ -60,6 +60,27 @@ describe('leerCabeceras', () => {
   });
 });
 
+describe('leerCabeceras: cabeceras repetidas', () => {
+  it('falla con número de línea si una regla repite una cabecera', () => {
+    expect(() => leerCabeceras('/*\n  A: 1\n  B: 2\n  A: 3\n')).toThrow(
+      /línea 4: cabecera A repetida/,
+    );
+  });
+
+  it('compara los nombres sin distinguir mayúsculas', () => {
+    expect(() =>
+      leerCabeceras('# x\n/*\n  X-Frame-Options: DENY\n  x-frame-options: SAMEORIGIN\n'),
+    ).toThrow(/línea 4: cabecera x-frame-options repetida/);
+  });
+
+  it('la misma cabecera en reglas distintas no es repetida', () => {
+    expect(leerCabeceras('/*\n  Cache-Control: a\n/assets/*\n  cache-control: b\n')).toEqual([
+      { ruta: '/*', cabeceras: { 'Cache-Control': 'a' } },
+      { ruta: '/assets/*', cabeceras: { 'cache-control': 'b' } },
+    ]);
+  });
+});
+
 describe('cabecerasGlobales', () => {
   it('devuelve las cabeceras de /*', () => {
     expect(cabecerasGlobales(leerCabeceras('/x\n  A: 1\n/*\n  B: 2\n'))).toEqual({ B: '2' });
@@ -77,7 +98,8 @@ function sourceDeVercel(ruta: string): string {
 function comoObjeto(bloque: BloqueVercel): Record<string, string> {
   const salida: Record<string, string> = {};
   for (const { key, value } of bloque.headers) {
-    expect(salida, `cabecera repetida ${key} en ${bloque.source}`).not.toHaveProperty(key);
+    const repetida = Object.keys(salida).some((n) => n.toLowerCase() === key.toLowerCase());
+    expect(repetida, `cabecera repetida ${key} en ${bloque.source}`).toBe(false);
     salida[key] = value;
   }
   return salida;
@@ -142,7 +164,10 @@ describe('public/_headers y vercel.json', () => {
     });
 
     it('trae HSTS, nosniff, Referrer-Policy y Permissions-Policy', () => {
-      expect(globales['Strict-Transport-Security']).toMatch(/max-age=\d{8,}/);
+      const hsts = globales['Strict-Transport-Security'] ?? '';
+      // §7.1: al menos un año; hoy son dos (63072000).
+      expect(Number(/max-age=(\d+)/.exec(hsts)?.[1])).toBeGreaterThanOrEqual(31536000);
+      expect(hsts).toBe('max-age=63072000; includeSubDomains');
       expect(globales['X-Content-Type-Options']).toBe('nosniff');
       expect(globales['Referrer-Policy']).toBe('no-referrer');
       expect(globales['Permissions-Policy']).toBeTruthy();

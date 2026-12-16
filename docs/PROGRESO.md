@@ -1,9 +1,9 @@
 # PROGRESO — TURNAPP
-Actualizado: 2026-12-16 (hora Argentina) — Fase 1b-1 verificada localmente; puerta de revisión en curso
+Actualizado: 2026-12-16 (hora Argentina) — PR #4 (Fase 1b-1) abierto, CI corriendo
 Fase actual: 1b-1 — Tooling y CI (en curso)
 Rama de trabajo: claude/stoic-ride-yk4por (base: 84494b1)
-PR abierto: ninguno
-Último commit verificado: ea3b2de — npm ci, lint, typecheck, 46 unit, build, size 59,78/150 kB, e2e 18/18, audit 0, gitleaks rango y árbol limpios (historial: los 3 ya rotados), exit 0 (.verificacion/ea3b2de/)
+PR abierto: #4 https://github.com/Consciousnessebooks/turnapp/pull/4
+Último commit verificado: daf9a0b — npm ci, lint, typecheck, 59 unit, build, size 59,78/150 kB, e2e 18/18 con CSP, audit 0, gitleaks rango y árbol limpios (historial: los 3 ya rotados), exit 0 (.verificacion/daf9a0b/)
 ## Arranque (terminado 2026-11-16)
 - [x] 1. CLAUDE.md cargado; los 7 subagentes aparecen en la herramienta de agentes
 - [x] 2. `bash .claude/hooks/probar-guardia.sh` → "TODAS LAS PRUEBAS PASARON (118 casos)", exit 0. `git push origin main` real → "BLOQUEADO por .claude/hooks/guardia.sh: push a main prohibido"
@@ -22,10 +22,10 @@ PR abierto: ninguno
 - [x] 4. Headers y CSP en public/_headers, vercel.json, wrangler.jsonc y vite preview (6772913)
 - [x] 5. ci.yml + Dependabot + control de secretos de Supabase (c02d158)
 - [x] 6. Tests de qa-testing: 46 unit, e2e 18/18 con CSP (035f8d2, ea3b2de)
-- [ ] 7. Puerta de revisión: revisor-codigo, auditor-seguridad, arquitecto-supabase (qa-testing APROBADO)
-- [ ] 8. PR y CI verde en el HEAD
+- [x] 7. Puerta de revisión: qa-testing, revisor-codigo, auditor-seguridad y arquitecto-supabase APROBADO; ajustes aplicados (efe918e..daf9a0b)
+- [ ] 8. PR #4 abierto; falta CI verde en el HEAD y el merge de Martín
 ## Próximo paso
-Cerrar la puerta de revisión de la 1b-1 y abrir el PR; después 1b-2 (base visual) apilada.
+CI verde del #4 → pedir merge. Mientras tanto, 1b-2 (base visual) apilada sin PR.
 ## Esperando a Martín
 - Nada por ahora. M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
 ## Decisiones pendientes de Martín

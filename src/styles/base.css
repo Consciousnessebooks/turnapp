@@ -15,7 +15,7 @@ html {
 body {
   font-family: var(--font);
   background: var(--dark-bg-1);
-  color: var(--ink);
+  color: var(--on-dark-text);
   line-height: 1.4;
 }
 

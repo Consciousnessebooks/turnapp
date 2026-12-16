@@ -31,11 +31,11 @@ PR abierto: #7 (https://github.com/Consciousnessebooks/turnapp/pull/7)
 - [x] 4. Service worker mínimo, página sin conexión, manifest único e íconos (0a26f89, 198822d)
 - [x] 5. Tests de qa-testing: contraste, componentes, SW, manifest, offline e instalabilidad (ee4f89b)
 - [x] 6. Puerta de revisión: qa-testing, revisor-codigo, auditor-seguridad y frontend-ux APROBADO en 1e76d3e; ajustes aplicados (77923af..1e76d3e)
-- [ ] 7. PR, CI verde y merge
+- [ ] 7. PR #7 abierto; CI verde en 27bcdc2 (run 49928096390); falta el merge de Martín
 ## Próximo paso
 CI verde del PR de la Fase 1b-2 y merge de Martín ("Squash and merge"); después verificar producción y arrancar la Fase 1b-3.
 ## Esperando a Martín
-- Nada por ahora. M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
+- Merge del PR #7 con "Squash and merge". M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
 ## Decisiones pendientes de Martín
 - Profesional piloto (se pregunta en la Puerta del piloto, M-16)
 ## Problemas conocidos e intentos fallidos

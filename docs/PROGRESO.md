@@ -1,9 +1,9 @@
 # PROGRESO — TURNAPP
-Actualizado: 2026-12-16 (hora Argentina) — Fase 1b-1 en curso; dominio postergado (N-12)
+Actualizado: 2026-12-16 (hora Argentina) — Fase 1b-1 verificada localmente; puerta de revisión en curso
 Fase actual: 1b-1 — Tooling y CI (en curso)
 Rama de trabajo: claude/stoic-ride-yk4por (base: 84494b1)
 PR abierto: ninguno
-Último commit verificado: 712cc02 — npm ci, build, humo 10/10, gitleaks del PR y bundle sin claves, exit 0 (.verificacion/712cc02/)
+Último commit verificado: ea3b2de — npm ci, lint, typecheck, 46 unit, build, size 59,78/150 kB, e2e 18/18, audit 0, gitleaks rango y árbol limpios (historial: los 3 ya rotados), exit 0 (.verificacion/ea3b2de/)
 ## Arranque (terminado 2026-11-16)
 - [x] 1. CLAUDE.md cargado; los 7 subagentes aparecen en la herramienta de agentes
 - [x] 2. `bash .claude/hooks/probar-guardia.sh` → "TODAS LAS PRUEBAS PASARON (118 casos)", exit 0. `git push origin main` real → "BLOQUEADO por .claude/hooks/guardia.sh: push a main prohibido"
@@ -13,14 +13,19 @@ PR abierto: ninguno
 - [x] 6. Pedido pendiente: M-14 variante A (se manda con el informe de Fase 0). M-01 completo.
 ## Fase 0 (mergeada 2026-11-16, #2 → 84494b1)
 - Diagnóstico en docs/DIAGNOSTICO.md; 5 revisores APROBADO.
+## Fase 1a (mergeada 2026-11-17, #3 → 7996e27)
+- Hotfix del login, versiones exactas, humo e2e; producción verificada.
 ## Checklist de la fase
-- [x] 1. Login conectado a handleLogin con error controlado; props del panel; Admin cierra sesión; claves desde variables (394f615)
-- [x] 2. Versiones exactas, package-lock.json, @playwright/test 1.63.0, .env.example (414ee71)
-- [x] 3. e2e/humo.spec.ts (qa-testing) en 360 y 1280: 10 passed, exit 0 (17505e7)
-- [x] 4. Puerta de revisión: revisor-codigo, qa-testing, frontend-ux y auditor-seguridad APROBADO (712cc02)
-- [x] 5. PR #3 mergeado (7996e27). Producción sirve index-CxcV4X5h.js (mismo build que 712cc02); Playwright contra https://turnapp-4typ.vercel.app/: error controlado visible, sin errores de consola
+- [x] 1. Vite 8 y herramientas con versión exacta, audit 0 (0759da9)
+- [x] 2. claveEsSecreta extraída a src/lib/claves.ts (e353d8f)
+- [x] 3. TypeScript estricto, ESLint, Prettier, Vitest, size-limit, .nvmrc, engines (be77e6e)
+- [x] 4. Headers y CSP en public/_headers, vercel.json, wrangler.jsonc y vite preview (6772913)
+- [x] 5. ci.yml + Dependabot + control de secretos de Supabase (c02d158)
+- [x] 6. Tests de qa-testing: 46 unit, e2e 18/18 con CSP (035f8d2, ea3b2de)
+- [ ] 7. Puerta de revisión: revisor-codigo, auditor-seguridad, arquitecto-supabase (qa-testing APROBADO)
+- [ ] 8. PR y CI verde en el HEAD
 ## Próximo paso
-Fase 1b-1: Vite 8 y herramientas fijadas (0759da9, audit 0, humo 10/10); faltan tsconfig, ESLint/Prettier, Vitest, headers/CSP, size-limit, Dependabot y workflow de CI.
+Cerrar la puerta de revisión de la 1b-1 y abrir el PR; después 1b-2 (base visual) apilada.
 ## Esperando a Martín
 - Nada por ahora. M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
 ## Decisiones pendientes de Martín

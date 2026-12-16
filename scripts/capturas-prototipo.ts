@@ -9,7 +9,13 @@ const URL_PROTOTIPO = 'http://localhost:5180/';
 const SALIDA = new URL('../docs/prototipo/capturas/', import.meta.url);
 const FECHA_FIJA = new Date('2026-12-15T10:30:00-03:00');
 
-type Paso = { nombre: string; accion: (p: Page) => Promise<void>; modal?: boolean };
+type Paso = {
+  nombre: string;
+  accion: (p: Page) => Promise<void>;
+  modal?: boolean;
+  /** Captura apenas termina la acción (estados que duran poco, como "Verificando..."). */
+  sinEspera?: boolean;
+};
 
 const boton = (p: Page, nombre: string | RegExp) =>
   p.getByRole('button', { name: nombre }).first().click();
@@ -61,6 +67,48 @@ const PASOS: Paso[] = [
   { nombre: '16-admin-dashboard', accion: entrarComo('Admin') },
   { nombre: '17-admin-profesionales', accion: (p) => boton(p, 'Profesionales') },
   { nombre: '18-admin-plataforma', accion: (p) => boton(p, 'Plataforma') },
+  {
+    nombre: '19-login-verificando',
+    accion: async (p) => {
+      await p.goto(URL_PROTOTIPO);
+      await boton(p, 'Ver demo');
+      await boton(p, /Ingresar/);
+    },
+    sinEspera: true,
+  },
+  {
+    nombre: '20-modal-cancelar-turno-profesional',
+    accion: async (p) => {
+      await p.waitForTimeout(800);
+      await p.locator('button:has(svg.lucide-x)').first().click();
+    },
+    modal: true,
+  },
+  {
+    nombre: '21-alerta-expandida',
+    accion: async (p) => {
+      await boton(p, /^Alertas/);
+      await boton(p, /canceló/);
+    },
+  },
+  { nombre: '22-toast-y-aviso', accion: (p) => boton(p, /Enviar recordatorio mensual/) },
+  {
+    nombre: '23-portal-calendario',
+    accion: async (p) => {
+      await boton(p, /^Pacientes$/);
+      await boton(p, 'Portal');
+      await boton(p, 'Calendario');
+    },
+  },
+  {
+    nombre: '24-modal-cancelar-turno-paciente',
+    accion: async (p) => {
+      await boton(p, 'Lista');
+      await p.getByRole('button', { name: 'Cancelar', exact: true }).last().click();
+    },
+    modal: true,
+  },
+  { nombre: '25-modal-editar-telefono', accion: (p) => boton(p, 'Editar'), modal: true },
 ];
 
 async function capturar(ancho: number): Promise<void> {
@@ -70,7 +118,7 @@ async function capturar(ancho: number): Promise<void> {
   await pagina.route(/fonts\.(googleapis|gstatic)\.com/, (ruta) => ruta.abort());
   for (const paso of PASOS) {
     await paso.accion(pagina);
-    await pagina.waitForTimeout(600);
+    if (!paso.sinEspera) await pagina.waitForTimeout(600);
     const archivo = new URL(`${paso.nombre}-${String(ancho)}.jpg`, SALIDA);
     await pagina.screenshot({
       path: archivo.pathname,

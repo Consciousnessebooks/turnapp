@@ -1,9 +1,9 @@
 # PROGRESO — TURNAPP
-Actualizado: 2026-12-16 (hora Argentina) — Fase 1b-1 mergeada (#4) y verificada en producción
-Fase actual: 1b-2 — Base visual (por empezar)
+Actualizado: 2026-12-16 (hora Argentina) — Fase 1b-2 verificada localmente; puerta de revisión en curso
+Fase actual: 1b-2 — Base visual (en revisión)
 Rama de trabajo: claude/stoic-ride-yk4por (base: 84494b1)
 PR abierto: ninguno
-Último commit verificado: daf9a0b — npm ci, lint, typecheck, 59 unit, build, size 59,78/150 kB, e2e 18/18 con CSP, audit 0, gitleaks rango y árbol limpios (historial: los 3 ya rotados), exit 0 (.verificacion/daf9a0b/)
+Último commit verificado: 39fa426 — npm ci, lint, typecheck (3 tsconfig), 240 unit, build, size 64,74/150 kB, e2e 34/34, audit high 0, gitleaks rango y árbol limpios, exit 0 (.verificacion/39fa426/)
 ## Arranque (terminado 2026-11-16)
 - [x] 1. CLAUDE.md cargado; los 7 subagentes aparecen en la herramienta de agentes
 - [x] 2. `bash .claude/hooks/probar-guardia.sh` → "TODAS LAS PRUEBAS PASARON (118 casos)", exit 0. `git push origin main` real → "BLOQUEADO por .claude/hooks/guardia.sh: push a main prohibido"
@@ -25,7 +25,13 @@ PR abierto: ninguno
 - [x] 7. Puerta de revisión: qa-testing, revisor-codigo, auditor-seguridad y arquitecto-supabase APROBADO; ajustes aplicados (efe918e..daf9a0b)
 - [x] 8. CI verde en 9189599 (run 49916832323). Mergeado #4 → 93f68d4. Producción: CSP, HSTS 2 años, nosniff, DENY, no-referrer, Permissions-Policy; /panel/hoy 200; /assets inexistente 404; Playwright 360 y 1280 en / y /panel/hoy: 0 violaciones de CSP, 0 errores de consola
 ## Checklist de la fase
-- [ ] 1. 1b-2: tokens.css + test de contraste, componentes base, fuente autoalojada (saca Google Fonts de la CSP), SW mínimo, manifest único, prototipo y capturas
+- [x] 1. Fuente autoalojada y CSP sin Google Fonts; tokens.css y base.css (02cb815)
+- [x] 2. Prototipo con `npm run prototipo` y 36 capturas de referencia (e4ff16c)
+- [x] 3. Componentes base accesibles de frontend-ux (381492b)
+- [x] 4. Service worker mínimo, página sin conexión, manifest único e íconos (0a26f89, 198822d)
+- [x] 5. Tests de qa-testing: contraste, componentes, SW, manifest, offline e instalabilidad (ee4f89b)
+- [ ] 6. Puerta de revisión: revisor-codigo, auditor-seguridad, frontend-ux (qa-testing hecho)
+- [ ] 7. PR, CI verde y merge
 ## Próximo paso
 Fase 1b-2 — Base visual (ESPECIFICACION §9, §4, §7.2).
 ## Esperando a Martín

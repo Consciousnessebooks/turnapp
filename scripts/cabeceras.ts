@@ -22,6 +22,10 @@ export function leerCabeceras(texto: string): ReglaDeCabeceras[] {
       throw new Error(`public/_headers, línea ${String(indice + 1)}: formato inválido`);
     }
     const nombre = linea.slice(0, separador).trim();
+    // Cloudflare uniría los dos valores con una coma: se exige un solo valor por cabecera.
+    if (Object.keys(actual.cabeceras).some((n) => n.toLowerCase() === nombre.toLowerCase())) {
+      throw new Error(`public/_headers, línea ${String(indice + 1)}: cabecera ${nombre} repetida`);
+    }
     actual.cabeceras[nombre] = linea.slice(separador + 1).trim();
   }
   return reglas;

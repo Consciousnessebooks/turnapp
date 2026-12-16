@@ -1,9 +1,9 @@
 # Fuente única de los headers de seguridad y caché (ESPECIFICACION §7.1).
 # La usan Cloudflare (este archivo), `vite preview` (vite.config.ts) y vercel.json (un test
-# verifica que coincidan). CSP provisoria hasta la Fase 1b-2: 'unsafe-inline' en estilos y
-# Google Fonts, porque el monolito usa estilos en línea y carga DM Sans de Google (N-13).
+# verifica que coincidan). CSP provisoria hasta la Fase 1b-3: 'unsafe-inline' en estilos, porque
+# el monolito usa estilos en línea (N-13, N-14). La fuente ya es propia (sin Google Fonts).
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://hszobstcatbyzijbdnpv.supabase.co wss://hszobstcatbyzijbdnpv.supabase.co; img-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://hszobstcatbyzijbdnpv.supabase.co wss://hszobstcatbyzijbdnpv.supabase.co; img-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
   Strict-Transport-Security: max-age=63072000; includeSubDomains
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY

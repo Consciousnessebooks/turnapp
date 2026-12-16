@@ -66,4 +66,13 @@ describe('claveEsSecreta', () => {
   it('"sb_secret_" en el medio de la clave no la vuelve secreta', () => {
     expect(claveEsSecreta('sb_publishable_sb_secret_ficticia')).toBe(false);
   });
+
+  it('ignora espacios y saltos de línea alrededor de la clave', () => {
+    expect(claveEsSecreta(' sb_secret_x\n')).toBe(true);
+    expect(claveEsSecreta('\tsb_secret_ficticia\r\n')).toBe(true);
+    expect(claveEsSecreta(` ${jwtFicticio('{"role":"service_role"}')}`)).toBe(true);
+    expect(claveEsSecreta(`\n${jwtFicticio('{"role":"anon"}')} `)).toBe(false);
+    expect(claveEsSecreta('   ')).toBe(false);
+    expect(claveEsSecreta('\n\t ')).toBe(false);
+  });
 });

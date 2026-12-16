@@ -34,7 +34,8 @@
   --primary-text: #0e7490;
   --success-text: #047857;
   --warning-text: #b45309;
-  --danger-text: #dc2626;
+  --danger-text: #dc2626; /* sobre blanco (4,83:1) */
+  --danger-text-on-bg: #b91c1c; /* sobre --danger-bg: #dc2626 da 4,41:1 y no llega a AA */
   --on-dark-text-2: #94a3b8;
   --on-primary-text-2: rgba(255, 255, 255, 0.88);
 

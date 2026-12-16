@@ -1,0 +1,49 @@
+/* Toast (ESPECIFICACION §4.2): abajo a la derecha, colores --toast-*. */
+.region {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  left: 1.25rem;
+  z-index: 9999;
+  display: flex;
+  justify-content: flex-end;
+  pointer-events: none;
+}
+
+.toast {
+  animation: slideUp 0.3s ease;
+  max-width: 21.25rem;
+  padding: 0.75rem 1.25rem;
+  border-radius: 0.75rem;
+  box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.2);
+  color: #ffffff;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  pointer-events: auto;
+}
+
+.success {
+  background: var(--toast-success);
+}
+
+.info {
+  background: var(--toast-info);
+}
+
+.error {
+  background: var(--toast-error);
+}
+
+/* Keyframes locales: CSS Modules renombra los nombres de animación; prefers-reduced-motion
+   lo resuelve base.css. */
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

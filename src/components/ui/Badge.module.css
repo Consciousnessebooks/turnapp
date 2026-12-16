@@ -1,0 +1,15 @@
+/* Badge (ESPECIFICACION §4.1): radio 6px, fondo al ~9 % y borde al ~19 % del color.
+   El color llega como custom property (valor dinámico). */
+.badge {
+  display: inline-block;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid transparent;
+  border-color: color-mix(in srgb, var(--badge-color) 19%, transparent);
+  border-radius: var(--radius-badge);
+  background: color-mix(in srgb, var(--badge-color) 9%, transparent);
+  color: var(--badge-text);
+  font-size: var(--fs-label);
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}

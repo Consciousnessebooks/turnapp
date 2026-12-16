@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # En main no se cancela: cada push tiene que pasar gitleaks sobre sus propios commits.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  GITLEAKS_IMAGE: zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+
+jobs:
+  verificar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # El historial viejo tiene secretos ya rotados (docs/DECISIONES.md): se escanean solo los
+      # commits nuevos de cada PR o push, más todos los archivos del árbol actual.
+      - name: Gitleaks (commits nuevos)
+        env:
+          BASE_PR: ${{ github.event.pull_request.base.sha }}
+          ANTES_PUSH: ${{ github.event.before }}
+        run: |
+          base="${BASE_PR:-$ANTES_PUSH}"
+          if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ]; then
+            rango="-1"
+          else
+            rango="$base..HEAD"
+          fi
+          echo "Rango: $rango"
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" -w /repo "$GITLEAKS_IMAGE" \
+            git /repo --log-opts="$rango" --redact --no-banner --exit-code 1
+
+      - name: Gitleaks (árbol actual)
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo:ro" "$GITLEAKS_IMAGE" \
+            dir /repo --redact --no-banner --exit-code 1
+
+      - name: Secretos de Supabase solo en workflows permitidos
+        run: bash scripts/ci/sin-secretos-supabase.sh
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci --ignore-scripts
+
+      - name: Auditoría de dependencias
+        run: npm audit --audit-level=high
+
+      - name: Lint y formato
+        run: npm run lint
+
+      - name: Tipos
+        run: npm run typecheck
+
+      - name: Tests unitarios
+        run: npm run test -- --run
+
+      - name: Build
+        run: npm run build
+
+      - name: Presupuesto de tamaño
+        run: npm run size
+
+      - name: Versión de Playwright
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Caché de navegadores
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      - name: Instalar Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E (360 y 1280 px)
+        run: npm run test:e2e -- --trace off

@@ -71,6 +71,32 @@ Martín sube el kit a `main` antes de la primera sesión (guía). Por eso `CLAUD
 ## Registro de decisiones nuevas (Claude Code)
 _(agregá acá, la más nueva arriba)_
 
+### N-13 · 2026-12-16 · Fase 1b-1: tooling, CI y headers
+- **Versiones:** la última publicada hace al menos 2 semanas (fecha del tag o de npm). Actions fijadas por SHA de commit: checkout v7.0.1 (3d3c42e, 2026-07-17), setup-node v7.2.0 (8fccf15, 2026-12-01), cache v6.1.0 (55cc834, 2026-06-23). Gitleaks por imagen `v8.30.1` con digest (tag del 2026-03-12). Fuente: `git ls-remote` + fecha del commit del tag en github.com, consultado 2026-12-16.
+- **Monolito fuera del lint y de Prettier:** `src/App.jsx` tiene 17 errores de ESLint (reglas de react-hooks v7: `Date.now` en render, funciones usadas antes de declararse; props sin usar). Corregirlos ahí es reescribir el monolito; se va extrayendo en la Fase 1b-3 y cada pieza extraída entra al lint estricto. Tampoco se reformatea (diff enorme sin valor). `allowJs: false`: TypeScript solo revisa los `.ts`/`.tsx`.
+- **`restrict-template-expressions` con `allowNumber`:** interpolar números en textos es seguro; es configuración de la regla, no un desactivado.
+- **CSP provisoria:** `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com` y `font-src 'self' https://fonts.gstatic.com`, porque el monolito usa estilos en línea, un `<style>` y DM Sans de Google. Se quitan en la 1b-2 (fuente autoalojada) y la 1b-3 (CSS Modules). `script-src 'self'` sin excepciones desde ya. Sin `upgrade-insecure-requests` (rompe `vite preview` en http://localhost; HSTS ya cubre producción).
+- **Fuente única de headers:** `public/_headers` (formato Cloudflare). `vite preview` lee la regla `/*` (así el e2e ve la CSP real) y un test unitario compara `vercel.json` con `_headers`. `dist/_headers` queda publicado en Vercel como archivo estático: no tiene nada sensible.
+- **Fallback SPA:** Vercel reescribe a `/index.html` todo salvo `/assets/`, `/icons/`, `/sw.js`, `/manifest.webmanifest`, `/manifest.json` y `/favicon.svg`. En Cloudflare, `not_found_handling: single-page-application` sirve el index en navegaciones; que los assets inexistentes den 404 queda `[VERIFICAR]` en la Fase 1c (puede requerir `run_worker_first`).
+- **Gitleaks en CI por rango:** el historial viejo tiene 3 hallazgos ya rotados (N-08, N-09), así que se escanean los commits nuevos del PR o push más todos los archivos del árbol actual (`gitleaks dir`). El escaneo de todo el historial se corre a mano en cada fase y debe seguir dando exactamente esos 3.
+- **Presupuesto de tamaño:** 150 kB gzip para JS+CSS inicial (el límite de `/ingresar` de §8.1) mientras haya un solo bundle; con el router de la 1b-3 se separa por ruta.
+- **`npm ci --ignore-scripts` en CI:** ninguna dependencia necesita scripts de instalación (Vite 8 usa binarios opcionales; los navegadores se instalan aparte).
+- **Ajustes de la puerta de revisión (1b-1):** control de secretos de Supabase sin distinguir mayúsculas, con `secrets['...']`, `toJSON(secrets)`, `secrets: inherit` y `.github/actions/`, y sin `|| true`; en la rama principal no se cancelan runs; Dependabot con `cooldown` de 14 días (docs.github.com, "Dependabot options reference", consultado 2026-12-16); HSTS de 2 años como el que ya mandaba Vercel (sin `preload` hasta el dominio propio); tsconfig separado para navegador (`src/`) y Node (configs, scripts, e2e); error ante una cabecera repetida en `_headers`. La imagen de gitleaks no la actualiza Dependabot: se revisa a mano al empezar cada fase.
+- **Pendientes para la Fase 2 (arquitecto-supabase):** (1) cuando el e2e use el stack local, `vite.config.ts` agrega a `connect-src` solo en preview el origen http/ws de `VITE_SUPABASE_URL` si es localhost o 127.0.0.1, con un test de que la CSP publicada nunca contiene localhost; (2) el CLI `supabase` por npm descarga su binario en `postinstall` [VERIFICAR]: con `--ignore-scripts` hace falta `npm rebuild supabase` o `supabase/setup-cli` fijado por SHA; (3) la base va en un job `base` aparte, con caché de imágenes.
+- **Google Fonts es provisorio:** cada visitante le manda su IP a Google hasta la 1b-2 (fuente autoalojada). Tiene que estar resuelto antes de que entre cualquier paciente real.
+
+### N-12 · 2026-12-16 · Dominio postergado: la Fase 1c se hace más adelante
+Textual de Martín (chat): "sigamos sin el dominio por el momento, luego migramos todo".
+- Se sigue con la Fase 1b sobre el origen actual (turnapp-4typ.vercel.app). M-06 (compra de miturnapp.com.ar) queda en pausa, no cancelado.
+- Límite: el origen definitivo tiene que estar listo antes de la Fase 5 (instalación de la PWA y avisos) y antes de que cualquier paciente real instale la app, porque cambiar el origen después rompe instalaciones y suscripciones (§5.1). Se lo recuerdo a Martín al cerrar la Fase 4.
+- Los headers de seguridad se escriben para los dos destinos (vercel.json y public/_headers + wrangler.jsonc) para que la migración sea solo de DNS y deploy.
+
+### N-11 · 2026-11-17 · Decisiones de Martín sobre base, dominio y datos de prueba
+Textual de Martín (chat, 2026-11-17): "1 Reconstruir, 2 esta bien ese dominio, pero hay que conseguirlo y migrar todo, o como?, 3 Son todos de prueba hasta que haya un profesional real".
+- Base: **Reconstruir** (§5.4). La migración de reconstrucción lleva `-- APROBADO-POR-MARTIN: AAAA-MM-DD PR #n` y cita esta entrada.
+- Dominio: **miturnapp.com.ar** aprobado; falta comprarlo (M-06). No hay datos que migrar: el dominio solo cambia desde dónde se sirve la app; la base sigue en el mismo proyecto de Supabase. El cambio de origen se hace en la Fase 1c, antes de que ningún paciente instale la app (§5.1).
+- Datos: los 3 usuarios de Auth, los 2 profesionales, los 5 pacientes y los 16 turnos son de prueba; se pueden borrar en la reconstrucción.
+
 ### N-10 · 2026-11-16 · Fase 1a: alcance del hotfix
 - Las claves de Supabase salen del código y pasan a `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` (§5.5). La clave legacy embebida ya estaba deshabilitada, así que producción no pierde nada: sin variables, el login muestra "El ingreso no está disponible en este momento". Las variables con la clave publishable nueva se cargan en Vercel cuando la base esté lista (Fase 2/3): hoy, aunque el login anduviera, no hay grants y los nombres no coinciden.
 - Fuera del hotfix (quedan para la 1b): actualizar Vite a una versión mayor por `npm audit` (1 high y 1 moderate, solo del servidor de desarrollo, no del build publicado), el resto de los datos de demo en pantallas y la reestructura.

@@ -1,13 +1,12 @@
 import { useState, useMemo, useCallback, useEffect } from "react";
 import { Calendar, Users, DollarSign, XCircle, Clock, Bell, Search, Filter, ChevronLeft, ChevronRight, Settings, LogOut, Shield, Plus, Edit3, Trash2, Phone, Mail, AlertTriangle, CheckCircle, Send, Eye, ArrowLeft, Home, UserPlus, TrendingUp, X, Check, LayoutList, CalendarDays, RefreshCw, Star } from "lucide-react";
 import { createClient } from '@supabase/supabase-js';
+import { claveEsSecreta } from './lib/claves';
 
 // ─── SUPABASE CLIENT ───
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 // Sin variables (previews, build local) la app no se conecta y el login muestra un error controlado.
-// Una clave secreta nunca va en el frontend: si llega por error, no se crea el cliente.
-const claveEsSecreta = (k) => !!k && (k.startsWith("sb_secret_") || /"role"\s*:\s*"service_role"/.test((() => { try { return atob(k.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")); } catch { return ""; } })()));
 const supabase = supabaseUrl && supabaseAnonKey && !claveEsSecreta(supabaseAnonKey) ? createClient(supabaseUrl, supabaseAnonKey) : null;
 // Cierra la sesión en el servidor y, si falla (red o 5xx), igual la borra de este dispositivo.
 const cerrarSesion = async () => {

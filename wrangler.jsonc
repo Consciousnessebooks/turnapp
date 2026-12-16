@@ -1,0 +1,12 @@
+// Despliegue en Cloudflare Workers (assets estáticos), para la Fase 1c (origen definitivo).
+// Todavía no se usa: hoy la app se sirve desde Vercel. Los headers salen de public/_headers.
+// [VERIFICAR] en la Fase 1c: que /assets/*, /sw.js y /manifest.webmanifest inexistentes den 404
+// y no el index.html del modo SPA (docs/DECISIONES.md N-13).
+{
+  "name": "turnapp",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist/",
+    "not_found_handling": "single-page-application",
+  },
+}

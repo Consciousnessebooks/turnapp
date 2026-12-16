@@ -1,0 +1,13 @@
+dist
+node_modules
+package-lock.json
+docs
+supabase
+.verificacion
+test-results
+playwright-report
+# El monolito se formatea recién cuando se extrae por partes (Fase 1b-3, N-13).
+src/App.jsx
+.claude
+*.md
+database-schema.sql

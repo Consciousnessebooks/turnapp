@@ -1,0 +1,29 @@
+# Fuente única de los headers de seguridad y caché (ESPECIFICACION §7.1).
+# La usan Cloudflare (este archivo), `vite preview` (vite.config.ts) y vercel.json (un test
+# verifica que coincidan). CSP provisoria hasta la Fase 1b-2: 'unsafe-inline' en estilos y
+# Google Fonts, porque el monolito usa estilos en línea y carga DM Sans de Google (N-13).
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://hszobstcatbyzijbdnpv.supabase.co wss://hszobstcatbyzijbdnpv.supabase.co; img-src 'self' data: blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
+  Strict-Transport-Security: max-age=63072000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/
+  Cache-Control: no-cache
+
+/index.html
+  Cache-Control: no-cache
+
+/sw.js
+  Cache-Control: no-cache
+
+/manifest.webmanifest
+  Cache-Control: no-cache
+
+/manifest.json
+  Cache-Control: no-cache

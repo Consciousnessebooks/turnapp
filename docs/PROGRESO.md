@@ -1,6 +1,6 @@
 # PROGRESO — TURNAPP
-Actualizado: 2026-11-17 (hora Argentina) — Fase 1a mergeada (#3) y verificada en producción
-Fase actual: 1b — Reestructura (por empezar)
+Actualizado: 2026-12-16 (hora Argentina) — Fase 1b-1 en curso; dominio postergado (N-12)
+Fase actual: 1b-1 — Tooling y CI (en curso)
 Rama de trabajo: claude/stoic-ride-yk4por (base: 84494b1)
 PR abierto: ninguno
 Último commit verificado: 712cc02 — npm ci, build, humo 10/10, gitleaks del PR y bundle sin claves, exit 0 (.verificacion/712cc02/)
@@ -20,9 +20,9 @@ PR abierto: ninguno
 - [x] 4. Puerta de revisión: revisor-codigo, qa-testing, frontend-ux y auditor-seguridad APROBADO (712cc02)
 - [x] 5. PR #3 mergeado (7996e27). Producción sirve index-CxcV4X5h.js (mismo build que 712cc02); Playwright contra https://turnapp-4typ.vercel.app/: error controlado visible, sin errores de consola
 ## Próximo paso
-Fase 1b (ESPECIFICACION §9): CI propio, lint/typecheck/tests, headers de seguridad, Vite actualizado y pendientes de N-10.
+Fase 1b-1: Vite 8 y herramientas fijadas (0759da9, audit 0, humo 10/10); faltan tsconfig, ESLint/Prettier, Vitest, headers/CSP, size-limit, Dependabot y workflow de CI.
 ## Esperando a Martín
-- M-06 parte 1: comprar miturnapp.com.ar en NIC Argentina (decisiones de base y datos ya tomadas: N-11)
+- Nada por ahora. M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
 ## Decisiones pendientes de Martín
 - Profesional piloto (se pregunta en la Puerta del piloto, M-16)
 ## Problemas conocidos e intentos fallidos
@@ -30,5 +30,6 @@ Fase 1b (ESPECIFICACION §9): CI propio, lint/typecheck/tests, headers de seguri
 - La API REST `repos/.../environments` responde 403 desde el proxy de la sesión: no se puede leer qué entornos hay.
 - Un comando de Bash que mezcla un GET a `*.supabase.co` con un POST cualquiera lo bloquea la guarda: separar los comandos.
 ## Historial (una línea por sesión, la más nueva arriba)
+- 2026-12-16 — Martín posterga el dominio (N-12); empieza Fase 1b-1
 - 2026-11-16 — Arranque completo (guarda, agentes, repo público → modo A, entorno con Docker y consulta read-only OK); empieza Fase 0
 - 2026-11-13 — kit subido por Martín a main

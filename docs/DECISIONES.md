@@ -71,6 +71,12 @@ Martín sube el kit a `main` antes de la primera sesión (guía). Por eso `CLAUD
 ## Registro de decisiones nuevas (Claude Code)
 _(agregá acá, la más nueva arriba)_
 
+### N-12 · 2026-12-16 · Dominio postergado: la Fase 1c se hace más adelante
+Textual de Martín (chat): "sigamos sin el dominio por el momento, luego migramos todo".
+- Se sigue con la Fase 1b sobre el origen actual (turnapp-4typ.vercel.app). M-06 (compra de miturnapp.com.ar) queda en pausa, no cancelado.
+- Límite: el origen definitivo tiene que estar listo antes de la Fase 5 (instalación de la PWA y avisos) y antes de que cualquier paciente real instale la app, porque cambiar el origen después rompe instalaciones y suscripciones (§5.1). Se lo recuerdo a Martín al cerrar la Fase 4.
+- Los headers de seguridad se escriben para los dos destinos (vercel.json y public/_headers + wrangler.jsonc) para que la migración sea solo de DNS y deploy.
+
 ### N-11 · 2026-11-17 · Decisiones de Martín sobre base, dominio y datos de prueba
 Textual de Martín (chat, 2026-11-17): "1 Reconstruir, 2 esta bien ese dominio, pero hay que conseguirlo y migrar todo, o como?, 3 Son todos de prueba hasta que haya un profesional real".
 - Base: **Reconstruir** (§5.4). La migración de reconstrucción lleva `-- APROBADO-POR-MARTIN: AAAA-MM-DD PR #n` y cita esta entrada.

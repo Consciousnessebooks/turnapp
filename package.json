@@ -10,11 +10,12 @@
     "preview": "vite preview",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
-    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json && tsc -p tsconfig.sw.json",
     "test": "vitest",
     "test:e2e": "playwright test",
     "size": "size-limit",
-    "prototipo": "vite --config vite.prototipo.config.ts"
+    "prototipo": "vite --config vite.prototipo.config.ts",
+    "iconos": "node scripts/generar-iconos.ts"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.0",

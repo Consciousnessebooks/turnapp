@@ -4,9 +4,12 @@ import '@fontsource-variable/dm-sans/wght.css';
 import './styles/tokens.css';
 import './styles/base.css';
 import App from './App.jsx';
+import { registrarServiceWorker } from './sw/registrar.ts';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <App />
   </React.StrictMode>,
 );
+
+registrarServiceWorker();

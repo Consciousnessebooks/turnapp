@@ -1,4 +1,5 @@
-/* Botón base (ESPECIFICACION §4.1): radio 10px, normal 11×18px, chico 8×12px, objetivo ≥ 44px. */
+/* Botón base (ESPECIFICACION §4.1): radio 10px, normal 11×18px, chico 8×12px, objetivo ≥ 44px
+   (portal: 16px y ≥ 48px). */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -59,6 +60,13 @@
 .small {
   padding: 0.5rem 0.75rem;
   font-size: 0.75rem;
+}
+
+.portal {
+  min-height: var(--target-portal);
+  min-width: var(--target-portal);
+  padding: 0.75rem 1.25rem;
+  font-size: var(--fs-portal);
 }
 
 .icon {

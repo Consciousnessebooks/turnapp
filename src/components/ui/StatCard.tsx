@@ -14,6 +14,8 @@ export interface StatCardProps extends Omit<
   value: ReactNode;
   /** Color del borde izquierdo, del ícono y del valor. Acepta hex o `var(--token)`. */
   color: string;
+  /** Si al tocarla se abre un modal (drilldown): agrega `aria-haspopup="dialog"`. */
+  abreDialogo?: boolean;
 }
 
 type StatVars = CSSProperties & { '--stat-color': string };
@@ -24,6 +26,7 @@ export function StatCard({
   label,
   value,
   color,
+  abreDialogo = false,
   type = 'button',
   className,
   style,
@@ -35,12 +38,15 @@ export function StatCard({
       type={type}
       className={[styles.card, className ?? ''].filter(Boolean).join(' ')}
       style={vars}
+      aria-haspopup={abreDialogo ? 'dialog' : undefined}
       {...rest}
     >
       <span className={styles.cabecera}>
         <Icono size={18} aria-hidden="true" className={styles.icono} />
         <span className={styles.label}>{label}</span>
       </span>
+      {/* Separador para lectores de pantalla: el nombre accesible queda "Turnos hoy: 3". */}
+      <span className={styles.oculto}>: </span>
       <span className={styles.valor}>{value}</span>
     </button>
   );

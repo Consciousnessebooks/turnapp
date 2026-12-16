@@ -14,11 +14,25 @@ const ENFOCABLES = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(',');
 
+/**
+ * ¿Se puede enfocar de verdad? Descarta lo que está dentro de `[hidden]`, `[inert]` o
+ * `aria-hidden="true"`, y lo que no se ve (`display: none`, `visibility: hidden`, contenido de un
+ * `<details>` cerrado). Si un enfocable oculto quedara como "último", Tab desde el último visible
+ * sacaría el foco del diálogo.
+ */
+function esVisible(el: HTMLElement): boolean {
+  if (el.closest('[hidden], [inert], [aria-hidden="true"]')) return false;
+  if ('checkVisibility' in el) return el.checkVisibility({ visibilityProperty: true });
+  // Sin checkVisibility (navegadores viejos, jsdom): se revisa el estilo calculado.
+  for (let nodo: HTMLElement | null = el; nodo; nodo = nodo.parentElement) {
+    if (getComputedStyle(nodo).display === 'none') return false;
+  }
+  return getComputedStyle(el).visibility !== 'hidden';
+}
+
 /** Elementos enfocables visibles dentro de `contenedor`, en orden de documento. */
 export function enfocables(contenedor: HTMLElement): HTMLElement[] {
-  return Array.from(contenedor.querySelectorAll<HTMLElement>(ENFOCABLES)).filter(
-    (el) => !el.hasAttribute('inert') && el.getAttribute('aria-hidden') !== 'true',
-  );
+  return Array.from(contenedor.querySelectorAll<HTMLElement>(ENFOCABLES)).filter(esVisible);
 }
 
 /**

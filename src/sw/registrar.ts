@@ -1,84 +1,16500 @@
-// Registro del service worker y estado de actualización (ESPECIFICACION §7.2).
-// Sin script inline: vite-plugin-pwa con `injectRegister: false` y este módulo, que importa
-// `virtual:pwa-register`. La UI (banner "Hay una versión nueva" con "Actualizar") llega en la
-// Fase 1b-3 y se suscribe con `suscribirActualizacion` + `leerEstadoActualizacion` (compatibles con
-// `useSyncExternalStore`) y llama a `actualizar()`.
-import { registerSW } from 'virtual:pwa-register';
-
-export interface EstadoActualizacion {
-  /** Hay una versión nueva instalada y esperando: mostrar "Hay una versión nueva". */
-  hayVersionNueva: boolean;
-  /** El shell quedó en caché: la app abre sin conexión desde la próxima visita. */
-  listaSinConexion: boolean;
-}
-
-/** Cada cuánto se busca una versión nueva con la app abierta. */
-export const INTERVALO_BUSQUEDA_MS = 60 * 60 * 1000;
-
-let estado: EstadoActualizacion = { hayVersionNueva: false, listaSinConexion: false };
-const oyentes = new Set<() => void>();
-let activarVersionNueva: (() => Promise<void>) | undefined;
-let registrado = false;
-
-function cambiar(parcial: Partial<EstadoActualizacion>): void {
-  estado = { ...estado, ...parcial };
-  for (const oyente of oyentes) oyente();
-}
-
-export function leerEstadoActualizacion(): EstadoActualizacion {
-  return estado;
-}
-
-export function suscribirActualizacion(oyente: () => void): () => void {
-  oyentes.add(oyente);
-  return () => {
-    oyentes.delete(oyente);
-  };
-}
-
-/**
- * Activa la versión nueva: manda SKIP_WAITING al service worker en espera y, cuando toma el
- * control, la página se recarga sola (workbox-window, evento `controlling`).
- */
-export async function actualizar(): Promise<void> {
-  await activarVersionNueva?.();
-}
-
-function buscarVersionNueva(registro: ServiceWorkerRegistration): void {
-  // Sin conexión o con una instalación en curso no hay nada que buscar.
-  if (!navigator.onLine || registro.installing) return;
-  registro.update().catch(() => {
-    // Falla de red al buscar: se reintenta en el próximo intervalo o al volver a la app.
-  });
-}
-
-function programarBusquedas(registro: ServiceWorkerRegistration): void {
-  window.setInterval(() => {
-    buscarVersionNueva(registro);
-  }, INTERVALO_BUSQUEDA_MS);
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') buscarVersionNueva(registro);
-  });
-}
-
-/** Registra el service worker una sola vez. En desarrollo no hace nada (no hay sw.js). */
-export function registrarServiceWorker(): void {
-  if (registrado || !import.meta.env.PROD || !('serviceWorker' in navigator)) return;
-  registrado = true;
-  activarVersionNueva = registerSW({
-    immediate: true,
-    onNeedRefresh() {
-      cambiar({ hayVersionNueva: true });
-    },
-    onOfflineReady() {
-      cambiar({ listaSinConexion: true });
-    },
-    onRegisteredSW(_url, registro) {
-      if (registro) programarBusquedas(registro);
-    },
     onRegisterError() {
-      // Sin service worker la app funciona igual, solo que sin modo sin conexión. No se
-      // registra el error en consola: el detalle no ayuda al usuario y no lleva datos útiles.
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
     },
-  });
-}
+/    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+/    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+R    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+w    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+k    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+y    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+z    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+ó    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+E    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+S    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+P    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+E    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+C    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+I    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+F    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+I    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+C    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+A    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+C    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+I    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+O    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+N    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+§    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+7    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+.    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+2    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+.    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+/    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+/    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+S    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+p    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+:    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+-    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+p    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+-    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+p    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+w    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+`    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+j    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+R    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+:    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+f    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+`    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+y    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+m    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+ó    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+,    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+q    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+m    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+p    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+/    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+/    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+`    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+:    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+p    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+w    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+-    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+`    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+.    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+L    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+U    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+I    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+b    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+"    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+H    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+y    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+ó    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+"    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+"    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+A    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+z    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+"    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+/    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+/    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+F    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+1    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+b    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+-    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+3    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+y    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+b    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+`    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+b    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+A    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+z    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+`    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
++    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+`    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+E    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+A    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+z    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+`    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+m    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+p    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+b    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+/    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+/    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+`    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+S    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+y    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+E    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+x    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+S    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+`    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+y    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+m    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+`    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+z    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+`    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+.    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+m    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+p    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+{    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+S    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+W    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+}    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+f    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+m    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+'    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+:    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+p    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+w    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+-    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+'    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+;    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+x    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+p    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+f    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+E    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+A    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+z    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+{    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+/    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+*    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+*    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+H    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+y    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+ó    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+y    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+p    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+:    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+m    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+"    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+H    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+y    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+ó    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+"    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+.    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+*    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+/    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+h    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+y    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+V    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+N    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+:    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+b    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+;    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+/    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+*    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+*    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+E    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+h    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+q    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+ó    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+h    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+é    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+:    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+p    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+p    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+b    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+x    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+ó    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+p    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+ó    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+x    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+m    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+.    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+*    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+/    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+S    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+C    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+x    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+:    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+b    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+;    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+/    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+*    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+*    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+E    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+f    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+ó    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+:    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+p    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+p    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+,    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+p    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+m    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+x    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+ó    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+z    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+.    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+*    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+/    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+R    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+:    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+b    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+;    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+}    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+/    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+*    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+*    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+C    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+á    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+b    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+ó    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+p    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+p    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+b    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+.    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+*    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+/    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+x    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+p    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+I    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+N    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+T    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+E    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+R    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+V    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+A    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+L    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+O    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+_    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+B    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+U    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+S    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+Q    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+U    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+E    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+D    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+A    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+_    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+M    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+S    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+=    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+6    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+0    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+*    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+6    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+0    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+*    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+1    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+0    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+0    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+0    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+;    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+:    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+E    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+A    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+z    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+=    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+{    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+h    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+y    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+V    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+N    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+:    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+f    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+,    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+S    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+C    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+x    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+:    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+f    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+,    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+R    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+:    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+f    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+,    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+}    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+;    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+y    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+=    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+w    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+S    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+<    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+=    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+>    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+>    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+;    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+V    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+N    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+:    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+=    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+>    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+P    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+m    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+<    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+>    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+|    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+f    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+;    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+=    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+f    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+;    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+f    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+m    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+b    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+p    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+:    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+P    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+<    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+E    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+A    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+z    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+>    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+:    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+{    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+=    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+{    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+.    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+.    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+.    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+,    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+.    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+.    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+.    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+p    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+}    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+;    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+f    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+y    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+f    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+y    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+y    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+;    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+}    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+x    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+p    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+f    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+E    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+A    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+z    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+:    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+E    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+A    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+z    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+{    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+;    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+}    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+x    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+p    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+f    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+b    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+A    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+z    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+y    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+:    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+=    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+>    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+:    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+=    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+>    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+{    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+y    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+.    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+y    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+;    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+=    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+>    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+{    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+y    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+.    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+y    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+;    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+}    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+;    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+}    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+/    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+*    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+*    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+*    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+A    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+ó    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+:    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+m    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+S    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+K    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+I    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+P    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+_    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+W    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+A    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+I    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+T    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+I    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+N    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+G    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+w    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+k    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+p    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+y    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+,    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+m    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+*    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+,    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+p    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+á    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+w    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+k    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+b    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+x    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+-    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+w    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+w    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+,    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+`    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+`    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+.    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+*    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+/    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+x    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+p    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+y    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+f    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+z    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+:    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+P    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+m    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+<    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+>    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+{    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+w    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+V    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+N    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+?    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+.    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+;    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+}    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+f    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+b    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+V    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+N    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+:    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+S    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+W    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+k    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+R    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+:    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+{    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+/    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+/    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+S    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+x    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+ó    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+ó    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+h    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+y    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+q    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+b    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+.    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+f    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+!    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+.    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+L    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+|    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+|    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+.    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+;    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+.    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+p    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+.    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+h    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+=    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+>    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+{    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+/    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+/    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+F    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+b    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+:    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+p    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+ó    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+x    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+m    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+p    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+p    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+.    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+}    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+;    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+}    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+f    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+p    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+m    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+B    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+q    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+:    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+S    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+W    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+k    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+R    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+:    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+{    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+w    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+w    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+.    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+I    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+=    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+>    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+{    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+b    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+V    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+N    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+;    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+}    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+,    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+I    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+N    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+T    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+E    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+R    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+V    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+A    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+L    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+O    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+_    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+B    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+U    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+S    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+Q    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+U    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+E    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+D    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+A    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+_    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+M    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+S    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+;    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+m    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+.    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+E    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+L    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+'    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+b    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+y    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+h    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+'    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+,    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+=    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+>    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+{    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+f    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+m    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+.    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+b    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+y    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+S    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+=    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+=    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+=    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+'    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+b    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+'    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+b    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+V    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+N    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+;    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+}    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+;    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+}    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+/    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+*    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+*    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+R    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+w    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+k    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+z    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+.    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+E    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+h    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+h    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+y    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+w    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+.    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+j    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+.    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+*    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+/    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+x    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+p    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+f    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+S    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+W    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+k    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+:    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+{    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+f    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+|    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+|    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+!    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+m    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+p    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+.    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+m    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+.    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+.    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+P    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+R    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+O    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+D    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+|    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+|    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+!    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+'    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+W    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+k    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+'    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+;    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+=    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+;    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+V    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+N    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+=    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+S    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+W    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+{    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+m    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+m    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+:    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+,    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+N    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+R    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+f    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+h    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+{    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+m    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+b    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+{    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+h    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+y    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+V    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+N    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+:    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+}    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+;    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+}    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+,    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+O    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+f    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+f    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+R    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+y    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+{    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+m    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+b    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+{    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+S    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+C    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+x    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+:    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+}    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+;    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+}    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+,    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+R    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+S    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+W    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+_    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+,    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+{    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+f    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+p    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+m    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+B    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+q    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+;    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+}    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+,    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+R    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+E    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+(    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+{    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+/    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+/    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+S    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+w    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+k    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+p    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+p    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+f    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+,    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+q    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+m    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+x    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+ó    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+.    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+N    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+/    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+/    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+g    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+c    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+:    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+y    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+u    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+r    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+y    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+n    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+v    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+d    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+a    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+o    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+ú    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+t    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+i    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+l    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+e    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+s    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+.    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+}    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+,    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+     onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+}    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+)    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+;    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+}    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },
+
+    onRegisterError() {
+      // Sin service worker la app funciona igual, solo que sin modo sin conexión. Se expone solo
+      // el hecho (sin el detalle del error ni consola) para que la UI pueda mostrarlo.
+      cambiar({ errorRegistro: true });
+    },

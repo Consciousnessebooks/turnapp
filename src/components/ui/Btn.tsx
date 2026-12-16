@@ -10,6 +10,11 @@ export interface BtnProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   full?: boolean;
   /** Versión compacta (8×12 px). El objetivo táctil sigue siendo ≥ 44 px. */
   small?: boolean;
+  /**
+   * Tamaño del portal del paciente: texto 16px y objetivo ≥ 48px (§4.6, §4.10). Gana sobre
+   * `small`.
+   */
+  portal?: boolean;
   /** Ícono opcional antes del texto (decorativo: se oculta a lectores de pantalla). */
   icon?: ReactNode;
   /** Ícono opcional después del texto. */
@@ -21,6 +26,7 @@ export function Btn({
   variant = 'primary',
   full = false,
   small = false,
+  portal = false,
   icon,
   iconEnd,
   type = 'button',
@@ -33,6 +39,7 @@ export function Btn({
     styles[variant],
     full ? styles.full : '',
     small ? styles.small : '',
+    portal ? styles.portal : '',
     className ?? '',
   ]
     .filter(Boolean)

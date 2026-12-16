@@ -12,6 +12,7 @@
 }
 
 .admin {
+  --focus-color: var(--admin-accent-2);
   border-bottom: 1px solid var(--admin-border);
   background: var(--admin-header);
 }
@@ -58,12 +59,8 @@
   color: var(--on-dark-text);
 }
 
-.light .tab:focus-visible {
-  outline-offset: -3px;
-}
-
-.admin .tab:focus-visible {
-  outline-color: var(--admin-accent-2);
+/* El anillo va hacia adentro; su color sale de --focus-color (en admin, --admin-accent-2). */
+.tab:focus-visible {
   outline-offset: -3px;
 }
 
@@ -82,6 +79,11 @@
   color: #ffffff;
   font-size: var(--fs-label);
   font-weight: 800;
+}
+
+/* En la variante admin el ícono y el texto van en fila: el contador sigue al texto. */
+.admin .contador {
+  position: static;
 }
 
 .oculto {

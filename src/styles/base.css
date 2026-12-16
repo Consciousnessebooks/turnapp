@@ -20,8 +20,14 @@ body {
 }
 
 :focus-visible {
-  outline: 3px solid var(--primary-2);
+  outline: 3px solid var(--focus-color);
   outline-offset: 2px;
+}
+
+/* Contenedor sobre fondo de color: el anillo de foco de todo lo que tenga adentro es blanco
+   (ver --focus-color en tokens.css). */
+.superficie-color {
+  --focus-color: var(--focus-on-color);
 }
 
 button:active:not(:disabled) {

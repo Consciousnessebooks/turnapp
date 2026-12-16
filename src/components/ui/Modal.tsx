@@ -25,6 +25,25 @@ export interface ModalProps {
 }
 
 /**
+ * Cantidad de modales abiertos. Con modales apilados, el scroll del body se bloquea al abrir el
+ * primero y se restaura recién al cerrar el último (en cualquier orden).
+ */
+let modalesAbiertos = 0;
+let overflowPrevio = '';
+
+function bloquearScrollDelBody(): () => void {
+  if (modalesAbiertos === 0) {
+    overflowPrevio = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+  }
+  modalesAbiertos += 1;
+  return () => {
+    modalesAbiertos -= 1;
+    if (modalesAbiertos === 0) document.body.style.overflow = overflowPrevio;
+  };
+}
+
+/**
  * Diálogo modal accesible (ESPECIFICACION §4.1, §4.10): `role="dialog"`, `aria-modal`, foco
  * atrapado, Escape cierra, devuelve el foco y se monta por portal en `document.body`.
  */
@@ -44,13 +63,7 @@ export function Modal({
   const descripcionId = useId();
   useFocoAtrapado(panelRef, onClose, initialFocusRef);
 
-  useEffect(() => {
-    const anterior = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = anterior;
-    };
-  }, []);
+  useEffect(bloquearScrollDelBody, []);
 
   return createPortal(
     <div

@@ -36,8 +36,26 @@
   --warning-text: #b45309;
   --danger-text: #dc2626; /* sobre blanco (4,83:1) */
   --danger-text-on-bg: #b91c1c; /* sobre --danger-bg: #dc2626 da 4,41:1 y no llega a AA */
+  /* Sobre el fondo al 9 % de un badge (sobre --bg) #b45309 da 4,37:1: los badges usan este. */
+  --warning-text-on-bg: #a04a06;
   --on-dark-text-2: #94a3b8;
   --on-primary-text-2: rgba(255, 255, 255, 0.88);
+
+  /* Sesiones por mes (§3.3): borde izquierdo de 4px, ícono y badge. El color brillante es para
+     bordes, íconos y fondos; el `-text` pasa AA en 12px sobre --card, --bg y sobre el fondo del
+     badge (el mismo color al 9 % sobre --card o --bg). Valores medidos en contraste.test.ts. */
+  --plan-4: #0891b2;
+  --plan-3: #059669;
+  --plan-2: #7c3aed;
+  --plan-1: #d97706;
+  --plan-mas: #475569;
+  --plan-sin: #64748b;
+  --plan-4-text: #0e7490; /* 4,63:1 sobre su 9 % en --bg */
+  --plan-3-text: #047857; /* 4,72:1 */
+  --plan-2-text: #6d28d9; /* 5,97:1 */
+  --plan-1-text: #a04a06; /* 5,25:1 (#b45309 da 4,37:1) */
+  --plan-mas-text: #475569; /* 6,34:1 */
+  --plan-sin-text: #5b6a80; /* 4,73:1 (#64748b da 4,09:1) */
 
   /* Fondos oscuros (landing y login) */
   --dark-bg-1: #0a0f1e;
@@ -82,6 +100,11 @@
   --target-min: 2.75rem; /* 44px */
   --target-portal: 3rem; /* 48px */
 
-  /* Foco visible (WCAG 2.2) */
-  --focus-ring: 0 0 0 3px #ffffff, 0 0 0 5px var(--primary-2);
+  /* Foco visible (WCAG 2.2, §4.10). base.css dibuja `outline: 3px solid var(--focus-color)`.
+     Contrato: sobre superficies de color (header cyan del portal, toasts, botones de color como
+     fondo de un contenedor) poné la clase global `superficie-color` en el contenedor, o
+     redefiní `--focus-color` en su CSS Module; el anillo pasa a blanco (>= 3:1 sobre
+     --primary, --primary-2, --accent y los toasts). */
+  --focus-color: var(--primary-2);
+  --focus-on-color: #ffffff;
 }

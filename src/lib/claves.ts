@@ -11,7 +11,8 @@ function payloadDeJwt(clave: string): string {
   }
 }
 
-export function claveEsSecreta(clave: string | undefined | null): boolean {
+export function claveEsSecreta(valor: string | undefined | null): boolean {
+  const clave = valor?.trim();
   if (!clave) return false;
   if (clave.startsWith('sb_secret_')) return true;
   return /"role"\s*:\s*"service_role"/.test(payloadDeJwt(clave));

@@ -21,3 +21,12 @@ Mapa de las 8 reglas fundacionales (ESPECIFICACION §2.2) a los tests que las pr
 | Portal del paciente y cancelación | — | Sin tests todavía |
 | Bloqueo y feriado | — | Sin tests todavía |
 | Offline e instalación | — | Sin tests todavía |
+
+## Seguridad transversal (ESPECIFICACION §7.1 y §5.5)
+| Qué | Tests | Estado |
+|---|---|---|
+| Headers de seguridad y caché: `public/_headers` como fuente única; `vercel.json` idéntico (mismas reglas, mismas cabeceras, sin bloques de más); CSP sin `unsafe-eval`, `script-src 'self'` sin más fuentes, `frame-ancestors 'none'`, `connect-src` solo con https/wss del proyecto; HSTS, nosniff, Referrer-Policy, Permissions-Policy; `/assets/*` immutable; `/`, `/index.html`, `/sw.js`, `/manifest.webmanifest` no-cache; parser de `_headers` (comentarios, reglas múltiples, `:` en valores, error con número de línea) | `scripts/cabeceras.test.ts` | Cubierto en unit |
+| Fallback SPA de Vercel: el rewrite no captura `/assets/`, `/icons/`, `/sw.js`, manifests ni `/favicon.svg`, y sí las rutas de la app | `scripts/cabeceras.test.ts` › "rewrite SPA de vercel.json" | Cubierto en unit (regex del `source` como RegExp anclada; no prueba el motor de Vercel) |
+| Headers servidos de verdad: `/` con la CSP exacta de `/*`, nosniff, X-Frame-Options y `text/html`; JS de `/assets/` con content-type de JavaScript | `e2e/cabeceras.spec.ts` (contra `vite preview`, 360 y 1280 px) | Cubierto contra el preview; en producción (Vercel/Cloudflare) NO VERIFICADO por test |
+| Cero violaciones de CSP (`securitypolicyviolation`) en landing y login | `e2e/cabeceras.spec.ts` y `afterEach` de `e2e/humo.spec.ts` (registro en `e2e/csp.ts`), con un test de control que demuestra que el registro detecta una violación real | Cubierto |
+| Detección de clave secreta en el frontend (`sb_secret_` y JWT `service_role`, base64url sin padding) | `src/lib/claves.test.ts` | Cubierto |

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { leerViolacionesCsp, registrarViolacionesCsp } from './csp';
 
 // Humo de la Fase 1a (docs/DIAGNOSTICO.md §2): la landing lleva al login por
 // sus 4 botones y el ingreso sin cliente de Supabase termina en un error
@@ -14,9 +15,12 @@ const BOTONES_LOGIN = [
 ] as const;
 
 let problemas: string[];
+let paginaActual: Page;
 
 test.beforeEach(async ({ page }) => {
   problemas = [];
+  paginaActual = page;
+  await registrarViolacionesCsp(page);
   // Nunca le pegamos a un proyecto de Supabase real desde el humo.
   await page.route('**/*.supabase.co/**', (ruta) => ruta.abort());
   page.on('pageerror', (err) => problemas.push(`pageerror: ${err.message}`));
@@ -29,8 +33,9 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Tu agenda clínica');
 });
 
-test.afterEach(() => {
+test.afterEach(async () => {
   expect(problemas, 'errores o warnings en la consola').toEqual([]);
+  expect(await leerViolacionesCsp(paginaActual), 'violaciones de CSP').toEqual([]);
 });
 
 async function abrirLogin(page: Page, nombre: string, titulo: string) {
@@ -41,7 +46,9 @@ async function abrirLogin(page: Page, nombre: string, titulo: string) {
 }
 
 for (const { nombre, zona, titulo } of BOTONES_LOGIN) {
-  test(`"${nombre}" (${zona}) lleva al login y el ingreso da error controlado`, async ({ page }) => {
+  test(`"${nombre}" (${zona}) lleva al login y el ingreso da error controlado`, async ({
+    page,
+  }) => {
     await abrirLogin(page, nombre, titulo);
 
     await page.getByLabel('Email').fill('prueba@example.com');

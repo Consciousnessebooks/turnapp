@@ -1,0 +1,8 @@
+[
+  {
+    "name": "Bundle inicial (JS + CSS, gzip)",
+    "path": ["dist/assets/*.js", "dist/assets/*.css"],
+    "limit": "150 kB",
+    "gzip": true
+  }
+]

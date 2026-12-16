@@ -1,9 +1,9 @@
 # PROGRESO — TURNAPP
-Actualizado: 2026-12-16 (hora Argentina) — Fase 1b-2 verificada localmente; puerta de revisión en curso
-Fase actual: 1b-2 — Base visual (en revisión)
+Actualizado: 2026-12-16 (hora Argentina) — Fase 1b-2 aprobada por los revisores; PR abierto, esperando CI y merge
+Fase actual: 1b-2 — Base visual (PR abierto)
 Rama de trabajo: claude/stoic-ride-yk4por (base: 84494b1)
 PR abierto: ninguno
-Último commit verificado: 39fa426 — npm ci, lint, typecheck (3 tsconfig), 240 unit, build, size 64,74/150 kB, e2e 34/34, audit high 0, gitleaks rango y árbol limpios, exit 0 (.verificacion/39fa426/)
+Último commit verificado: 1e76d3e — npm ci, lint, typecheck (3 tsconfig), 338 unit, build, size 64,83/150 kB, e2e 34/34, audit high 0, gitleaks rango y árbol limpios, exit 0 (.verificacion/1e76d3e/)
 ## Arranque (terminado 2026-11-16)
 - [x] 1. CLAUDE.md cargado; los 7 subagentes aparecen en la herramienta de agentes
 - [x] 2. `bash .claude/hooks/probar-guardia.sh` → "TODAS LAS PRUEBAS PASARON (118 casos)", exit 0. `git push origin main` real → "BLOQUEADO por .claude/hooks/guardia.sh: push a main prohibido"
@@ -30,10 +30,10 @@ PR abierto: ninguno
 - [x] 3. Componentes base accesibles de frontend-ux (381492b)
 - [x] 4. Service worker mínimo, página sin conexión, manifest único e íconos (0a26f89, 198822d)
 - [x] 5. Tests de qa-testing: contraste, componentes, SW, manifest, offline e instalabilidad (ee4f89b)
-- [ ] 6. Puerta de revisión: revisor-codigo, auditor-seguridad, frontend-ux (qa-testing hecho)
+- [x] 6. Puerta de revisión: qa-testing, revisor-codigo, auditor-seguridad y frontend-ux APROBADO en 1e76d3e; ajustes aplicados (77923af..1e76d3e)
 - [ ] 7. PR, CI verde y merge
 ## Próximo paso
-Fase 1b-2 — Base visual (ESPECIFICACION §9, §4, §7.2).
+CI verde del PR de la Fase 1b-2 y merge de Martín ("Squash and merge"); después verificar producción y arrancar la Fase 1b-3.
 ## Esperando a Martín
 - Nada por ahora. M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
 ## Decisiones pendientes de Martín

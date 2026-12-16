@@ -7,7 +7,7 @@
 # regex anclada a la ruta, por ejemplo '^\.github/workflows/desplegar-base\.ya?ml:'.
 set -euo pipefail
 PERMITIDOS='^$'
-patron='secrets(\.|\[ *['"'"'"])supabase_|tojson\( *secrets *\)|secrets: *inherit'
+patron='secrets(\.|\[ *['"'"'"])supabase_|tojson\( *secrets *\)|secrets *: *inherit'
 dirs=()
 for d in .github/workflows .github/actions; do
   if [ -d "$d" ]; then dirs+=("$d"); fi

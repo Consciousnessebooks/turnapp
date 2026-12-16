@@ -60,6 +60,15 @@ async function abrir(props: Parameters<typeof Demo>[0] = {}) {
   return { usuario, disparador, dialogo: screen.getByRole('dialog') };
 }
 
+function Pila({ abiertos }: { abiertos: readonly string[] }) {
+  return (
+    <>
+      {abiertos.includes('Abajo') ? <Modal title="Abajo" onClose={() => undefined} /> : null}
+      {abiertos.includes('Arriba') ? <Modal title="Arriba" onClose={() => undefined} /> : null}
+    </>
+  );
+}
+
 describe('Modal', () => {
   it('tiene role dialog, aria-modal y nombre y descripción accesibles', async () => {
     const { dialogo } = await abrir();
@@ -185,4 +194,23 @@ describe('Modal', () => {
     expect(cerrarArriba).toHaveBeenCalledTimes(1);
     expect(cerrarAbajo).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['el primero que se abrió', 'Abajo', 'Arriba'],
+    ['el último que se abrió', 'Arriba', 'Abajo'],
+  ] as const)(
+    'con dos modales, cerrando primero %s, el scroll vuelve recién al cerrar el otro',
+    (_caso, primero, segundo) => {
+      document.body.style.overflow = 'auto';
+      const { rerender } = render(<Pila abiertos={['Abajo']} />);
+      expect(document.body.style.overflow).toBe('hidden');
+      rerender(<Pila abiertos={['Abajo', 'Arriba']} />);
+      expect(document.body.style.overflow).toBe('hidden');
+      rerender(<Pila abiertos={[segundo]} />);
+      expect(screen.queryByRole('dialog', { name: primero })).toBeNull();
+      expect(document.body.style.overflow).toBe('hidden');
+      rerender(<Pila abiertos={[]} />);
+      expect(document.body.style.overflow).toBe('auto');
+    },
+  );
 });

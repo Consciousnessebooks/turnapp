@@ -80,6 +80,20 @@ describe('Btn', () => {
     expect(screen.getByRole('button', { name: 'mod' }).classList.length).toBe(base + 2);
   });
 
+  it('portal agrega su clase', () => {
+    render(
+      <>
+        <Btn>base</Btn>
+        <Btn portal>portal</Btn>
+      </>,
+    );
+    const base = screen.getByRole('button', { name: 'base' });
+    const portal = screen.getByRole('button', { name: 'portal' });
+    expect(base.className).not.toMatch(/portal/);
+    expect(portal.className).toMatch(/portal/);
+    expect(portal.classList.length).toBe(base.classList.length + 1);
+  });
+
   it('disabled no dispara onClick', async () => {
     const usuario = userEvent.setup();
     const onClick = vi.fn();

@@ -181,6 +181,78 @@ describe('contraste WCAG por par', () => {
   });
 });
 
+// Fondo de un Badge: `color-mix(in srgb, color 9%, transparent)` sobre la superficie.
+const PLANES = ['4', '3', '2', '1', 'mas', 'sin'] as const;
+const SUPERFICIES = ['--card', '--bg'] as const;
+
+describe('badges: token -text sobre la superficie y sobre su fondo al 9 %', () => {
+  const casos = PLANES.flatMap((plan) =>
+    SUPERFICIES.flatMap((sup) => [
+      [`--plan-${plan}-text`, sup, null],
+      [`--plan-${plan}-text`, sup, `--plan-${plan}`],
+    ]),
+  ) as [string, string, string | null][];
+
+  it.each(casos)('%s sobre %s (mezcla al 9 %% de %s) llega a 4,5:1', (texto, sup, mezcla) => {
+    const fondo = mezcla ? sobre(color(mezcla), 0.09, color(sup)) : color(sup);
+    expect(contraste(color(texto), fondo)).toBeGreaterThanOrEqual(TEXTO);
+  });
+
+  it.each(SUPERFICIES)('--warning-text-on-bg sobre %s y sobre el 9 %% de --warning', (sup) => {
+    expect(contraste(color('--warning-text-on-bg'), color(sup))).toBeGreaterThanOrEqual(TEXTO);
+    const fondo = sobre(color('--warning'), 0.09, color(sup));
+    expect(contraste(color('--warning-text-on-bg'), fondo)).toBeGreaterThanOrEqual(TEXTO);
+  });
+
+  it.each(SUPERFICIES)('--danger-text-on-bg sobre el 9 %% de --danger encima de %s', (sup) => {
+    const fondo = sobre(color('--danger'), 0.09, color(sup));
+    expect(contraste(color('--danger-text-on-bg'), fondo)).toBeGreaterThanOrEqual(TEXTO);
+  });
+
+  it.each(SUPERFICIES)(
+    '--primary-text, --success-text sobre el 9 %% de su color encima de %s',
+    (sup) => {
+      for (const [texto, base] of [
+        ['--primary-text', '--primary'],
+        ['--success-text', '--success'],
+      ] as const) {
+        const fondo = sobre(color(base), 0.09, color(sup));
+        expect(contraste(color(texto), fondo), texto).toBeGreaterThanOrEqual(TEXTO);
+      }
+    },
+  );
+
+  it('--warning-text (#b45309) sobre el 9 % de --warning en --bg NO llega: por eso -on-bg', () => {
+    const fondo = sobre(color('--warning'), 0.09, color('--bg'));
+    expect(contraste(color('--warning-text'), fondo)).toBeLessThan(TEXTO);
+  });
+});
+
+describe('anillo de foco (--focus-color y --focus-on-color, >= 3:1)', () => {
+  it('los tokens existen con el valor esperado', () => {
+    expect(TOKENS.get('--focus-color')).toBe('var(--primary-2)');
+    expect(TOKENS.get('--focus-on-color')).toBe('#ffffff');
+  });
+
+  it.each([
+    '--primary',
+    '--primary-2',
+    '--accent',
+    '--toast-success',
+    '--toast-info',
+    '--toast-error',
+  ])('--focus-on-color sobre %s', (fondo) => {
+    expect(contraste(color('--focus-on-color'), color(fondo))).toBeGreaterThanOrEqual(GRANDE);
+  });
+
+  it.each(['--bg', '--card', '--primary-bg', '--admin-bg', '--dark-bg-1'])(
+    '--focus-color sobre %s',
+    (fondo) => {
+      expect(contraste(color('--focus-color'), color(fondo))).toBeGreaterThanOrEqual(GRANDE);
+    },
+  );
+});
+
 describe('pares que NO llegan (documentan por qué existen los tokens -text)', () => {
   it('--muted sobre --bg no llega a 4,5:1: solo íconos y decoración', () => {
     expect(contraste(color('--muted'), color('--bg'))).toBeLessThan(TEXTO);
@@ -223,6 +295,20 @@ describe('CSS Modules de src/components/ui', () => {
     );
     for (const valor of usados) {
       expect(CUBIERTOS.has(valor) || DINAMICOS.has(valor), `${archivo}: color ${valor}`).toBe(true);
+    }
+  });
+
+  // Los anillos de foco que redefine un módulo también tienen que estar medidos (>= 3:1).
+  const FOCOS_MEDIDOS = new Set(
+    PARES.filter(([, , minimo]) => minimo === GRANDE).map(([t]) => `var(${t})`),
+  );
+  FOCOS_MEDIDOS.add('var(--focus-on-color)');
+  FOCOS_MEDIDOS.add('var(--focus-color)');
+
+  it.each(modulos)('%s solo redefine --focus-color con colores medidos', (archivo, contenido) => {
+    const css = contenido.replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const [, valor = ''] of css.matchAll(/--focus-color\s*:\s*([^;]+);/g)) {
+      expect(FOCOS_MEDIDOS.has(valor.trim()), `${archivo}: --focus-color ${valor}`).toBe(true);
     }
   });
 });

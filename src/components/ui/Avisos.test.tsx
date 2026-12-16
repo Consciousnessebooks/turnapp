@@ -30,6 +30,44 @@ describe('Toast', () => {
     expect(screen.getByText('Hola').getAttribute('data-tipo')).toBe(tipo);
   });
 
+  it('error va en role="alert" y deja role="status" vacío', () => {
+    render(<Toast msg="No se pudo guardar" type="error" />);
+    expect(screen.getByRole('alert').textContent).toBe('No se pudo guardar');
+    expect(screen.getByRole('status').textContent).toBe('');
+  });
+
+  it.each(['success', 'info'] as const)(
+    '%s va en role="status" y deja role="alert" vacío',
+    (tipo) => {
+      render(<Toast msg="Turno guardado" type={tipo} />);
+      expect(screen.getByRole('status').textContent).toBe('Turno guardado');
+      expect(screen.getByRole('alert').textContent).toBe('');
+    },
+  );
+
+  it('las dos regiones son las mismas al cambiar de tipo', () => {
+    const { rerender } = render(<Toast msg={null} />);
+    const estado = screen.getByRole('status');
+    const alerta = screen.getByRole('alert');
+    rerender(<Toast msg="Falló" type="error" />);
+    expect(screen.getByRole('alert')).toBe(alerta);
+    expect(alerta.textContent).toBe('Falló');
+    rerender(<Toast msg="Listo" type="success" />);
+    expect(screen.getByRole('status')).toBe(estado);
+    expect(estado.textContent).toBe('Listo');
+    expect(alerta.textContent).toBe('');
+  });
+
+  it('portal agrega su clase', () => {
+    const { rerender } = render(<Toast msg="Hola" />);
+    const sin = screen.getByText('Hola').className;
+    rerender(<Toast msg="Hola" portal />);
+    const con = screen.getByText('Hola').className;
+    expect(con).not.toBe(sin);
+    expect(con).toMatch(/portal/);
+    expect(sin).not.toMatch(/portal/);
+  });
+
   it('success es el tipo por defecto', () => {
     render(<Toast msg="Hola" />);
     expect(screen.getByText('Hola').getAttribute('data-tipo')).toBe('success');
@@ -61,6 +99,16 @@ describe('PushPill', () => {
     expect(cerrar.getAttribute('type')).toBe('button');
     await usuario.click(cerrar);
     expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it('portal agrega su clase', () => {
+    const { rerender } = render(<PushPill push={aviso} onDismiss={() => undefined} />);
+    const pill = () => screen.getByText(aviso.title).closest('div')?.parentElement;
+    const sin = pill()?.className ?? '';
+    rerender(<PushPill push={aviso} onDismiss={() => undefined} portal />);
+    const con = pill()?.className ?? '';
+    expect(sin).not.toMatch(/portal/);
+    expect(con).toMatch(/portal/);
   });
 
   it('la campana es decorativa', () => {

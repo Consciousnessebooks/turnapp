@@ -46,8 +46,7 @@ export function StatCard({
         <span className={styles.label}>{label}</span>
       </span>
       {/* Separador para lectores de pantalla: el nombre accesible queda "Turnos hoy: 3". */}
-      <span className={styles.oculto}>: </span>
-      <span className={styles.valor}>{value}</span>
+      <span className={styles.oculto}>:</span> <span className={styles.valor}>{value}</span>
     </button>
   );
 }

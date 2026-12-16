@@ -22,7 +22,11 @@ const ENFOCABLES = [
  */
 function esVisible(el: HTMLElement): boolean {
   if (el.closest('[hidden], [inert], [aria-hidden="true"]')) return false;
-  if ('checkVisibility' in el) return el.checkVisibility({ visibilityProperty: true });
+  // Los tipos de TypeScript la dan por existente; en jsdom y navegadores viejos no está.
+  const conCheck: Partial<Pick<HTMLElement, 'checkVisibility'>> = el;
+  if (typeof conCheck.checkVisibility === 'function') {
+    return conCheck.checkVisibility({ visibilityProperty: true });
+  }
   // Sin checkVisibility (navegadores viejos, jsdom): se revisa el estilo calculado.
   for (let nodo: HTMLElement | null = el; nodo; nodo = nodo.parentElement) {
     if (getComputedStyle(nodo).display === 'none') return false;

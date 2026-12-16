@@ -82,6 +82,21 @@
   color: var(--on-dark-text);
 }
 
+/* Portal del paciente: todo el texto a 16px y el botón de cerrar a 48px. */
+.portal {
+  max-width: 24rem;
+}
+
+.portal .marca,
+.portal .titulo,
+.portal .cuerpo {
+  font-size: var(--fs-portal);
+}
+
+.portal .cerrar {
+  width: var(--target-portal);
+  height: var(--target-portal);
+}
 
 /* Keyframes locales: CSS Modules renombra los nombres de animación; prefers-reduced-motion
    lo resuelve base.css. */

@@ -11,17 +11,19 @@ export interface PushPillProps {
   push: AvisoEnPrimerPlano | null | undefined;
   /** Cierra el aviso. */
   onDismiss: () => void;
+  /** Tamaño del portal del paciente: texto 16px y "Cerrar aviso" de 48px (§4.6, §4.10). */
+  portal?: boolean;
 }
 
 /**
  * Aviso recibido en primer plano, arriba a la derecha (ESPECIFICACION §4.2). En la interfaz se
  * llama "aviso"; el nombre del componente se conserva del prototipo.
  */
-export function PushPill({ push, onDismiss }: PushPillProps) {
+export function PushPill({ push, onDismiss, portal = false }: PushPillProps) {
   return (
     <div role="status" aria-live="polite" aria-atomic="true" className={styles.region}>
       {push ? (
-        <div className={styles.pill}>
+        <div className={[styles.pill, portal ? styles.portal : ''].filter(Boolean).join(' ')}>
           <div className={styles.campana} aria-hidden="true">
             <Bell size={18} />
           </div>

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { RouterProvider, createMemoryRouter, useLocation } from 'react-router';
-import { SesionProvider } from '../../app/sesion/SesionProvider';
+import { MSG_CREDENCIALES, SesionProvider } from '../../app/sesion/SesionProvider';
 import type { ResultadoIngreso } from '../../app/sesion/contexto';
 import { MSG_SIN_CONEXION } from '../../lib/supabase';
 import {
@@ -252,18 +252,37 @@ describe('Ingresar: validación propia y accesibilidad del error', () => {
   it('error del servidor → los dos campos inválidos y descritos por el error', async () => {
     const usuario = userEvent.setup();
     const ingresar = vi.fn(() =>
-      Promise.resolve({ ok: false as const, mensaje: 'Email o contraseña incorrectos.' }),
+      Promise.resolve({ ok: false as const, mensaje: MSG_CREDENCIALES }),
     );
     renderEnRuta(<Ingresar />, '/ingresar', sesionFalsa({ estado: 'sin-sesion' }, { ingresar }));
     await usuario.type(campos().email, 'a@b.com');
     await usuario.type(campos().clave, 'mala');
     await usuario.click(boton());
     await waitFor(() => {
-      expect(screen.getByRole('alert').textContent).toBe('Email o contraseña incorrectos.');
+      expect(screen.getByRole('alert').textContent).toBe(MSG_CREDENCIALES);
     });
     for (const campo of Object.values(campos())) {
       expect(campo.getAttribute('aria-invalid')).toBe('true');
       expect(campo.getAttribute('aria-describedby')).toBe('ingresar-error');
+    }
+  });
+
+  it('error sin conexión → descrito por el error pero sin marcar los campos inválidos', async () => {
+    const usuario = userEvent.setup();
+    const ingresar = vi.fn(() =>
+      Promise.resolve({ ok: false as const, mensaje: MSG_SIN_CONEXION }),
+    );
+    renderEnRuta(<Ingresar />, '/ingresar', sesionFalsa({ estado: 'sin-sesion' }, { ingresar }));
+    await usuario.type(campos().email, 'a@b.com');
+    await usuario.type(campos().clave, 'x');
+    await usuario.click(boton());
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toBe(MSG_SIN_CONEXION);
+    });
+    expect(ingresar).toHaveBeenCalledTimes(1);
+    for (const campo of Object.values(campos())) {
+      expect(campo.getAttribute('aria-describedby')).toBe('ingresar-error');
+      expect(campo.getAttribute('aria-invalid')).toBe('false');
     }
   });
 

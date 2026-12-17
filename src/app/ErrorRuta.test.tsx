@@ -3,7 +3,7 @@ import { Suspense, lazy, type ComponentType } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { Outlet, RouterProvider, createMemoryRouter } from 'react-router';
-import { ErrorRuta, esErrorDeCarga, limpiarRecargaPorChunk } from './ErrorRuta';
+import { ErrorRuta, VENTANA_RECARGA_MS, esErrorDeCarga } from './ErrorRuta';
 
 const CLAVE = 'turnapp:recarga-por-chunk';
 const ERROR_CHROME = 'Failed to fetch dynamically imported module: /assets/PanelLegado-x.js';
@@ -13,6 +13,8 @@ let recargar: ReturnType<typeof vi.fn>;
 let avisos: MockInstance<typeof console.warn>;
 
 beforeEach(() => {
+  // Solo se simula Date: los timers reales siguen andando para React y waitFor.
+  vi.useFakeTimers({ toFake: ['Date'] });
   sessionStorage.clear();
   recargar = vi.fn();
   Object.defineProperty(window, 'location', {
@@ -33,6 +35,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   Object.defineProperty(window, 'location', {
     value: ubicacionReal,
     configurable: true,
@@ -117,25 +120,94 @@ describe('ErrorRuta', () => {
     });
   });
 
-  it('error de carga de un chunk: recarga una vez y lo anota en sessionStorage', async () => {
+  it('sin marca: recarga una vez y anota la hora en sessionStorage', async () => {
+    vi.setSystemTime(new Date('2026-12-17T12:00:00-03:00'));
     montarConPantalla(chunkQueFalla());
     await esperarPantallaDeError();
     await waitFor(() => {
       expect(recargar).toHaveBeenCalledTimes(1);
     });
-    expect(sessionStorage.getItem(CLAVE)).toBe('1');
+    expect(sessionStorage.getItem(CLAVE)).toBe(String(Date.now()));
     expect(avisos).not.toHaveBeenCalled();
   });
 
-  it('si ya recargó en esta sesión, no vuelve a recargar', async () => {
-    sessionStorage.setItem(CLAVE, '1');
+  it('dentro de la ventana (marca de hace menos de 30 s) no recarga', async () => {
+    expect(VENTANA_RECARGA_MS).toBe(30_000);
+    const ahora = new Date('2026-12-17T12:00:00-03:00').getTime();
+    vi.setSystemTime(ahora);
+    sessionStorage.setItem(CLAVE, String(ahora - (VENTANA_RECARGA_MS - 1)));
     montarConPantalla(chunkQueFalla());
     await esperarPantallaDeError();
     await new Promise((r) => setTimeout(r, 0));
     expect(recargar).not.toHaveBeenCalled();
+    // La marca no se pisa: la ventana se cuenta desde la recarga anterior.
+    expect(sessionStorage.getItem(CLAVE)).toBe(String(ahora - (VENTANA_RECARGA_MS - 1)));
   });
 
-  it('dos fallas en la misma vida de la página: una sola recarga', async () => {
+  it('marca de hace exactamente 30 s o más: vuelve a recargar y renueva la marca', async () => {
+    const ahora = new Date('2026-12-17T12:00:00-03:00').getTime();
+    vi.setSystemTime(ahora);
+    sessionStorage.setItem(CLAVE, String(ahora - VENTANA_RECARGA_MS));
+    montarConPantalla(chunkQueFalla());
+    await esperarPantallaDeError();
+    await waitFor(() => {
+      expect(recargar).toHaveBeenCalledTimes(1);
+    });
+    expect(sessionStorage.getItem(CLAVE)).toBe(String(ahora));
+  });
+
+  it('con el reloj: recarga, no recarga a los 29 s y vuelve a recargar a los 30 s', async () => {
+    const inicio = new Date('2026-12-17T12:00:00-03:00').getTime();
+    vi.setSystemTime(inicio);
+    const primera = montarConPantalla(chunkQueFalla());
+    await esperarPantallaDeError();
+    await waitFor(() => {
+      expect(recargar).toHaveBeenCalledTimes(1);
+    });
+    primera.unmount();
+
+    vi.setSystemTime(inicio + 29_000);
+    const segunda = montarConPantalla(chunkQueFalla());
+    await esperarPantallaDeError();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(recargar).toHaveBeenCalledTimes(1);
+    segunda.unmount();
+
+    vi.setSystemTime(inicio + VENTANA_RECARGA_MS);
+    montarConPantalla(chunkQueFalla());
+    await esperarPantallaDeError();
+    await waitFor(() => {
+      expect(recargar).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it.each([
+    ['texto', 'abc'],
+    ['vacía', ''],
+    ['cero', '0'],
+  ])('una marca no numérica o inválida (%s) cuenta como ausente: recarga', async (_c, marca) => {
+    vi.setSystemTime(new Date('2026-12-17T12:00:00-03:00'));
+    sessionStorage.setItem(CLAVE, marca);
+    montarConPantalla(chunkQueFalla());
+    await esperarPantallaDeError();
+    await waitFor(() => {
+      expect(recargar).toHaveBeenCalledTimes(1);
+    });
+    expect(sessionStorage.getItem(CLAVE)).toBe(String(Date.now()));
+  });
+
+  it('la marca vieja de versiones anteriores ("1") no bloquea la recarga', async () => {
+    vi.setSystemTime(new Date('2026-12-17T12:00:00-03:00'));
+    sessionStorage.setItem(CLAVE, '1');
+    montarConPantalla(chunkQueFalla());
+    await esperarPantallaDeError();
+    await waitFor(() => {
+      expect(recargar).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('dos fallas seguidas en la misma ventana: una sola recarga', async () => {
+    vi.setSystemTime(new Date('2026-12-17T12:00:00-03:00'));
     const { unmount } = montarConPantalla(chunkQueFalla());
     await esperarPantallaDeError();
     unmount();
@@ -166,27 +238,5 @@ describe('ErrorRuta', () => {
     await esperarPantallaDeError();
     await new Promise((r) => setTimeout(r, 0));
     expect(recargar).not.toHaveBeenCalled();
-  });
-});
-
-describe('limpiarRecargaPorChunk', () => {
-  it('borra la marca y habilita otra recarga automática', async () => {
-    sessionStorage.setItem(CLAVE, '1');
-    limpiarRecargaPorChunk();
-    expect(sessionStorage.getItem(CLAVE)).toBeNull();
-    montarConPantalla(chunkQueFalla());
-    await esperarPantallaDeError();
-    await waitFor(() => {
-      expect(recargar).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  it('sin almacenamiento no lanza', () => {
-    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
-      throw new DOMException('bloqueado', 'SecurityError');
-    });
-    expect(() => {
-      limpiarRecargaPorChunk();
-    }).not.toThrow();
   });
 });

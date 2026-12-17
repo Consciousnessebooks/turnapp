@@ -29,16 +29,16 @@ PR abierto: ninguno
 ## Fase 1b-3a (mergeada 2026-12-17, #9 → f2dfe43)
 - Router, landing, login, /inicio, aviso de versión nueva; 5 revisores APROBADO; CI verde en 21298a2 (run 50155487501). Producción: CSP, HSTS y nosniff; Playwright 360 y 1280 en /, /ingresar, /inicio, /cualquier-cosa, /panel/hoy (→ /ingresar) y /legal/terminos: 200, textos esperados, validación "Escribí tu email.", sin scroll horizontal, 0 errores de consola
 ## Checklist de la fase
-- [ ] 1. Utilidades de dominio: src/lib/fechas.ts (zona Argentina), moneda.ts, planes.ts (frecuencia vieja → "Sesiones por mes")
-- [ ] 2. Acceso a datos del panel en src/services/panel.ts con columnas reales de la introspección (solo lectura)
-- [ ] 3. Panel en src/features/profesional: cabecera, pestañas por ruta, Hoy, Agenda, Pacientes, Alertas y Configuración con estados vacíos, sin datos de ejemplo
-- [ ] 4. Router usa el panel nuevo; PanelLegado queda solo con el admin
-- [ ] 5. Precache sin el chunk del monolito (especialista-pwa-push)
+- [x] 1. Utilidades de dominio: src/lib/fechas.ts (zona Argentina), moneda.ts, planes.ts (frecuencia vieja → "Sesiones por mes") (f64135c..807f443)
+- [x] 2. Acceso a datos del panel en src/services/panel.ts con columnas reales de la introspección (solo lectura)
+- [x] 3. Panel en src/features/profesional: cabecera, pestañas por ruta, Hoy, Agenda, Pacientes, Alertas y Configuración con estados vacíos, sin datos de ejemplo
+- [x] 4. Router usa el panel nuevo; PanelLegado queda solo con el admin (commit del panel y N-16 875e723). Humo manual con red simulada en 360 y 1280: 5 pestañas, sin scroll horizontal, 0 errores de consola
+- [x] 5. Precache sin el chunk del monolito (especialista-pwa-push, 5792392): 12 entradas, 534 KiB
 - [ ] 6. Tests de qa-testing y verificación completa
 - [ ] 7. Puerta de revisión
 - [ ] 8. PR, CI verde y merge
 ## Próximo paso
-Paso 1 de la 1b-3b.
+Paso 6 de la 1b-3b: tests de qa-testing (unitarios y e2e del panel con red simulada).
 ## Esperando a Martín
 - Nada por ahora. M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
 ## Decisiones pendientes de Martín

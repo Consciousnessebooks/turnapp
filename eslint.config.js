@@ -16,7 +16,7 @@ export default defineConfig(
       'playwright-report',
       // Monolito del prototipo: 17 errores conocidos (react-hooks v7 y props sin usar). Sale del
       // ignore pieza por pieza a medida que se extrae en la Fase 1b-3 (docs/DECISIONES.md N-13).
-      'src/App.jsx',
+      'src/legado/PanelLegado.jsx',
     ],
   },
   {

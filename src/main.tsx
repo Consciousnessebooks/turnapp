@@ -1,15 +1,22 @@
-import React from 'react';
-import ReactDOM from 'react-dom/client';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { RouterProvider } from 'react-router';
 import '@fontsource-variable/dm-sans/wght.css';
 import './styles/tokens.css';
 import './styles/base.css';
-import App from './App.jsx';
-import { registrarServiceWorker } from './sw/registrar.ts';
+import { router } from './app/Router';
+import { SesionProvider } from './app/sesion/SesionProvider';
+import { registrarServiceWorker } from './sw/registrar';
 
-ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>,
+const raiz = document.getElementById('root');
+if (!raiz) throw new Error('Falta <div id="root"> en index.html.');
+
+createRoot(raiz).render(
+  <StrictMode>
+    <SesionProvider>
+      <RouterProvider router={router} />
+    </SesionProvider>
+  </StrictMode>,
 );
 
 registrarServiceWorker();

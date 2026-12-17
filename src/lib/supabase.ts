@@ -2,6 +2,9 @@
 // proyecto y la clave publishable/anon (CLAUDE.md, regla 6).
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { claveEsSecreta } from './claves';
+import { cerrarSesion as cerrarSesionDe } from './sesion';
+
+export { MSG_SIN_CONEXION } from './sesion';
 
 /** Por qué no hay cliente. `null` = hay cliente. */
 export type MotivoSinCliente = 'faltan-variables' | 'clave-secreta';
@@ -15,10 +18,6 @@ export interface ResultadoCliente {
   cliente: SupabaseClient | null;
   motivo: MotivoSinCliente | null;
 }
-
-/** Mensaje para la persona cuando no se puede ingresar (sin detalles técnicos). */
-export const MSG_SIN_CONEXION =
-  'El ingreso no está disponible en este momento. Probá de nuevo más tarde.';
 
 /**
  * Explica a quien desarrolla qué falta, sin mostrar ningún valor. Se usa en la consola de
@@ -50,13 +49,7 @@ if (resultado.motivo && import.meta.env.DEV) {
 export const supabase: SupabaseClient | null = resultado.cliente;
 export const motivoSinCliente: MotivoSinCliente | null = resultado.motivo;
 
-/** Cierra la sesión en el servidor y, si falla (red o 5xx), igual la borra de este dispositivo. */
+/** Cierra la sesión del cliente único (o del que se pase). */
 export async function cerrarSesion(cliente: SupabaseClient | null = supabase): Promise<void> {
-  if (!cliente) return;
-  try {
-    const { error } = await cliente.auth.signOut();
-    if (error) await cliente.auth.signOut({ scope: 'local' });
-  } catch {
-    await cliente.auth.signOut({ scope: 'local' }).catch(() => undefined);
-  }
+  await cerrarSesionDe(cliente);
 }

@@ -1,5 +1,6 @@
 import { Link, Navigate } from 'react-router';
 import { PaginaMensaje, claseAccion } from '../components/ui/PaginaMensaje';
+import { ErrorCuenta } from './ErrorCuenta';
 import { RUTAS, rutaDeRol } from './rutas';
 import { useSesion } from './sesion/contexto';
 import { useTitulo } from './useTitulo';
@@ -16,6 +17,9 @@ export function Inicio() {
   const { sesion } = useSesion();
 
   if (sesion.estado === 'con-rol') return <Navigate to={rutaDeRol(sesion.rol)} replace />;
+
+  // `error` solo pasa con sesión de profesional o admin: los pacientes no usan Supabase Auth.
+  if (sesion.estado === 'error') return <ErrorCuenta />;
 
   if (sesion.estado === 'cargando') {
     return (
@@ -35,9 +39,6 @@ export function Inicio() {
       }
     >
       <p>Abrí el link que te mandó tu profesional.</p>
-      {sesion.estado === 'error' && (
-        <p role="alert">No pudimos verificar tu cuenta. Probá de nuevo más tarde.</p>
-      )}
     </PaginaMensaje>
   );
 }

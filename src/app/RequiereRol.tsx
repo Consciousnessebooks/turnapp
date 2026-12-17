@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { Link, Navigate } from 'react-router';
-import { PaginaMensaje, claseAccion } from '../components/ui/PaginaMensaje';
+import { Navigate } from 'react-router';
+import { PaginaMensaje } from '../components/ui/PaginaMensaje';
 import type { Rol } from '../services/roles';
+import { ErrorCuenta } from './ErrorCuenta';
 import { RUTAS, rutaDeRol } from './rutas';
 import { useSesion } from './sesion/contexto';
 
@@ -30,20 +31,7 @@ export function RequiereRol<T extends RolConAcceso['tipo']>({
       </PaginaMensaje>
     );
   }
-  if (sesion.estado === 'error') {
-    return (
-      <PaginaMensaje
-        titulo="No pudimos abrir tu cuenta"
-        acciones={
-          <Link to={RUTAS.inicio} reloadDocument className={claseAccion.principal}>
-            Volver a intentar
-          </Link>
-        }
-      >
-        <p role="alert">Puede que no haya internet. Probá de nuevo en un rato.</p>
-      </PaginaMensaje>
-    );
-  }
+  if (sesion.estado === 'error') return <ErrorCuenta />;
   if (sesion.rol.tipo !== tipo) return <Navigate to={rutaDeRol(sesion.rol)} replace />;
   return <>{children(sesion.rol as Extract<RolConAcceso, { tipo: T }>)}</>;
 }

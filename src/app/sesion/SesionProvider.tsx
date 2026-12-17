@@ -35,6 +35,9 @@ export function SesionProvider({ children, cliente: clienteInyectado }: SesionPr
   const [aviso, setAviso] = useState<string | null>(null);
   // Cada cambio de sesión invalida la resolución de rol anterior que siga en vuelo.
   const turno = useRef(0);
+  // Usuario cuyo rol ya está resuelto. Sus eventos siguientes (TOKEN_REFRESHED, SIGNED_IN al
+  // volver a la pestaña, USER_UPDATED) no vuelven a "cargando": eso desmontaría el panel.
+  const rolResueltoDe = useRef<string | null>(null);
 
   useEffect(() => {
     if (clienteInyectado !== undefined) return undefined;
@@ -62,8 +65,10 @@ export function SesionProvider({ children, cliente: clienteInyectado }: SesionPr
     const {
       data: { subscription },
     } = cliente.auth.onAuthStateChange((_evento, sesionActual) => {
-      const miTurno = ++turno.current;
       const userId = sesionActual?.user.id;
+      if (userId && userId === rolResueltoDe.current) return;
+      const miTurno = ++turno.current;
+      rolResueltoDe.current = null;
       if (!userId) {
         setSesion({ estado: 'sin-sesion' });
         return;
@@ -81,6 +86,7 @@ export function SesionProvider({ children, cliente: clienteInyectado }: SesionPr
               if (miTurno === turno.current) setSesion({ estado: 'sin-sesion' });
               return;
             }
+            rolResueltoDe.current = userId;
             setSesion({ estado: 'con-rol', rol });
           })
           .catch((error: unknown) => {
@@ -115,6 +121,7 @@ export function SesionProvider({ children, cliente: clienteInyectado }: SesionPr
   const salir = useCallback(async () => {
     // Primero se invalida cualquier rol en vuelo, así no aparece el panel un instante.
     turno.current++;
+    rolResueltoDe.current = null;
     await cerrarSesion(cliente ?? null);
     setSesion({ estado: 'sin-sesion' });
   }, [cliente]);

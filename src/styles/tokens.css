@@ -66,6 +66,8 @@
   /* Borde de campos sobre las tarjetas oscuras: >= 3:1 (WCAG 1.4.11; --dark-border da 1,2:1). */
   --dark-input-border: #64748b;
   --on-dark-text: #f1f5f9;
+  /* Texto cyan claro sobre los fondos oscuros (badge de la landing). */
+  --on-dark-primary-text: #67e8f9;
 
   /* Super Admin */
   --admin-bg: #0d0820;

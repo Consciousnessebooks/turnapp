@@ -10,6 +10,7 @@ import {
 import { Link } from 'react-router';
 import { Logo } from '../../components/ui/Logo';
 import { MENSAJE_QUIERO_USAR, linkWhatsApp } from '../../lib/contacto';
+import { RUTAS } from '../../app/rutas';
 import { useTitulo } from '../../app/useTitulo';
 import styles from './Landing.module.css';
 
@@ -41,7 +42,7 @@ export function Landing() {
           <Logo />
           <span className={styles.nombre}>TURNAPP</span>
         </span>
-        <Link to="/ingresar" className={styles.ingresarNav}>
+        <Link to={RUTAS.ingresar} className={styles.ingresarNav}>
           Ingresar
         </Link>
       </header>
@@ -62,7 +63,7 @@ export function Landing() {
             Business.
           </p>
           <div className={styles.acciones}>
-            <Link to="/ingresar" className={styles.ctaPrincipal}>
+            <Link to={RUTAS.ingresar} className={styles.ctaPrincipal}>
               Ingresar
             </Link>
             {whatsapp && (
@@ -90,8 +91,8 @@ export function Landing() {
       </main>
 
       <footer className={styles.pie}>
-        <Link to="/legal/terminos">Términos</Link>
-        <Link to="/legal/privacidad">Privacidad</Link>
+        <Link to={RUTAS.terminos}>Términos</Link>
+        <Link to={RUTAS.privacidad}>Privacidad</Link>
       </footer>
     </div>
   );

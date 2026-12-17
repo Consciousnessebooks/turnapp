@@ -30,10 +30,19 @@ export function explicarMotivo(motivo: MotivoSinCliente): string {
   return 'Faltan VITE_SUPABASE_URL o VITE_SUPABASE_ANON_KEY (ver .env.example): el ingreso queda deshabilitado.';
 }
 
+/**
+ * PKCE y sin leer sesiones del link: con el flujo implícito por defecto, un link con
+ * `#access_token=...` de otra cuenta abriría esa sesión en cualquier ruta (CSRF de login). El canje
+ * del código lo hace /auth/callback de forma explícita (Fase 3).
+ */
+export const OPCIONES_AUTH = {
+  auth: { flowType: 'pkce', detectSessionInUrl: false },
+} as const;
+
 export function crearCliente({ url, clave }: ConfiguracionSupabase): ResultadoCliente {
   if (!url?.trim() || !clave?.trim()) return { cliente: null, motivo: 'faltan-variables' };
   if (claveEsSecreta(clave)) return { cliente: null, motivo: 'clave-secreta' };
-  return { cliente: createClient(url, clave), motivo: null };
+  return { cliente: createClient(url, clave, OPCIONES_AUTH), motivo: null };
 }
 
 const resultado = crearCliente({

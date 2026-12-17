@@ -4,8 +4,16 @@ import { Link, Navigate } from 'react-router';
 import { Logo } from '../../components/ui/Logo';
 import { useSesion } from '../../app/sesion/contexto';
 import { useTitulo } from '../../app/useTitulo';
-import { rutaDeRol } from '../../app/rutas';
+import { RUTAS, rutaDeRol } from '../../app/rutas';
 import styles from './Ingresar.module.css';
+
+export const MSG_ROL_NO_VERIFICADO = 'No pudimos verificar tu cuenta. Probá de nuevo más tarde.';
+export const MSG_FALTA_EMAIL = 'Escribí tu email.';
+export const MSG_FALTA_CLAVE = 'Escribí tu contraseña.';
+
+const ID_ERROR = 'ingresar-error';
+
+type Campo = 'email' | 'clave';
 
 /** Un solo login: el rol se resuelve después (§4.4). Sin valores precargados. */
 export function Ingresar() {
@@ -14,29 +22,50 @@ export function Ingresar() {
   const [email, setEmail] = useState('');
   const [clave, setClave] = useState('');
   const [enviando, setEnviando] = useState(false);
+  const [intento, setIntento] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [campoConError, setCampoConError] = useState<Campo | null>(null);
 
   if (sesion.estado === 'con-rol') return <Navigate to={rutaDeRol(sesion.rol)} replace />;
 
-  const verificando = enviando || sesion.estado === 'cargando';
-  const mensaje = error ?? aviso;
+  const cargando = sesion.estado === 'cargando';
+  const ocupado = enviando || cargando;
+  const mensaje =
+    error ?? aviso ?? (intento && sesion.estado === 'error' ? MSG_ROL_NO_VERIFICADO : null);
+  const textoBoton =
+    enviando || (cargando && intento) ? 'Verificando...' : cargando ? 'Un momento...' : 'Ingresar';
 
   const enviar = (evento: FormEvent<HTMLFormElement>) => {
     evento.preventDefault();
-    if (verificando) return;
-    setEnviando(true);
-    setError(null);
+    if (ocupado) return;
     limpiarAviso();
+    // Validación propia (noValidate): los globos del navegador pueden salir en otro idioma.
+    const faltante: Campo | null = !email.trim() ? 'email' : !clave ? 'clave' : null;
+    if (faltante) {
+      setCampoConError(faltante);
+      setError(faltante === 'email' ? MSG_FALTA_EMAIL : MSG_FALTA_CLAVE);
+      document.getElementById(faltante === 'email' ? 'ingresar-email' : 'ingresar-clave')?.focus();
+      return;
+    }
+    setEnviando(true);
+    setIntento(true);
+    setError(null);
+    setCampoConError(null);
     void ingresar(email.trim(), clave).then((resultado) => {
       setEnviando(false);
       if (!resultado.ok) setError(resultado.mensaje);
     });
   };
 
+  const propsCampo = (campo: Campo) => ({
+    'aria-describedby': mensaje ? ID_ERROR : undefined,
+    'aria-invalid': campoConError === campo || (Boolean(error) && campoConError === null),
+  });
+
   return (
     <div className={styles.pagina}>
       <main className={styles.contenido}>
-        <Link to="/" className={styles.volver}>
+        <Link to={RUTAS.landing} className={styles.volver}>
           <ArrowLeft size={16} aria-hidden="true" /> Volver
         </Link>
         <div className={styles.encabezado}>
@@ -44,7 +73,7 @@ export function Ingresar() {
           <h1 className={styles.titulo}>Ingresar</h1>
           <p className={styles.subtitulo}>Ingresá con tu email y contraseña</p>
         </div>
-        <form className={styles.tarjeta} onSubmit={enviar}>
+        <form className={styles.tarjeta} onSubmit={enviar} noValidate>
           <label htmlFor="ingresar-email" className={styles.etiqueta}>
             Email
           </label>
@@ -58,6 +87,7 @@ export function Ingresar() {
             onChange={(e) => {
               setEmail(e.target.value);
             }}
+            {...propsCampo('email')}
           />
           <label htmlFor="ingresar-clave" className={styles.etiqueta}>
             Contraseña
@@ -72,14 +102,15 @@ export function Ingresar() {
             onChange={(e) => {
               setClave(e.target.value);
             }}
+            {...propsCampo('clave')}
           />
-          <div role="alert" className={styles.error}>
+          <div id={ID_ERROR} role="alert" className={styles.error}>
             {mensaje}
           </div>
-          <button type="submit" className={styles.enviar} disabled={verificando}>
-            {verificando ? 'Verificando...' : 'Ingresar'}
+          <button type="submit" className={styles.enviar} disabled={ocupado}>
+            {textoBoton}
           </button>
-          <Link to="/auth/nueva-clave" className={styles.olvide}>
+          <Link to={RUTAS.nuevaClave} className={styles.olvide}>
             Olvidé mi contraseña
           </Link>
         </form>

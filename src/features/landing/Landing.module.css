@@ -11,6 +11,8 @@
 
 .nav {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   justify-content: space-between;
   align-items: center;
   width: 100%;
@@ -68,13 +70,14 @@
   border: 1px solid rgba(8, 145, 178, 0.35);
   border-radius: 1.25rem;
   background: rgba(8, 145, 178, 0.08);
-  color: #67e8f9;
+  color: var(--on-dark-primary-text);
   font-size: var(--fs-label);
   font-weight: 700;
 }
 
 .titulo {
   margin-bottom: 1.25rem;
+  overflow-wrap: anywhere;
   font-size: var(--fs-hero);
   font-weight: 900;
   line-height: 1.05;
@@ -174,4 +177,19 @@
   align-items: center;
   min-height: var(--target-min);
   color: var(--on-dark-text-2);
+}
+
+/* Zoom al 200 % en 360 px (ancho útil ~180 px, WCAG 1.4.10): título y márgenes más chicos. */
+@media (max-width: 15rem) {
+  .nav,
+  .hero,
+  .funciones,
+  .pie {
+    padding-right: 1rem;
+    padding-left: 1rem;
+  }
+
+  .titulo {
+    font-size: 1.5rem;
+  }
 }

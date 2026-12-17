@@ -299,7 +299,11 @@ function fondoOscuro(capa: keyof typeof CAPAS, base: (typeof FONDOS_OSCUROS)[num
 type ParOscuro = [texto: string, capa: keyof typeof CAPAS, minimo: number, donde: string];
 
 const PARES_OSCUROS: ParOscuro[] = [
-  ['#67e8f9', 'insignia', TEXTO, 'Landing .valor (12px)'],
+  ['--on-dark-primary-text', 'insignia', TEXTO, 'Landing .valor (12px)'],
+  // El mismo cyan claro sobre el resto de los fondos de la landing, por si se reusa.
+  ['--on-dark-primary-text', 'fondo', TEXTO, 'Landing, fondo directo'],
+  ['--on-dark-primary-text', 'funcion', TEXTO, 'Landing, tarjetas de funciones'],
+  ['--on-dark-primary-text', 'tarjeta', TEXTO, 'Landing .ctaSecundario y tarjetas'],
   ['--on-dark-text-2', 'fondo', TEXTO, 'Landing .bajada, .pie a; Ingresar .volver, .subtitulo'],
   ['--on-dark-text-2', 'funcion', TEXTO, 'Landing .funcionTexto (12px)'],
   ['--on-dark-text-2', 'tarjeta', TEXTO, 'Ingresar .etiqueta, .olvide; PaginaMensaje .texto'],
@@ -315,6 +319,12 @@ const PARES_OSCUROS: ParOscuro[] = [
 ];
 
 describe('pantallas sobre fondo oscuro (landing, login, PaginaMensaje)', () => {
+  it('--on-dark-primary-text existe con su valor y la insignia de la landing lo usa', () => {
+    expect(TOKENS.get('--on-dark-primary-text')).toBe('#67e8f9');
+    const landing = MODULOS_PANTALLAS['../features/landing/Landing.module.css'] ?? '';
+    expect(landing).toMatch(/\.valor\s*\{[^}]*color\s*:\s*var\(--on-dark-primary-text\)\s*;/);
+  });
+
   it('--hero-gradient tiene las tres paradas medidas', () => {
     expect(TOKENS.get('--hero-gradient')).toBe(
       'linear-gradient(135deg, #0891b2, #06b6d4, #7c3aed)',

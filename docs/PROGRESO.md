@@ -3,7 +3,7 @@ Actualizado: 2026-12-17 (hora Argentina) — Fase 1b-2 mergeada y verificada en 
 Fase actual: 1b-3a — Router y entrada
 Rama de trabajo: claude/stoic-ride-yk4por (base: e216fa2)
 PR abierto: ninguno
-Último commit verificado: 1e76d3e — npm ci, lint, typecheck (3 tsconfig), 338 unit, build, size 64,83/150 kB, e2e 34/34, audit high 0, gitleaks rango y árbol limpios, exit 0 (.verificacion/1e76d3e/)
+Último commit verificado: c4ac3a9 — npm ci, lint, typecheck (3 tsconfig), 559 unit, build, size 87,33/120 · 142,63/150 · 155,28/200 kB, e2e 86/86, audit high 0, gitleaks rango y árbol limpios, sin emojis, exit 0 (.verificacion/c4ac3a9/)
 ## Arranque (terminado 2026-11-16)
 - [x] 1. CLAUDE.md cargado; los 7 subagentes aparecen en la herramienta de agentes
 - [x] 2. `bash .claude/hooks/probar-guardia.sh` → "TODAS LAS PRUEBAS PASARON (118 casos)", exit 0. `git push origin main` real → "BLOQUEADO por .claude/hooks/guardia.sh: push a main prohibido"
@@ -32,11 +32,11 @@ PR abierto: ninguno
 - [x] 3. Landing y Login extraídos a src/features con los textos de §4.3 y §4.4; metadatos neutros y Open Graph (e70da72 y siguiente)
 - [x] 4. /inicio despachador y título neutro (e70da72)
 - [x] 5. Banner "Hay una versión nueva" (e70da72). Humo manual en vite preview 360 px: 10 rutas, 0 errores de consola
-- [ ] 6. Tests de qa-testing y verificación completa
+- [x] 6. Tests de qa-testing (559 unit, 86 e2e) y sus hallazgos corregidos (5835d2e); cliente de Supabase en chunk aparte y presupuesto por ruta (5e167b9); verificación completa en c4ac3a9
 - [ ] 7. Puerta de revisión
 - [ ] 8. PR, CI verde y merge
 ## Próximo paso
-Paso 6 de la 1b-3a: tests de qa-testing (unitarios de sesión, rutas y banner; e2e de humo actualizados).
+Paso 7 de la 1b-3a: puerta de revisión (revisor-codigo, auditor-seguridad, frontend-ux, especialista-pwa-push) sobre c4ac3a9.
 ## Esperando a Martín
 - Nada por ahora. M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
 ## Decisiones pendientes de Martín

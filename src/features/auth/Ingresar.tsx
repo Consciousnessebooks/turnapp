@@ -3,6 +3,7 @@ import { ArrowLeft } from 'lucide-react';
 import { Link, Navigate } from 'react-router';
 import { Logo } from '../../components/ui/Logo';
 import { useSesion } from '../../app/sesion/contexto';
+import { MSG_CREDENCIALES } from '../../app/sesion/SesionProvider';
 import { useTitulo } from '../../app/useTitulo';
 import { RUTAS, rutaDeRol } from '../../app/rutas';
 import styles from './Ingresar.module.css';
@@ -57,9 +58,10 @@ export function Ingresar() {
     });
   };
 
+  // Solo las credenciales rechazadas invalidan los dos campos; sin conexión no es culpa del texto.
   const propsCampo = (campo: Campo) => ({
     'aria-describedby': mensaje ? ID_ERROR : undefined,
-    'aria-invalid': campoConError === campo || (Boolean(error) && campoConError === null),
+    'aria-invalid': campoConError === campo || error === MSG_CREDENCIALES,
   });
 
   return (

@@ -97,7 +97,7 @@ export async function cargarPacientes(
     .select('id, apellido, nombre, frecuencia, dia_semana, hora_turno, honorario, activo, nombre_tutor')
     .eq('profesional_id', profesionalId);
   if (error) throw new ErrorDatosPanel();
-  return ((data ?? []) as Fila[]).map(aPaciente).sort(porApellido);
+  return (data as Fila[]).map(aPaciente).sort(porApellido);
 }
 
 /**
@@ -118,7 +118,7 @@ export async function cargarTurnos(
     .lte('fecha', rango.hasta);
   if (error) throw new ErrorDatosPanel();
   const indice = new Map(pacientes.map((p) => [p.id, p]));
-  return ((data ?? []) as Fila[])
+  return (data as Fila[])
     .map((fila) => aTurno(fila, indice))
     .sort((a, b) => (a.fecha + a.hora).localeCompare(b.fecha + b.hora));
 }

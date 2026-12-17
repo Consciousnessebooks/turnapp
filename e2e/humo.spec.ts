@@ -98,14 +98,34 @@ test('/ingresar: Enter en la contraseña también envía', async ({ page }) => {
   await expect(page.getByRole('alert')).toHaveText(MSG_SIN_CONEXION);
 });
 
-test('/ingresar: los campos vacíos no se envían (validación del navegador)', async ({ page }) => {
+test('/ingresar: validación propia en español, foco en el campo y sin envío', async ({ page }) => {
   await page.goto('/ingresar');
-  await page.getByRole('button', { name: 'Ingresar', exact: true }).click();
-  await expect(page.getByRole('alert')).toBeEmpty();
-  const valido = await page
-    .getByLabel('Email')
-    .evaluate((e) => (e as HTMLInputElement).validity.valid);
-  expect(valido).toBe(false);
+  const email = page.getByLabel('Email');
+  const clave = page.getByLabel('Contraseña');
+  const boton = page.getByRole('button', { name: 'Ingresar', exact: true });
+  // noValidate: el navegador no muestra sus globos (podrían salir en otro idioma).
+  expect(await page.locator('form').evaluate((f) => (f as HTMLFormElement).noValidate)).toBe(true);
+
+  await boton.click();
+  await expect(page.getByRole('alert')).toHaveText('Escribí tu email.');
+  await expect(email).toBeFocused();
+  await expect(email).toHaveAttribute('aria-invalid', 'true');
+  await expect(email).toHaveAttribute('aria-describedby', 'ingresar-error');
+  await expect(clave).toHaveAttribute('aria-invalid', 'false');
+  await expect(page).toHaveURL('/ingresar');
+
+  await email.fill('prueba@example.com');
+  await boton.click();
+  await expect(page.getByRole('alert')).toHaveText('Escribí tu contraseña.');
+  await expect(clave).toBeFocused();
+  await expect(clave).toHaveAttribute('aria-invalid', 'true');
+  await expect(email).toHaveAttribute('aria-invalid', 'false');
+
+  // Completo: pasa la validación y llega al error controlado (sin variables de Supabase).
+  await clave.fill('clave-de-prueba');
+  await boton.click();
+  await expect(page.getByRole('alert')).toHaveText(MSG_SIN_CONEXION);
+  await expect(boton).toBeEnabled();
 });
 
 test('"Volver" desde /ingresar regresa a la landing', async ({ page }) => {

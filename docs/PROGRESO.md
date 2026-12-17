@@ -27,16 +27,16 @@ PR abierto: ninguno
 ## Fase 1b-2 (mergeada 2026-12-17, #7 → e216fa2)
 - Tokens, fuente propia, componentes base, service worker y manifest; 4 revisores APROBADO; CI verde en 10cdadd (run 49930609549). Producción: CSP y headers OK, manifest, sw.js, offline.html e íconos 200, /assets inexistente 404; Playwright 360 y 1280: service worker activo, fuente DM Sans Variable cargada, 0 errores de consola
 ## Checklist de la fase
-- [ ] 1. React Router 7.18.7 y rutas de §7.1 con páginas provisorias
-- [ ] 2. Cliente Supabase en src/lib/supabase.ts con error claro si faltan variables
-- [ ] 3. Landing y Login extraídos a src/features con los textos de §4.3 y §4.4
-- [ ] 4. /inicio despachador y título neutro
-- [ ] 5. Banner "Hay una versión nueva"
+- [x] 1. React Router 7.18.7 y rutas de §7.1 con páginas provisorias (366fe3c, e70da72)
+- [x] 2. Cliente Supabase en src/lib/supabase.ts con error claro si faltan variables; sesión y rol en src/app/sesion (8418afb)
+- [x] 3. Landing y Login extraídos a src/features con los textos de §4.3 y §4.4; metadatos neutros y Open Graph (e70da72 y siguiente)
+- [x] 4. /inicio despachador y título neutro (e70da72)
+- [x] 5. Banner "Hay una versión nueva" (e70da72). Humo manual en vite preview 360 px: 10 rutas, 0 errores de consola
 - [ ] 6. Tests de qa-testing y verificación completa
 - [ ] 7. Puerta de revisión
 - [ ] 8. PR, CI verde y merge
 ## Próximo paso
-Paso 1 de la 1b-3a (ver N-15).
+Paso 6 de la 1b-3a: tests de qa-testing (unitarios de sesión, rutas y banner; e2e de humo actualizados).
 ## Esperando a Martín
 - Nada por ahora. M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
 ## Decisiones pendientes de Martín

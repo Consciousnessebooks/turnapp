@@ -1,0 +1,83 @@
+.fila {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--plan-color);
+  border-radius: 0.75rem;
+  background: var(--card);
+  list-style: none;
+}
+
+.icono {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.625rem;
+  overflow: hidden;
+}
+
+/* Ícono (gráfico, no texto) con el tono -text del plan: más de 4,5:1 sobre el fondo teñido. */
+.icono svg {
+  position: relative;
+  stroke: var(--plan-icono);
+}
+
+/* Fondo del ícono al ~6 % del color del plan, sin color-mix para no depender del navegador. */
+.icono::before {
+  position: absolute;
+  inset: 0;
+  background: var(--plan-color);
+  content: '';
+  opacity: 0.06;
+}
+
+.cuerpo {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.1875rem;
+}
+
+.nombre {
+  color: var(--ink);
+  font-size: var(--fs-body);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.detalle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.hora {
+  color: var(--text-2);
+  font-size: var(--fs-label);
+  font-weight: 700;
+}
+
+.monto {
+  color: var(--success-text);
+  font-size: var(--fs-label);
+  font-weight: 700;
+}
+
+.montoDestacado {
+  flex-shrink: 0;
+  color: var(--success-text);
+  font-size: 0.9375rem;
+  font-weight: 800;
+}
+
+.capital {
+  text-transform: capitalize;
+}

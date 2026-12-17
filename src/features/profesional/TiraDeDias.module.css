@@ -1,0 +1,62 @@
+.tira {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.3125rem;
+}
+
+.dia {
+  display: flex;
+  min-width: 0;
+  min-height: var(--target-min);
+  flex-direction: column;
+  align-items: center;
+  padding: 0.625rem 0.125rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-btn);
+  background: var(--card);
+  color: var(--text-3);
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.hoy {
+  border-color: var(--primary);
+  background: var(--primary-bg);
+  color: var(--primary-text);
+}
+
+.elegido {
+  --focus-color: var(--focus-on-color);
+  border-color: transparent;
+  background: var(--btn-primary);
+  color: #ffffff;
+}
+
+.abreviado {
+  margin-bottom: 0.1875rem;
+  font-size: var(--fs-label);
+  font-weight: 700;
+}
+
+.numero {
+  font-size: 1.0625rem;
+  font-weight: 800;
+}
+
+.punto,
+.sinPunto {
+  width: 0.3125rem;
+  height: 0.3125rem;
+  margin-top: 0.1875rem;
+  border-radius: 50%;
+}
+
+.punto {
+  background: var(--primary-text);
+}
+
+.elegido .punto {
+  background: #ffffff;
+}

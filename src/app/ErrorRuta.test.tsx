@@ -196,6 +196,18 @@ describe('ErrorRuta', () => {
     expect(sessionStorage.getItem(CLAVE)).toBe(String(Date.now()));
   });
 
+  it('una marca con hora futura (reloj corregido) cuenta como ausente: recarga y la renueva', async () => {
+    const ahora = new Date('2026-12-17T12:00:00-03:00').getTime();
+    vi.setSystemTime(ahora);
+    sessionStorage.setItem(CLAVE, String(ahora + 60_000));
+    montarConPantalla(chunkQueFalla());
+    await esperarPantallaDeError();
+    await waitFor(() => {
+      expect(recargar).toHaveBeenCalledTimes(1);
+    });
+    expect(sessionStorage.getItem(CLAVE)).toBe(String(ahora));
+  });
+
   it('la marca vieja de versiones anteriores ("1") no bloquea la recarga', async () => {
     vi.setSystemTime(new Date('2026-12-17T12:00:00-03:00'));
     sessionStorage.setItem(CLAVE, '1');

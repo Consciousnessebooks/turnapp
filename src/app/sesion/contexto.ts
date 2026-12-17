@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Rol } from '../../services/roles';
 
 export type EstadoSesion =
@@ -18,6 +19,11 @@ export interface Sesion {
   limpiarAviso: () => void;
   ingresar: (email: string, clave: string) => Promise<ResultadoIngreso>;
   salir: () => Promise<void>;
+  /**
+   * Cliente de Supabase para los servicios de las pantallas con rol. `null` mientras carga o si
+   * faltan las variables; opcional para que los dobles de los tests no tengan que darlo.
+   */
+  cliente?: SupabaseClient | null;
 }
 
 export const SesionContexto = createContext<Sesion | null>(null);

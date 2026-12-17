@@ -131,8 +131,8 @@ export function SesionProvider({ children, cliente: clienteInyectado }: SesionPr
   }, []);
 
   const valor = useMemo<Sesion>(
-    () => ({ sesion, aviso, limpiarAviso, ingresar, salir }),
-    [sesion, aviso, limpiarAviso, ingresar, salir],
+    () => ({ sesion, aviso, limpiarAviso, ingresar, salir, cliente: cliente ?? null }),
+    [sesion, aviso, limpiarAviso, ingresar, salir, cliente],
   );
 
   return <SesionContexto.Provider value={valor}>{children}</SesionContexto.Provider>;

@@ -1,0 +1,105 @@
+// Fechas del panel en la zona del consultorio (ESPECIFICACION §3.6). Una fecha de calendario se
+// maneja como texto 'AAAA-MM-DD' para que el huso del dispositivo no corra el día.
+
+export const ZONA = 'America/Argentina/Buenos_Aires';
+
+const PARTES_ISO = new Intl.DateTimeFormat('en-CA', {
+  timeZone: ZONA,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+const HORA = new Intl.DateTimeFormat('en-GB', { timeZone: ZONA, hour: '2-digit', hour12: false });
+
+/** Día de calendario en Argentina de un instante ('AAAA-MM-DD'). */
+export function fechaEnZona(instante: Date = new Date()): string {
+  return PARTES_ISO.format(instante);
+}
+
+/** Hora (0–23) en Argentina de un instante. */
+export function horaEnZona(instante: Date = new Date()): number {
+  return Number(HORA.format(instante)) % 24;
+}
+
+export type Saludo = 'Buen día' | 'Buenas tardes' | 'Buenas noches';
+
+/** Saludo por hora (§4.5): 5–12 "Buen día", 12–20 "Buenas tardes", el resto "Buenas noches". */
+export function saludoPorHora(hora: number): Saludo {
+  if (hora >= 5 && hora < 12) return 'Buen día';
+  if (hora >= 12 && hora < 20) return 'Buenas tardes';
+  return 'Buenas noches';
+}
+
+function aUTC(fecha: string): Date {
+  const [anio, mes, dia] = fecha.split('-').map(Number);
+  return new Date(Date.UTC(anio ?? 1970, (mes ?? 1) - 1, dia ?? 1, 12));
+}
+
+function deUTC(fecha: Date): string {
+  return fecha.toISOString().slice(0, 10);
+}
+
+export function sumarDias(fecha: string, dias: number): string {
+  const d = aUTC(fecha);
+  d.setUTCDate(d.getUTCDate() + dias);
+  return deUTC(d);
+}
+
+/** 0 = domingo … 6 = sábado. */
+export function diaDeSemana(fecha: string): number {
+  return aUTC(fecha).getUTCDay();
+}
+
+/** Lunes de la semana de `fecha`. */
+export function inicioDeSemana(fecha: string): string {
+  const dia = diaDeSemana(fecha);
+  return sumarDias(fecha, dia === 0 ? -6 : 1 - dia);
+}
+
+export function rangoDelMes(fecha: string): { desde: string; hasta: string } {
+  const d = aUTC(fecha);
+  const desde = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1, 12));
+  const hasta = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0, 12));
+  return { desde: deUTC(desde), hasta: deUTC(hasta) };
+}
+
+const LARGA = new Intl.DateTimeFormat('es-AR', {
+  timeZone: 'UTC',
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+});
+const MES_ANIO = new Intl.DateTimeFormat('es-AR', {
+  timeZone: 'UTC',
+  month: 'long',
+  year: 'numeric',
+});
+const DIA_CORTO = new Intl.DateTimeFormat('es-AR', { timeZone: 'UTC', weekday: 'short' });
+
+/** "martes 2 de diciembre" (sin abreviar). */
+export function fechaLarga(fecha: string): string {
+  return LARGA.format(aUTC(fecha)).replace(',', '');
+}
+
+/** "diciembre de 2026". */
+export function mesYAnio(fecha: string): string {
+  return MES_ANIO.format(aUTC(fecha));
+}
+
+/** "lun", "mar"… para la tira de días del panel (el texto accesible usa la fecha larga). */
+export function diaCorto(fecha: string): string {
+  return DIA_CORTO.format(aUTC(fecha)).replace('.', '');
+}
+
+/** Número del día del mes. */
+export function numeroDeDia(fecha: string): number {
+  return aUTC(fecha).getUTCDate();
+}
+
+const NOMBRES_DIA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+
+/** Nombre del día de la semana (0 = domingo). Fuera de rango, texto vacío. */
+export function nombreDeDia(dia: number): string {
+  return NOMBRES_DIA[dia] ?? '';
+}

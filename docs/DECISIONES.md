@@ -71,6 +71,15 @@ Martín sube el kit a `main` antes de la primera sesión (guía). Por eso `CLAUD
 ## Registro de decisiones nuevas (Claude Code)
 _(agregá acá, la más nueva arriba)_
 
+### N-16 · 2026-12-17 · Fase 1b-3b: panel del profesional de solo lectura
+- **Alcance:** el panel pasa a `src/features/profesional` (Hoy, Agenda, Pacientes, Alertas y Configuración) con pestañas por ruta (`/panel/:tab`; Configuración desde la cabecera, sin pestaña, como pide §4.5). En esta sub-fase el panel **solo lee**: las acciones del prototipo (cancelar, bloquear, recordatorios, "Push", alta y edición) solo cambiaban el estado en memoria o simulaban avisos, así que se sacan en vez de migrarlas. Llegan con datos reales en la Fase 4 (agenda y alta) y la 6 (avisos). Alertas y Configuración muestran estados vacíos en lugar de datos de ejemplo (regla 10).
+- **Acceso a datos:** `src/services/panel.ts` con las columnas reales de la introspección de Fase 0 (`pacientes.hora_turno`, `nombre_tutor`; `turnos.fecha` + `hora_inicio`), no las del monolito (que pedía columnas inexistentes, DIAGNOSTICO §5). Se piden solo las columnas que se muestran: nada de `notas_internas`, `nota_sesion`, tokens ni suscripciones (minimización, regla 12). Los errores se muestran con un texto fijo sin detalle técnico (resuelve el pendiente `notify(error.message)` de N-15 para el panel). La Fase 2 reconstruye el esquema y cambia solo este archivo.
+- **Frecuencia → "Sesiones por mes":** `src/lib/planes.ts` muestra la frecuencia vieja con la equivalencia de D-03 (semanal "4 por mes", quincenal "2 por mes", mensual "1 por mes", bimestral y trimestral "Cada 8/12 semanas") y los tokens `--plan-*`.
+- **Fechas:** `src/lib/fechas.ts` trabaja con fechas de calendario 'AAAA-MM-DD' y calcula "hoy" y la hora del saludo en `America/Argentina/Buenos_Aires`, así un dispositivo con otro huso no corre el día.
+- **Cliente en el contexto de sesión:** `useSesion().cliente` expone el cliente que ya cargó `SesionProvider` (opcional en el tipo para no tocar los dobles de los tests).
+- **Íconos de plan:** el reloj y el ícono de paciente usan el tono `-text` del plan (`textoDeBadge`) por `stroke`, no el color brillante, para pasar holgado 3:1 sobre el fondo teñido.
+- **Monolito:** `src/legado/PanelLegado.jsx` queda solo con el admin (148 líneas); el portal de vista previa del prototipo se borra y vuelve con el portal real en la 1b-3c.
+
 ### N-15 · 2026-12-17 · Fase 1b-3: partida en tres sub-PRs y router
 - **Partición (regla 3, PR < ~1500 líneas):** el monolito tiene 1200 líneas y cada pantalla pasa a TypeScript con CSS Modules, así que un solo PR superaría el límite de nuevo. Se divide en:
   - **1b-3a — Router y entrada:** React Router con las rutas de §7.1, cliente Supabase en `src/lib/supabase.ts` con error claro si faltan variables, `/inicio` despachador, Landing y Login extraídos con los textos de §4.3 y §4.4, `/legal/*` provisorias, banner "Hay una versión nueva", título neutro. Panel, portal y admin quedan montados en sus rutas con el código actual mientras se extraen.

@@ -1,6 +1,6 @@
 [
   {
-    "name": "Shell inicial: landing, /inicio y /p antes de cargar Supabase (gzip, ≤ 120 kB, §8.1)",
+    "name": "Entrada de la app sin el cliente de Supabase (gzip, ≤ 120 kB; /p se mide en la Fase 5, N-15)",
     "path": ["dist/assets/index-*.js", "dist/assets/index-*.css", "dist/assets/workbox-window*.js"],
     "limit": "120 kB",
     "gzip": true

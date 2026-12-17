@@ -71,6 +71,13 @@ Martín sube el kit a `main` antes de la primera sesión (guía). Por eso `CLAUD
 ## Registro de decisiones nuevas (Claude Code)
 _(agregá acá, la más nueva arriba)_
 
+### N-15 · 2026-12-17 · Fase 1b-3: partida en tres sub-PRs y router
+- **Partición (regla 3, PR < ~1500 líneas):** el monolito tiene 1200 líneas y cada pantalla pasa a TypeScript con CSS Modules, así que un solo PR superaría el límite de nuevo. Se divide en:
+  - **1b-3a — Router y entrada:** React Router con las rutas de §7.1, cliente Supabase en `src/lib/supabase.ts` con error claro si faltan variables, `/inicio` despachador, Landing y Login extraídos con los textos de §4.3 y §4.4, `/legal/*` provisorias, banner "Hay una versión nueva", título neutro. Panel, portal y admin quedan montados en sus rutas con el código actual mientras se extraen.
+  - **1b-3b — Panel profesional:** tabs Hoy, Agenda, Pacientes, Alertas y Configuración con `ApptRow` y estados vacíos; acceso a datos en `src/services/` para que la Fase 2 cambie solo esa capa.
+  - **1b-3c — Portal, admin y vitrina:** `/p`, `/admin/*`, vitrina `/vitrina/*` solo en previews, quitar `style-src 'unsafe-inline'`, `screenshots` del manifest, `inert` y `motivo` en Btn, captura con zoom al 200 %.
+- **React Router 7.18.7** (regla de 2 semanas, npm, consultado 2026-12-17): la 8.5.3 es del 2026-11-24 pero pide React ≥ 19.2.7 y el proyecto está en React 18.3.1. Subir React queda para otra fase con su propia verificación. Licencia MIT, Node ≥ 20.
+
 ### N-14 · 2026-12-16 · Fase 1b-2: base visual
 - **Versiones (regla de 2 semanas, npm, consultado 2026-12-16):** @fontsource-variable/dm-sans 5.3.0 (5.3.1 es del 2026-12-06, muy nueva), vite-plugin-pwa 2.0.0, workbox-* 7.4.1, @testing-library/react 16.3.3, @testing-library/dom 10.4.2, @testing-library/user-event 14.6.14, jsdom 31.0.1. jsdom 31 pide Node ≥ 22.22.2: `engines` sube a `>=22.22.2 <23` (CI usa el último 22 por `.nvmrc`). `npm audit` queda con 4 moderadas en `glob`/`minimatch` que trae workbox-build (solo build); `--audit-level=high` pasa.
 - **Fuente propia:** se importa `wght.css` del paquete (latin y latin-ext con `unicode-range`: el navegador baja solo latin para texto en español). La CSP ya no permite Google Fonts; `style-src 'unsafe-inline'` sigue hasta la 1b-3 por los estilos en línea del monolito.

@@ -94,7 +94,9 @@ export async function cargarPacientes(
 ): Promise<PacientePanel[]> {
   const { data, error } = await cliente
     .from('pacientes')
-    .select('id, apellido, nombre, frecuencia, dia_semana, hora_turno, honorario, activo, nombre_tutor')
+    .select(
+      'id, apellido, nombre, frecuencia, dia_semana, hora_turno, honorario, activo, nombre_tutor',
+    )
     .eq('profesional_id', profesionalId);
   if (error) throw new ErrorDatosPanel();
   return (data as Fila[]).map(aPaciente).sort(porApellido);

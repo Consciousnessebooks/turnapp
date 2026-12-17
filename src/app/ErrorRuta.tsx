@@ -20,7 +20,8 @@ export const VENTANA_RECARGA_MS = 30_000;
 function recargarUnaVez(ahora: number = Date.now()): boolean {
   try {
     const anterior = Number(sessionStorage.getItem(CLAVE_RECARGA));
-    if (anterior && ahora - anterior < VENTANA_RECARGA_MS) return false;
+    // Una marca con hora futura (reloj del dispositivo corregido) cuenta como ausente.
+    if (anterior && anterior <= ahora && ahora - anterior < VENTANA_RECARGA_MS) return false;
     sessionStorage.setItem(CLAVE_RECARGA, String(ahora));
   } catch {
     return false;

@@ -1,5 +1,7 @@
 /* Landing (§4.3), fondo oscuro. Texto secundario con --on-dark-text-2 (AA sobre el fondo). */
 .pagina {
+  /* Fondo oscuro: el anillo de foco cyan no llega a 3:1 sobre las tarjetas; va blanco. */
+  --focus-color: var(--focus-on-color);
   min-height: 100vh;
   display: flex;
   flex-direction: column;

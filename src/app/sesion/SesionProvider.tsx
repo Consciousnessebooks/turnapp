@@ -52,6 +52,8 @@ export function SesionProvider({ children, cliente = supabase }: SesionProviderP
             if (rol.tipo === 'sin-acceso') {
               setAviso(MSG_SIN_ACCESO);
               await cerrarSesion(cliente);
+              // Si el evento SIGNED_OUT no llega, igual se sale de "cargando".
+              if (miTurno === turno.current) setSesion({ estado: 'sin-sesion' });
               return;
             }
             setSesion({ estado: 'con-rol', rol });
@@ -86,8 +88,9 @@ export function SesionProvider({ children, cliente = supabase }: SesionProviderP
   );
 
   const salir = useCallback(async () => {
-    await cerrarSesion(cliente);
+    // Primero se invalida cualquier rol en vuelo, así no aparece el panel un instante.
     turno.current++;
+    await cerrarSesion(cliente);
     setSesion({ estado: 'sin-sesion' });
   }, [cliente]);
 

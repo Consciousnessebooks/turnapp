@@ -1,5 +1,7 @@
 /* Login (§4.4), fondo oscuro con tarjeta translúcida. */
 .pagina {
+  /* Fondo oscuro: el anillo de foco cyan no llega a 3:1 sobre las tarjetas; va blanco. */
+  --focus-color: var(--focus-on-color);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -64,7 +66,7 @@
   min-height: var(--target-min);
   margin-bottom: 0.875rem;
   padding: 0.6875rem 0.875rem;
-  border: 1px solid var(--dark-border);
+  border: 1px solid var(--dark-input-border);
   border-radius: var(--radius-btn);
   background: var(--dark-input);
   color: var(--on-dark-text);
@@ -83,7 +85,8 @@
 }
 
 .error:empty {
-  display: none;
+  /* Sin display: none, así la región role="alert" sigue en el árbol de accesibilidad. */
+  margin: 0;
 }
 
 .enviar {

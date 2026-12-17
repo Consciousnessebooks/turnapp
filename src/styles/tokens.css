@@ -63,6 +63,8 @@
   --dark-bg: linear-gradient(180deg, var(--dark-bg-1), var(--dark-bg-2));
   --dark-input: #0f172a;
   --dark-border: #1e293b;
+  /* Borde de campos sobre las tarjetas oscuras: >= 3:1 (WCAG 1.4.11; --dark-border da 1,2:1). */
+  --dark-input-border: #64748b;
   --on-dark-text: #f1f5f9;
 
   /* Super Admin */

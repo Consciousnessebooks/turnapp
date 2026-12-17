@@ -1,0 +1,418 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
+import { useEffect } from 'react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { MSG_SIN_CONEXION } from '../../lib/supabase';
+import {
+  crearClienteFalso,
+  diferida,
+  type ClienteFalso,
+  type RespuestaConsulta,
+} from '../../test/clienteSupabaseFalso';
+import { MSG_CREDENCIALES, MSG_SIN_ACCESO, SesionProvider } from './SesionProvider';
+import { useSesion, type Sesion } from './contexto';
+
+const USER_A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const USER_B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+
+// El último valor del contexto, para llamar a `ingresar` y `salir` desde el test.
+const capturado: { actual: Sesion | undefined } = { actual: undefined };
+let avisos: MockInstance<typeof console.warn>;
+
+function Espia() {
+  const valor = useSesion();
+  useEffect(() => {
+    capturado.actual = valor;
+  });
+  return (
+    <>
+      <output data-testid="estado">{JSON.stringify(valor.sesion)}</output>
+      <output data-testid="aviso">{valor.aviso ?? ''}</output>
+    </>
+  );
+}
+
+function montar(falso: ClienteFalso | null) {
+  return render(
+    <SesionProvider cliente={falso ? falso.cliente : null}>
+      <Espia />
+    </SesionProvider>,
+  );
+}
+
+function estado(): unknown {
+  return JSON.parse(screen.getByTestId('estado').textContent);
+}
+
+function sesion(): Sesion {
+  if (!capturado.actual) throw new Error('El provider no se montó');
+  return capturado.actual;
+}
+
+beforeEach(() => {
+  capturado.actual = undefined;
+  // El provider avisa en consola con el código del error; se espía para que no ensucie la salida
+  // y para comprobar que no filtra datos.
+  avisos = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+});
+
+afterEach(() => {
+  cleanup();
+});
+
+describe('SesionProvider: estados', () => {
+  it('sin cliente (sin variables): sin-sesion de entrada y sin suscripción', () => {
+    montar(null);
+    expect(estado()).toEqual({ estado: 'sin-sesion' });
+  });
+
+  it('con cliente: cargando hasta el primer evento, y se suscribe una vez', () => {
+    const falso = crearClienteFalso();
+    montar(falso);
+    expect(estado()).toEqual({ estado: 'cargando' });
+    expect(falso.auth.onAuthStateChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('INITIAL_SESSION sin sesión → sin-sesion, sin consultar roles', () => {
+    const falso = crearClienteFalso();
+    montar(falso);
+    act(() => {
+      falso.emitir('INITIAL_SESSION', null);
+    });
+    expect(estado()).toEqual({ estado: 'sin-sesion' });
+    expect(falso.consultas).toEqual([]);
+  });
+
+  it('sesión de un admin → cargando y después con-rol admin', async () => {
+    const falso = crearClienteFalso();
+    falso.responder('super_admin', { data: { user_id: USER_A }, error: null });
+    montar(falso);
+    act(() => {
+      falso.emitir('INITIAL_SESSION', USER_A);
+    });
+    expect(estado()).toEqual({ estado: 'cargando' });
+    await waitFor(() => {
+      expect(estado()).toEqual({ estado: 'con-rol', rol: { tipo: 'admin' } });
+    });
+  });
+
+  it('sesión de un profesional → con-rol profesional con su id', async () => {
+    const falso = crearClienteFalso();
+    falso.responder('profesionales', { data: { id: 'prof-a' }, error: null });
+    montar(falso);
+    act(() => {
+      falso.emitir('SIGNED_IN', USER_A);
+    });
+    await waitFor(() => {
+      expect(estado()).toEqual({
+        estado: 'con-rol',
+        rol: { tipo: 'profesional', profesionalId: 'prof-a' },
+      });
+    });
+    expect(falso.consultas.every((c) => c.filtros[0]?.[1] === USER_A)).toBe(true);
+  });
+
+  it('sin-acceso: deja el aviso y cierra la sesión', async () => {
+    const falso = crearClienteFalso();
+    montar(falso);
+    act(() => {
+      falso.emitir('SIGNED_IN', USER_A);
+    });
+    await waitFor(() => {
+      expect(falso.auth.signOut).toHaveBeenCalledTimes(1);
+    });
+    expect(screen.getByTestId('aviso').textContent).toBe(MSG_SIN_ACCESO);
+    expect(estado()).toEqual({ estado: 'sin-sesion' });
+  });
+
+  it('error al leer el rol → error, sin cerrar la sesión y sin datos en consola', async () => {
+    const falso = crearClienteFalso();
+    falso.responder('super_admin', {
+      data: null,
+      error: { code: 'PGRST301', message: `JWT expired for ${USER_A}` },
+    });
+    montar(falso);
+    act(() => {
+      falso.emitir('SIGNED_IN', USER_A);
+    });
+    await waitFor(() => {
+      expect(estado()).toEqual({ estado: 'error' });
+    });
+    expect(falso.auth.signOut).not.toHaveBeenCalled();
+    expect(screen.getByTestId('aviso').textContent).toBe('');
+    expect(avisos).toHaveBeenCalledWith('No se pudo verificar el rol:', 'PGRST301');
+    expect(JSON.stringify(avisos.mock.calls)).not.toContain(USER_A);
+  });
+
+  it('error de red (lanza) → error, sin cerrar la sesión', async () => {
+    const falso = crearClienteFalso();
+    const sinRed = Promise.reject(new TypeError('Failed to fetch'));
+    // Marcada como manejada: la consume el provider recién en el próximo tick.
+    sinRed.catch(() => undefined);
+    falso.responder('super_admin', sinRed);
+    montar(falso);
+    act(() => {
+      falso.emitir('SIGNED_IN', USER_A);
+    });
+    await waitFor(() => {
+      expect(estado()).toEqual({ estado: 'error' });
+    });
+    expect(falso.auth.signOut).not.toHaveBeenCalled();
+  });
+
+  it('TOKEN_REFRESHED vuelve a resolver el rol y termina en con-rol', async () => {
+    const falso = crearClienteFalso();
+    falso.responder('super_admin', { data: { user_id: USER_A }, error: null });
+    falso.responder('super_admin', { data: { user_id: USER_A }, error: null });
+    montar(falso);
+    act(() => {
+      falso.emitir('INITIAL_SESSION', USER_A);
+    });
+    await waitFor(() => {
+      expect(estado()).toEqual({ estado: 'con-rol', rol: { tipo: 'admin' } });
+    });
+    act(() => {
+      falso.emitir('TOKEN_REFRESHED', USER_A);
+    });
+    await waitFor(() => {
+      expect(estado()).toEqual({ estado: 'con-rol', rol: { tipo: 'admin' } });
+    });
+  });
+
+  it('al desmontar se desuscribe', () => {
+    const falso = crearClienteFalso();
+    const { unmount } = montar(falso);
+    expect(falso.cantidadOyentes()).toBe(1);
+    unmount();
+    expect(falso.desuscribir).toHaveBeenCalledTimes(1);
+    expect(falso.cantidadOyentes()).toBe(0);
+  });
+
+  it('useSesion fuera del provider lanza un error claro', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    // jsdom reporta el error de render también como evento `error` de window: se silencia acá.
+    const silenciar = (evento: ErrorEvent) => {
+      evento.preventDefault();
+    };
+    window.addEventListener('error', silenciar);
+    try {
+      expect(() => render(<Espia />)).toThrow('useSesion se usa dentro de <SesionProvider>.');
+    } finally {
+      window.removeEventListener('error', silenciar);
+    }
+  });
+});
+
+describe('SesionProvider: respuestas fuera de orden', () => {
+  it('el rol de una sesión vieja no pisa el de la nueva', async () => {
+    const falso = crearClienteFalso();
+    const vieja = diferida<RespuestaConsulta>();
+    falso.responder('super_admin', vieja.promesa); // USER_A: tarda
+    falso.responder('super_admin', { data: null, error: null }); // USER_B
+    falso.responder('profesionales', { data: { id: 'prof-b' }, error: null }); // USER_B
+    montar(falso);
+    act(() => {
+      falso.emitir('SIGNED_IN', USER_A);
+    });
+    // Espera a que la consulta de A salga antes de cambiar de usuario.
+    await waitFor(() => {
+      expect(falso.consultas).toHaveLength(1);
+    });
+    act(() => {
+      falso.emitir('SIGNED_IN', USER_B);
+    });
+    await waitFor(() => {
+      expect(estado()).toEqual({
+        estado: 'con-rol',
+        rol: { tipo: 'profesional', profesionalId: 'prof-b' },
+      });
+    });
+    await act(async () => {
+      vieja.resolver({ data: { user_id: USER_A }, error: null });
+      await vieja.promesa;
+    });
+    expect(estado()).toEqual({
+      estado: 'con-rol',
+      rol: { tipo: 'profesional', profesionalId: 'prof-b' },
+    });
+  });
+
+  it('si cierra sesión antes de que llegue el rol, queda sin-sesion', async () => {
+    const falso = crearClienteFalso();
+    const lenta = diferida<RespuestaConsulta>();
+    falso.responder('super_admin', lenta.promesa);
+    montar(falso);
+    act(() => {
+      falso.emitir('SIGNED_IN', USER_A);
+    });
+    await waitFor(() => {
+      expect(falso.consultas).toHaveLength(1);
+    });
+    act(() => {
+      falso.emitir('SIGNED_OUT', null);
+    });
+    await act(async () => {
+      lenta.resolver({ data: { user_id: USER_A }, error: null });
+      await lenta.promesa;
+    });
+    expect(estado()).toEqual({ estado: 'sin-sesion' });
+  });
+
+  it('un error viejo no pisa el rol nuevo', async () => {
+    const falso = crearClienteFalso();
+    const vieja = diferida<RespuestaConsulta>();
+    falso.responder('super_admin', vieja.promesa);
+    falso.responder('super_admin', { data: { user_id: USER_B }, error: null });
+    montar(falso);
+    act(() => {
+      falso.emitir('SIGNED_IN', USER_A);
+    });
+    await waitFor(() => {
+      expect(falso.consultas).toHaveLength(1);
+    });
+    act(() => {
+      falso.emitir('SIGNED_IN', USER_B);
+    });
+    await waitFor(() => {
+      expect(estado()).toEqual({ estado: 'con-rol', rol: { tipo: 'admin' } });
+    });
+    await act(async () => {
+      vieja.resolver({ data: null, error: { status: 503 } });
+      await vieja.promesa;
+    });
+    expect(estado()).toEqual({ estado: 'con-rol', rol: { tipo: 'admin' } });
+  });
+});
+
+describe('SesionProvider: ingresar', () => {
+  it('sin cliente → MSG_SIN_CONEXION, sin consola', async () => {
+    montar(null);
+    await expect(sesion().ingresar('a@b.com', 'clave')).resolves.toEqual({
+      ok: false,
+      mensaje: MSG_SIN_CONEXION,
+    });
+    expect(avisos).not.toHaveBeenCalled();
+  });
+
+  it('credenciales correctas → ok y manda email y contraseña tal cual', async () => {
+    const falso = crearClienteFalso();
+    montar(falso);
+    await expect(sesion().ingresar('a@b.com', 'clave secreta')).resolves.toEqual({ ok: true });
+    expect(falso.auth.signInWithPassword).toHaveBeenCalledWith({
+      email: 'a@b.com',
+      password: 'clave secreta',
+    });
+  });
+
+  it('400 → "Email o contraseña incorrectos."', async () => {
+    const falso = crearClienteFalso();
+    falso.auth.signInWithPassword.mockResolvedValue({
+      error: { status: 400, code: 'invalid_credentials' },
+    });
+    montar(falso);
+    await expect(sesion().ingresar('a@b.com', 'mala')).resolves.toEqual({
+      ok: false,
+      mensaje: MSG_CREDENCIALES,
+    });
+    expect(MSG_CREDENCIALES).toBe('Email o contraseña incorrectos.');
+  });
+
+  it.each([
+    ['429', { status: 429, code: 'over_request_rate_limit' }],
+    ['500', { status: 500 }],
+    ['sin status', { message: 'x' }],
+  ])('%s → MSG_SIN_CONEXION', async (_caso, error) => {
+    const falso = crearClienteFalso();
+    falso.auth.signInWithPassword.mockResolvedValue({ error });
+    montar(falso);
+    await expect(sesion().ingresar('a@b.com', 'x')).resolves.toEqual({
+      ok: false,
+      mensaje: MSG_SIN_CONEXION,
+    });
+  });
+
+  it('sin red (lanza) → MSG_SIN_CONEXION', async () => {
+    const falso = crearClienteFalso();
+    falso.auth.signInWithPassword.mockRejectedValue(new TypeError('Failed to fetch'));
+    montar(falso);
+    await expect(sesion().ingresar('a@b.com', 'x')).resolves.toEqual({
+      ok: false,
+      mensaje: MSG_SIN_CONEXION,
+    });
+  });
+
+  it('el aviso de consola no incluye el email ni la contraseña', async () => {
+    const falso = crearClienteFalso();
+    falso.auth.signInWithPassword.mockResolvedValue({
+      error: { status: 400, code: 'invalid_credentials', message: 'paciente@ejemplo.com' },
+    });
+    montar(falso);
+    await sesion().ingresar('paciente@ejemplo.com', 'MiClave123');
+    expect(avisos).toHaveBeenCalledWith('Ingreso fallido:', 'invalid_credentials');
+    const texto = JSON.stringify(avisos.mock.calls);
+    expect(texto).not.toContain('paciente@ejemplo.com');
+    expect(texto).not.toContain('MiClave123');
+  });
+});
+
+describe('SesionProvider: salir', () => {
+  it('cierra la sesión y queda sin-sesion', async () => {
+    const falso = crearClienteFalso();
+    falso.responder('super_admin', { data: { user_id: USER_A }, error: null });
+    montar(falso);
+    act(() => {
+      falso.emitir('SIGNED_IN', USER_A);
+    });
+    await waitFor(() => {
+      expect(estado()).toEqual({ estado: 'con-rol', rol: { tipo: 'admin' } });
+    });
+    await act(() => sesion().salir());
+    expect(falso.auth.signOut).toHaveBeenCalled();
+    expect(estado()).toEqual({ estado: 'sin-sesion' });
+  });
+
+  it('si el servidor falla, borra la sesión local y queda sin-sesion', async () => {
+    const falso = crearClienteFalso();
+    falso.auth.signOut.mockImplementation((opciones) => {
+      if (opciones?.scope === 'local') {
+        falso.emitir('SIGNED_OUT', null);
+        return Promise.resolve({ error: null });
+      }
+      return Promise.resolve({ error: { status: 500 } });
+    });
+    montar(falso);
+    act(() => {
+      falso.emitir('INITIAL_SESSION', USER_A);
+    });
+    await act(() => sesion().salir());
+    expect(falso.auth.signOut).toHaveBeenLastCalledWith({ scope: 'local' });
+    expect(estado()).toEqual({ estado: 'sin-sesion' });
+  });
+
+  it('un rol que llega después de salir no reabre la sesión', async () => {
+    const falso = crearClienteFalso();
+    const lenta = diferida<RespuestaConsulta>();
+    falso.responder('super_admin', lenta.promesa);
+    // Este cliente no emite SIGNED_OUT: prueba la invalidación propia de `salir`.
+    falso.auth.signOut.mockResolvedValue({ error: null });
+    montar(falso);
+    act(() => {
+      falso.emitir('SIGNED_IN', USER_A);
+    });
+    await waitFor(() => {
+      expect(falso.consultas).toHaveLength(1);
+    });
+    await act(() => sesion().salir());
+    await act(async () => {
+      lenta.resolver({ data: { user_id: USER_A }, error: null });
+      await lenta.promesa;
+    });
+    expect(estado()).toEqual({ estado: 'sin-sesion' });
+  });
+
+  it('sin cliente, salir no falla', async () => {
+    montar(null);
+    await act(() => sesion().salir());
+    expect(estado()).toEqual({ estado: 'sin-sesion' });
+  });
+});

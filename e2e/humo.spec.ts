@@ -1,69 +1,151 @@
-import { test, expect, type Page } from '@playwright/test';
-import { leerViolacionesCsp, registrarViolacionesCsp } from './csp';
+import type { Page } from '@playwright/test';
+import { test, expect } from './vigilancia';
 
-// Humo de la Fase 1a (docs/DIAGNOSTICO.md §2): la landing lleva al login por
-// sus 4 botones y el ingreso sin cliente de Supabase termina en un error
-// controlado, sin errores ni warnings de consola.
+// Humo desde la 1b-3a: la landing de §4.3 (sin demo ni accesos de admin) lleva a /ingresar, y el
+// ingreso sin variables de Supabase termina en un error controlado, sin errores de consola ni
+// violaciones de CSP (vigilancia automática de ./vigilancia). Corre en 360 y 1280 px.
 
-const MSG_SIN_CONEXION = 'El ingreso no está disponible en este momento';
+const MSG_SIN_CONEXION = 'El ingreso no está disponible en este momento. Probá de nuevo más tarde.';
 
-const BOTONES_LOGIN = [
-  { nombre: 'Ver demo', zona: 'encabezado', titulo: 'Panel Profesional' },
-  { nombre: 'Admin', zona: 'encabezado', titulo: 'Super Admin' },
-  { nombre: 'Demo profesional', zona: 'centro', titulo: 'Panel Profesional' },
-  { nombre: 'Super Admin', zona: 'centro', titulo: 'Super Admin' },
-] as const;
-
-let problemas: string[];
-
-test.beforeEach(async ({ page }) => {
-  problemas = [];
-  await registrarViolacionesCsp(page);
-  // Nunca le pegamos a un proyecto de Supabase real desde el humo.
-  await page.route('**/*.supabase.co/**', (ruta) => ruta.abort());
-  page.on('pageerror', (err) => problemas.push(`pageerror: ${err.message}`));
-  page.on('console', (msg) => {
-    const tipo = msg.type();
-    // Incluye el console.warn propio 'Ingreso fallido:': sin cliente no debería aparecer.
-    if (tipo === 'error' || tipo === 'warning') problemas.push(`console.${tipo}: ${msg.text()}`);
-  });
+async function abrirLanding(page: Page) {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Tu agenda clínica');
-});
-
-test.afterEach(async ({ page }) => {
-  expect(problemas, 'errores o warnings en la consola').toEqual([]);
-  expect(await leerViolacionesCsp(page), 'violaciones de CSP').toEqual([]);
-});
-
-async function abrirLogin(page: Page, nombre: string, titulo: string) {
-  await page.getByRole('button', { name: nombre, exact: true }).click();
-  await expect(page.getByRole('heading', { level: 2, name: titulo })).toBeVisible();
-  await expect(page.getByLabel('Email')).toBeVisible();
-  await expect(page.getByLabel('Contraseña')).toBeVisible();
 }
 
-for (const { nombre, zona, titulo } of BOTONES_LOGIN) {
-  test(`"${nombre}" (${zona}) lleva al login y el ingreso da error controlado`, async ({
-    page,
-  }) => {
-    await abrirLogin(page, nombre, titulo);
+async function sinScrollHorizontal(page: Page) {
+  const desborde = await page.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  );
+  expect(desborde, 'scroll horizontal').toBe(false);
+}
 
-    await page.getByLabel('Email').fill('prueba@example.com');
-    await page.getByLabel('Contraseña').fill('clave-de-prueba');
-    await page.getByRole('button', { name: 'Ingresar', exact: true }).click();
+test('la landing no tiene "Ver demo", "Admin" ni "Super Admin"', async ({ page }) => {
+  await abrirLanding(page);
+  await expect(page).toHaveTitle('TURNAPP — Tu agenda clínica en piloto automático');
+  for (const nombre of [/demo/i, /admin/i]) {
+    await expect(page.getByRole('button', { name: nombre })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: nombre })).toHaveCount(0);
+  }
+  await expect(page.locator('body')).not.toContainText(/demo|admin/i);
+  // Sin VITE_CONTACTO_WHATSAPP (playwright.config.ts) el botón comercial no aparece.
+  await expect(page.getByRole('link', { name: 'Quiero usar TURNAPP' })).toHaveCount(0);
+  await expect(
+    page.getByRole('list', { name: 'Qué hace TURNAPP' }).getByRole('listitem'),
+  ).toHaveCount(6);
+  await sinScrollHorizontal(page);
+});
 
-    await expect(page.getByRole('status')).toContainText(MSG_SIN_CONEXION);
-    // Sigue en el formulario.
-    await expect(page.getByRole('heading', { level: 2, name: titulo })).toBeVisible();
-    await expect(page.getByLabel('Email')).toHaveValue('prueba@example.com');
-    await expect(page.getByRole('button', { name: 'Ingresar', exact: true })).toBeEnabled();
+for (const [zona, indice] of [
+  ['encabezado', 0],
+  ['centro', 1],
+] as const) {
+  test(`"Ingresar" (${zona}) lleva a /ingresar`, async ({ page }) => {
+    await abrirLanding(page);
+    const links = page.getByRole('link', { name: 'Ingresar', exact: true });
+    await expect(links).toHaveCount(2);
+    await links.nth(indice).click();
+    await expect(page).toHaveURL('/ingresar');
+    await expect(page.getByRole('heading', { level: 1, name: 'Ingresar' })).toBeVisible();
+    await expect(page).toHaveTitle('Ingresar · TURNAPP');
   });
 }
 
-test('"Volver" desde el login regresa a la landing', async ({ page }) => {
-  await abrirLogin(page, 'Ver demo', 'Panel Profesional');
-  await page.getByRole('button', { name: 'Volver', exact: true }).click();
+for (const [nombre, ruta, titulo] of [
+  ['Términos', '/legal/terminos', 'Términos y condiciones'],
+  ['Privacidad', '/legal/privacidad', 'Política de privacidad'],
+] as const) {
+  test(`el pie lleva a ${nombre}`, async ({ page }) => {
+    await abrirLanding(page);
+    await page.getByRole('contentinfo').getByRole('link', { name: nombre }).click();
+    await expect(page).toHaveURL(ruta);
+    await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible();
+    await expect(page).toHaveTitle(`${titulo} · TURNAPP`);
+    await page.getByRole('link', { name: 'Volver al inicio' }).click();
+    await expect(page).toHaveURL('/');
+  });
+}
+
+test('/ingresar sin valores precargados; el envío da el error controlado en role="alert"', async ({
+  page,
+}) => {
+  await page.goto('/ingresar');
+  const email = page.getByLabel('Email');
+  const clave = page.getByLabel('Contraseña');
+  await expect(email).toHaveValue('');
+  await expect(clave).toHaveValue('');
+  // La región está en el DOM y vacía (oculta con display:none hasta que hay mensaje).
+  await expect(page.locator('[role="alert"]')).toHaveCount(1);
+  await expect(page.locator('[role="alert"]')).toBeEmpty();
+
+  await email.fill('prueba@example.com');
+  await clave.fill('clave-de-prueba');
+  const boton = page.getByRole('button', { name: 'Ingresar', exact: true });
+  await boton.click();
+
+  await expect(page.getByRole('alert')).toHaveText(MSG_SIN_CONEXION);
+  await expect(boton).toBeEnabled();
+  await expect(boton).toHaveText('Ingresar');
+  await expect(page).toHaveURL('/ingresar');
+  await expect(email).toHaveValue('prueba@example.com');
+  await sinScrollHorizontal(page);
+});
+
+test('/ingresar: Enter en la contraseña también envía', async ({ page }) => {
+  await page.goto('/ingresar');
+  await page.getByLabel('Email').fill('prueba@example.com');
+  await page.getByLabel('Contraseña').fill('clave-de-prueba');
+  await page.getByLabel('Contraseña').press('Enter');
+  await expect(page.getByRole('alert')).toHaveText(MSG_SIN_CONEXION);
+});
+
+test('/ingresar: los campos vacíos no se envían (validación del navegador)', async ({ page }) => {
+  await page.goto('/ingresar');
+  await page.getByRole('button', { name: 'Ingresar', exact: true }).click();
+  await expect(page.locator('[role="alert"]')).toBeEmpty();
+  const valido = await page
+    .getByLabel('Email')
+    .evaluate((e) => (e as HTMLInputElement).validity.valid);
+  expect(valido).toBe(false);
+});
+
+test('"Volver" desde /ingresar regresa a la landing', async ({ page }) => {
+  await abrirLanding(page);
+  await page.getByRole('link', { name: 'Ingresar', exact: true }).first().click();
+  await expect(page.getByLabel('Email')).toBeVisible();
+  await page.getByRole('link', { name: 'Volver', exact: true }).click();
+  await expect(page).toHaveURL('/');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Tu agenda clínica');
   await expect(page.getByLabel('Email')).toHaveCount(0);
+});
+
+test('"Olvidé mi contraseña" lleva a /auth/nueva-clave y vuelve a /ingresar', async ({ page }) => {
+  await page.goto('/ingresar');
+  await page.getByRole('link', { name: 'Olvidé mi contraseña' }).click();
+  await expect(page).toHaveURL('/auth/nueva-clave');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Recuperar tu contraseña' }),
+  ).toBeVisible();
+  await page.getByRole('link', { name: 'Volver a ingresar' }).click();
+  await expect(page).toHaveURL('/ingresar');
+});
+
+test('los objetivos táctiles de la landing y el login miden al menos 44 px de alto', async ({
+  page,
+}) => {
+  await abrirLanding(page);
+  for (const link of await page.getByRole('link').all()) {
+    const caja = await link.boundingBox();
+    expect(caja?.height ?? 0, await link.innerText()).toBeGreaterThanOrEqual(44);
+  }
+  await page.goto('/ingresar');
+  for (const objetivo of [
+    page.getByRole('link', { name: 'Volver', exact: true }),
+    page.getByLabel('Email'),
+    page.getByLabel('Contraseña'),
+    page.getByRole('button', { name: 'Ingresar', exact: true }),
+    page.getByRole('link', { name: 'Olvidé mi contraseña' }),
+  ]) {
+    const caja = await objetivo.boundingBox();
+    expect(caja?.height ?? 0).toBeGreaterThanOrEqual(44);
+  }
 });

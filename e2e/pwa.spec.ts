@@ -117,8 +117,13 @@ test('sin conexión, una ruta de la app abre el shell', async ({ page, context }
   await registrarViolacionesCsp(page);
   await cargarControlada(page);
   await context.setOffline(true);
+  // Sin sesión, el shell resuelve la ruta privada con el router: termina en /ingresar.
   await page.goto('/panel/hoy');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Tu agenda clínica');
+  await expect(page).toHaveURL('/ingresar');
+  await expect(page.getByRole('heading', { level: 1, name: 'Ingresar' })).toBeVisible();
+  // Y una ruta pública que no se visitó también sale del shell en caché.
+  await page.goto('/inicio?fuente=pwa');
+  await expect(page.getByRole('heading', { level: 1, name: '¿Sos paciente?' })).toBeVisible();
   expect(await leerViolacionesCsp(page)).toEqual([]);
 });
 

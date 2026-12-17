@@ -37,6 +37,8 @@ export default defineConfig({
     env: {
       VITE_SUPABASE_URL: '',
       VITE_SUPABASE_ANON_KEY: '',
+      // Sin contacto comercial: "Quiero usar TURNAPP" no aparece (el caso con número va en unit).
+      VITE_CONTACTO_WHATSAPP: '',
     },
   },
 });

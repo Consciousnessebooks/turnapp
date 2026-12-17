@@ -123,12 +123,19 @@ describe('Inicio (/inicio)', () => {
     expect(document.title).toBe('TURNAPP');
   });
 
-  it('error: guía de paciente más una alerta', () => {
+  it('error (sesión sin rol legible): ErrorCuenta, sin la guía de paciente ni la landing', () => {
     renderEnRuta(<Inicio />, '/inicio', sesionFalsa({ estado: 'error' }));
-    expect(screen.getByRole('heading', { name: '¿Sos paciente?' })).toBeTruthy();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'No pudimos abrir tu cuenta' }),
+    ).toBeTruthy();
     expect(screen.getByRole('alert').textContent).toBe(
-      'No pudimos verificar tu cuenta. Probá de nuevo más tarde.',
+      'Puede que no haya internet. Probá de nuevo en un rato.',
     );
+    const link = screen.getByRole('link', { name: 'Volver a intentar' });
+    expect(link.getAttribute('href')).toBe('/inicio');
+    expect(screen.queryByRole('heading', { name: '¿Sos paciente?' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Soy profesional: ingresar' })).toBeNull();
+    expect(document.title).toBe('TURNAPP');
   });
 
   it('profesional → /panel/hoy', () => {

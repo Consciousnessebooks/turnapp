@@ -3,11 +3,21 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 // Sin red: `createClient` se reemplaza por un doble que devuelve un objeto marcado.
 const supabaseJs = vi.hoisted(() => ({
-  createClient: vi.fn((url: string, clave: string) => ({ falso: true, url, clave })),
+  createClient: vi.fn<(url: string, clave: string, opciones?: unknown) => object>((url, clave) => ({
+    falso: true,
+    url,
+    clave,
+  })),
 }));
 vi.mock('@supabase/supabase-js', () => ({ createClient: supabaseJs.createClient }));
 
-import { MSG_SIN_CONEXION, cerrarSesion, crearCliente, explicarMotivo } from './supabase';
+import {
+  MSG_SIN_CONEXION,
+  OPCIONES_AUTH,
+  cerrarSesion,
+  crearCliente,
+  explicarMotivo,
+} from './supabase';
 
 function base64url(texto: string): string {
   return btoa(texto).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -63,7 +73,16 @@ describe('crearCliente', () => {
     expect(resultado.motivo).toBeNull();
     expect(resultado.cliente).toEqual({ falso: true, url: URL_LOCAL, clave });
     expect(supabaseJs.createClient).toHaveBeenCalledTimes(1);
-    expect(supabaseJs.createClient).toHaveBeenCalledWith(URL_LOCAL, clave);
+    expect(supabaseJs.createClient).toHaveBeenCalledWith(URL_LOCAL, clave, OPCIONES_AUTH);
+  });
+
+  it('OPCIONES_AUTH: PKCE y sin leer sesiones del link (CSRF de login)', () => {
+    expect(OPCIONES_AUTH).toEqual({ auth: { flowType: 'pkce', detectSessionInUrl: false } });
+    crearCliente({ url: URL_LOCAL, clave: 'sb_publishable_abc' });
+    const opciones = supabaseJs.createClient.mock.calls[0]?.[2] as
+      { auth?: { flowType?: string; detectSessionInUrl?: boolean } } | undefined;
+    expect(opciones?.auth?.flowType).toBe('pkce');
+    expect(opciones?.auth?.detectSessionInUrl).toBe(false);
   });
 });
 

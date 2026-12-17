@@ -6,9 +6,13 @@ import { RouterProvider, createMemoryRouter, useLocation } from 'react-router';
 import { SesionProvider } from '../../app/sesion/SesionProvider';
 import type { ResultadoIngreso } from '../../app/sesion/contexto';
 import { MSG_SIN_CONEXION } from '../../lib/supabase';
-import { crearClienteFalso, diferida } from '../../test/clienteSupabaseFalso';
+import {
+  crearClienteFalso,
+  diferida,
+  type RespuestaConsulta,
+} from '../../test/clienteSupabaseFalso';
 import { renderEnRuta, sesionFalsa } from '../../test/renderConSesion';
-import { Ingresar } from './Ingresar';
+import { Ingresar, MSG_FALTA_CLAVE, MSG_FALTA_EMAIL, MSG_ROL_NO_VERIFICADO } from './Ingresar';
 
 afterEach(() => {
   cleanup();
@@ -20,7 +24,9 @@ beforeEach(() => {
 });
 
 function boton() {
-  return screen.getByRole<HTMLButtonElement>('button', { name: /Ingresar|Verificando/ });
+  return screen.getByRole<HTMLButtonElement>('button', {
+    name: /^(Ingresar|Verificando\.\.\.|Un momento\.\.\.)$/,
+  });
 }
 
 describe('Ingresar', () => {
@@ -120,10 +126,11 @@ describe('Ingresar', () => {
     expect(screen.getByRole('alert').textContent).toBe('Tu usuario todavía no tiene acceso.');
   });
 
-  it('con la sesión cargando, el botón dice "Verificando..." y está deshabilitado', () => {
+  it('con la sesión cargando y sin enviar, el botón dice "Un momento..." y está deshabilitado', () => {
     renderEnRuta(<Ingresar />, '/ingresar', sesionFalsa({ estado: 'cargando' }));
-    expect(boton().textContent).toBe('Verificando...');
+    expect(boton().textContent).toBe('Un momento...');
     expect(boton().disabled).toBe(true);
+    expect(screen.getByRole('alert').textContent).toBe('');
   });
 
   it('con rol profesional redirige a /panel/hoy', () => {
@@ -142,6 +149,140 @@ describe('Ingresar', () => {
       sesionFalsa({ estado: 'con-rol', rol: { tipo: 'admin' } }),
     );
     expect(screen.getByTestId('destino').textContent).toBe('destino:/admin');
+  });
+});
+
+describe('Ingresar: validación propia y accesibilidad del error', () => {
+  function campos() {
+    return {
+      email: screen.getByLabelText<HTMLInputElement>('Email'),
+      clave: screen.getByLabelText<HTMLInputElement>('Contraseña'),
+    };
+  }
+
+  it('el formulario es noValidate (sin globos del navegador en otro idioma)', () => {
+    renderEnRuta(<Ingresar />, '/ingresar', sesionFalsa({ estado: 'sin-sesion' }));
+    expect(screen.getByRole('button', { name: 'Ingresar' }).closest('form')?.noValidate).toBe(true);
+  });
+
+  it('sin errores: ningún campo inválido ni descrito por el error', () => {
+    renderEnRuta(<Ingresar />, '/ingresar', sesionFalsa({ estado: 'sin-sesion' }));
+    const { email, clave } = campos();
+    for (const campo of [email, clave]) {
+      expect(campo.getAttribute('aria-invalid')).toBe('false');
+      expect(campo.hasAttribute('aria-describedby')).toBe(false);
+    }
+    expect(screen.getByRole('alert').id).toBe('ingresar-error');
+  });
+
+  it('todo vacío → "Escribí tu email.", foco en el email y sin llamar a ingresar', async () => {
+    const usuario = userEvent.setup();
+    const ingresar = vi.fn(() => Promise.resolve({ ok: true as const }));
+    const limpiarAviso = vi.fn();
+    renderEnRuta(
+      <Ingresar />,
+      '/ingresar',
+      sesionFalsa({ estado: 'sin-sesion' }, { ingresar, limpiarAviso }),
+    );
+    await usuario.click(boton());
+    const { email, clave } = campos();
+    expect(MSG_FALTA_EMAIL).toBe('Escribí tu email.');
+    expect(screen.getByRole('alert').textContent).toBe(MSG_FALTA_EMAIL);
+    expect(document.activeElement).toBe(email);
+    expect(email.getAttribute('aria-invalid')).toBe('true');
+    expect(clave.getAttribute('aria-invalid')).toBe('false');
+    expect(email.getAttribute('aria-describedby')).toBe('ingresar-error');
+    expect(ingresar).not.toHaveBeenCalled();
+    expect(limpiarAviso).toHaveBeenCalled();
+    expect(boton().disabled).toBe(false);
+  });
+
+  it('email con solo espacios también cuenta como vacío', async () => {
+    const usuario = userEvent.setup();
+    const ingresar = vi.fn(() => Promise.resolve({ ok: true as const }));
+    renderEnRuta(<Ingresar />, '/ingresar', sesionFalsa({ estado: 'sin-sesion' }, { ingresar }));
+    // Se escribe en un input de texto equivalente: el de tipo email ya recorta en jsdom.
+    const { email } = campos();
+    email.type = 'text';
+    await usuario.type(email, '   ');
+    await usuario.type(campos().clave, 'x');
+    await usuario.click(boton());
+    expect(screen.getByRole('alert').textContent).toBe(MSG_FALTA_EMAIL);
+    expect(ingresar).not.toHaveBeenCalled();
+  });
+
+  it('email sin contraseña → "Escribí tu contraseña." y foco en la contraseña', async () => {
+    const usuario = userEvent.setup();
+    const ingresar = vi.fn(() => Promise.resolve({ ok: true as const }));
+    renderEnRuta(<Ingresar />, '/ingresar', sesionFalsa({ estado: 'sin-sesion' }, { ingresar }));
+    await usuario.type(campos().email, 'a@b.com');
+    await usuario.click(boton());
+    const { email, clave } = campos();
+    expect(MSG_FALTA_CLAVE).toBe('Escribí tu contraseña.');
+    expect(screen.getByRole('alert').textContent).toBe(MSG_FALTA_CLAVE);
+    expect(document.activeElement).toBe(clave);
+    expect(clave.getAttribute('aria-invalid')).toBe('true');
+    expect(email.getAttribute('aria-invalid')).toBe('false');
+    expect(clave.getAttribute('aria-describedby')).toBe('ingresar-error');
+    expect(ingresar).not.toHaveBeenCalled();
+  });
+
+  it('completar y reenviar limpia el error de validación', async () => {
+    const usuario = userEvent.setup();
+    const pendiente = diferida<ResultadoIngreso>();
+    const ingresar = vi.fn(() => pendiente.promesa);
+    renderEnRuta(<Ingresar />, '/ingresar', sesionFalsa({ estado: 'sin-sesion' }, { ingresar }));
+    await usuario.click(boton());
+    expect(screen.getByRole('alert').textContent).toBe(MSG_FALTA_EMAIL);
+    await usuario.type(campos().email, 'a@b.com');
+    await usuario.type(campos().clave, 'x');
+    await usuario.click(boton());
+    expect(ingresar).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('alert').textContent).toBe('');
+    for (const campo of Object.values(campos())) {
+      expect(campo.getAttribute('aria-invalid')).toBe('false');
+      expect(campo.hasAttribute('aria-describedby')).toBe(false);
+    }
+    await act(async () => {
+      pendiente.resolver({ ok: true });
+      await pendiente.promesa;
+    });
+  });
+
+  it('error del servidor → los dos campos inválidos y descritos por el error', async () => {
+    const usuario = userEvent.setup();
+    const ingresar = vi.fn(() =>
+      Promise.resolve({ ok: false as const, mensaje: 'Email o contraseña incorrectos.' }),
+    );
+    renderEnRuta(<Ingresar />, '/ingresar', sesionFalsa({ estado: 'sin-sesion' }, { ingresar }));
+    await usuario.type(campos().email, 'a@b.com');
+    await usuario.type(campos().clave, 'mala');
+    await usuario.click(boton());
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toBe('Email o contraseña incorrectos.');
+    });
+    for (const campo of Object.values(campos())) {
+      expect(campo.getAttribute('aria-invalid')).toBe('true');
+      expect(campo.getAttribute('aria-describedby')).toBe('ingresar-error');
+    }
+  });
+
+  it('el aviso del provider describe los campos sin marcarlos inválidos', () => {
+    renderEnRuta(
+      <Ingresar />,
+      '/ingresar',
+      sesionFalsa({ estado: 'sin-sesion' }, { aviso: 'Tu usuario todavía no tiene acceso.' }),
+    );
+    for (const campo of Object.values(campos())) {
+      expect(campo.getAttribute('aria-describedby')).toBe('ingresar-error');
+      expect(campo.getAttribute('aria-invalid')).toBe('false');
+    }
+  });
+
+  it('sin haber enviado, un estado error no muestra el mensaje de verificación', () => {
+    renderEnRuta(<Ingresar />, '/ingresar', sesionFalsa({ estado: 'error' }));
+    expect(screen.getByRole('alert').textContent).toBe('');
+    expect(boton().textContent).toBe('Ingresar');
   });
 });
 
@@ -195,6 +336,58 @@ describe('Ingresar con el SesionProvider real y un cliente falso', () => {
     await usuario.click(boton());
     await waitFor(() => {
       expect(screen.getByTestId('destino').textContent).toBe('destino:/panel/hoy');
+    });
+  });
+
+  it('si después de enviar el rol no se puede leer: "No pudimos verificar tu cuenta..."', async () => {
+    const usuario = userEvent.setup();
+    const falso = crearClienteFalso();
+    falso.responder('super_admin', { data: null, error: { status: 503 } });
+    falso.auth.signInWithPassword.mockImplementation(() => {
+      falso.emitir('SIGNED_IN', 'user-1');
+      return Promise.resolve({ error: null });
+    });
+    montar(falso);
+    act(() => {
+      falso.emitir('INITIAL_SESSION', null);
+    });
+    await usuario.type(screen.getByLabelText('Email'), 'a@b.com');
+    await usuario.type(screen.getByLabelText('Contraseña'), 'x');
+    await usuario.click(boton());
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toBe(MSG_ROL_NO_VERIFICADO);
+    });
+    expect(MSG_ROL_NO_VERIFICADO).toBe('No pudimos verificar tu cuenta. Probá de nuevo más tarde.');
+    expect(boton().disabled).toBe(false);
+    expect(boton().textContent).toBe('Ingresar');
+    expect(screen.getByLabelText('Email').getAttribute('aria-describedby')).toBe('ingresar-error');
+    expect(falso.auth.signOut).not.toHaveBeenCalled();
+  });
+
+  it('con la sesión cargando después de enviar, el botón dice "Verificando..."', async () => {
+    const usuario = userEvent.setup();
+    const falso = crearClienteFalso();
+    const rolLento = diferida<RespuestaConsulta>();
+    falso.responder('super_admin', rolLento.promesa);
+    falso.auth.signInWithPassword.mockImplementation(() => {
+      falso.emitir('SIGNED_IN', 'user-1');
+      return Promise.resolve({ error: null });
+    });
+    montar(falso);
+    act(() => {
+      falso.emitir('INITIAL_SESSION', null);
+    });
+    await usuario.type(screen.getByLabelText('Email'), 'a@b.com');
+    await usuario.type(screen.getByLabelText('Contraseña'), 'x');
+    await usuario.click(boton());
+    await waitFor(() => {
+      expect(falso.consultas).toHaveLength(1);
+    });
+    expect(boton().textContent).toBe('Verificando...');
+    expect(boton().disabled).toBe(true);
+    await act(async () => {
+      rolLento.resolver({ data: { user_id: 'user-1' }, error: null });
+      await rolLento.promesa;
     });
   });
 

@@ -2,7 +2,7 @@
 Actualizado: 2026-12-17 (hora Argentina) — 1b-3a con revisión aprobada; se abre el PR
 Fase actual: 1b-3a — Router y entrada
 Rama de trabajo: claude/stoic-ride-yk4por (base: e216fa2)
-PR abierto: ninguno
+PR abierto: #9 (Fase 1b-3a)
 Último commit verificado: 4ec0e74 — npm ci, lint, typecheck (3 tsconfig), 616 unit, build, size 87,88/120 · 143,19/150 · 155,84/200 kB, e2e 98/98, audit high 0, gitleaks rango y árbol limpios, secretos OK, exit 0 (.verificacion/4ec0e74/)
 ## Arranque (terminado 2026-11-16)
 - [x] 1. CLAUDE.md cargado; los 7 subagentes aparecen en la herramienta de agentes

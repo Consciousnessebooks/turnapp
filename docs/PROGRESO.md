@@ -1,9 +1,9 @@
 # PROGRESO — TURNAPP
-Actualizado: 2026-12-16 (hora Argentina) — PR #4 (Fase 1b-1) abierto, CI corriendo
-Fase actual: 1b-1 — Tooling y CI (en curso)
+Actualizado: 2026-12-16 (hora Argentina) — Fase 1b-2 aprobada por los revisores; PR abierto, esperando CI y merge
+Fase actual: 1b-2 — Base visual (PR abierto)
 Rama de trabajo: claude/stoic-ride-yk4por (base: 84494b1)
-PR abierto: #4 https://github.com/Consciousnessebooks/turnapp/pull/4
-Último commit verificado: daf9a0b — npm ci, lint, typecheck, 59 unit, build, size 59,78/150 kB, e2e 18/18 con CSP, audit 0, gitleaks rango y árbol limpios (historial: los 3 ya rotados), exit 0 (.verificacion/daf9a0b/)
+PR abierto: #7 (https://github.com/Consciousnessebooks/turnapp/pull/7)
+Último commit verificado: 1e76d3e — npm ci, lint, typecheck (3 tsconfig), 338 unit, build, size 64,83/150 kB, e2e 34/34, audit high 0, gitleaks rango y árbol limpios, exit 0 (.verificacion/1e76d3e/)
 ## Arranque (terminado 2026-11-16)
 - [x] 1. CLAUDE.md cargado; los 7 subagentes aparecen en la herramienta de agentes
 - [x] 2. `bash .claude/hooks/probar-guardia.sh` → "TODAS LAS PRUEBAS PASARON (118 casos)", exit 0. `git push origin main` real → "BLOQUEADO por .claude/hooks/guardia.sh: push a main prohibido"
@@ -15,7 +15,7 @@ PR abierto: #4 https://github.com/Consciousnessebooks/turnapp/pull/4
 - Diagnóstico en docs/DIAGNOSTICO.md; 5 revisores APROBADO.
 ## Fase 1a (mergeada 2026-11-17, #3 → 7996e27)
 - Hotfix del login, versiones exactas, humo e2e; producción verificada.
-## Checklist de la fase
+## Fase 1b-1 (mergeada 2026-12-16, #4 → 93f68d4)
 - [x] 1. Vite 8 y herramientas con versión exacta, audit 0 (0759da9)
 - [x] 2. claveEsSecreta extraída a src/lib/claves.ts (e353d8f)
 - [x] 3. TypeScript estricto, ESLint, Prettier, Vitest, size-limit, .nvmrc, engines (be77e6e)
@@ -23,11 +23,19 @@ PR abierto: #4 https://github.com/Consciousnessebooks/turnapp/pull/4
 - [x] 5. ci.yml + Dependabot + control de secretos de Supabase (c02d158)
 - [x] 6. Tests de qa-testing: 46 unit, e2e 18/18 con CSP (035f8d2, ea3b2de)
 - [x] 7. Puerta de revisión: qa-testing, revisor-codigo, auditor-seguridad y arquitecto-supabase APROBADO; ajustes aplicados (efe918e..daf9a0b)
-- [ ] 8. PR #4 abierto; falta CI verde en el HEAD y el merge de Martín
+- [x] 8. CI verde en 9189599 (run 49916832323). Mergeado #4 → 93f68d4. Producción: CSP, HSTS 2 años, nosniff, DENY, no-referrer, Permissions-Policy; /panel/hoy 200; /assets inexistente 404; Playwright 360 y 1280 en / y /panel/hoy: 0 violaciones de CSP, 0 errores de consola
+## Checklist de la fase
+- [x] 1. Fuente autoalojada y CSP sin Google Fonts; tokens.css y base.css (02cb815)
+- [x] 2. Prototipo con `npm run prototipo` y 36 capturas de referencia (e4ff16c)
+- [x] 3. Componentes base accesibles de frontend-ux (381492b)
+- [x] 4. Service worker mínimo, página sin conexión, manifest único e íconos (0a26f89, 198822d)
+- [x] 5. Tests de qa-testing: contraste, componentes, SW, manifest, offline e instalabilidad (ee4f89b)
+- [x] 6. Puerta de revisión: qa-testing, revisor-codigo, auditor-seguridad y frontend-ux APROBADO en 1e76d3e; ajustes aplicados (77923af..1e76d3e)
+- [ ] 7. PR #7 abierto; CI verde en 27bcdc2 (run 49928096390); falta el merge de Martín
 ## Próximo paso
-CI verde del #4 → pedir merge. Mientras tanto, 1b-2 (base visual) apilada sin PR.
+CI verde del PR de la Fase 1b-2 y merge de Martín ("Squash and merge"); después verificar producción y arrancar la Fase 1b-3.
 ## Esperando a Martín
-- Nada por ahora. M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
+- Merge del PR #7 con "Squash and merge". M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
 ## Decisiones pendientes de Martín
 - Profesional piloto (se pregunta en la Puerta del piloto, M-16)
 ## Problemas conocidos e intentos fallidos
@@ -35,6 +43,6 @@ CI verde del #4 → pedir merge. Mientras tanto, 1b-2 (base visual) apilada sin 
 - La API REST `repos/.../environments` responde 403 desde el proxy de la sesión: no se puede leer qué entornos hay.
 - Un comando de Bash que mezcla un GET a `*.supabase.co` con un POST cualquiera lo bloquea la guarda: separar los comandos.
 ## Historial (una línea por sesión, la más nueva arriba)
-- 2026-12-16 — Martín posterga el dominio (N-12); empieza Fase 1b-1
+- 2026-12-16 — Martín posterga el dominio (N-12); Fase 1b-1 mergeada (#4) y verificada en producción
 - 2026-11-16 — Arranque completo (guarda, agentes, repo público → modo A, entorno con Docker y consulta read-only OK); empieza Fase 0
 - 2026-11-13 — kit subido por Martín a main

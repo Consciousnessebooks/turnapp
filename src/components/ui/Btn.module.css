@@ -1,0 +1,75 @@
+/* Botón base (ESPECIFICACION §4.1): radio 10px, normal 11×18px, chico 8×12px, objetivo ≥ 44px
+   (portal: 16px y ≥ 48px). */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: var(--target-min);
+  min-width: var(--target-min);
+  padding: 0.6875rem 1.125rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-btn);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    transform 0.1s ease,
+    filter 0.15s ease;
+}
+
+.btn:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.primary {
+  background: var(--btn-primary);
+  color: #ffffff;
+}
+
+.accent {
+  background: var(--btn-accent);
+  color: #ffffff;
+}
+
+.danger {
+  background: var(--danger-bg);
+  color: var(--danger-text-on-bg);
+  border-color: var(--danger-border);
+}
+
+.ghost {
+  background: transparent;
+  color: var(--text-3);
+  border-color: var(--border);
+}
+
+.full {
+  display: flex;
+  width: 100%;
+}
+
+.small {
+  padding: 0.5rem 0.75rem;
+  font-size: 0.75rem;
+}
+
+.portal {
+  min-height: var(--target-portal);
+  min-width: var(--target-portal);
+  padding: 0.75rem 1.25rem;
+  font-size: var(--fs-portal);
+}
+
+.icon {
+  display: inline-flex;
+  flex-shrink: 0;
+}

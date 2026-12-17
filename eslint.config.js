@@ -38,7 +38,7 @@ export default defineConfig(
     extends: [tseslint.configs.strictTypeChecked],
     languageOptions: {
       parserOptions: {
-        project: ['./tsconfig.json', './tsconfig.node.json'],
+        project: ['./tsconfig.json', './tsconfig.node.json', './tsconfig.sw.json'],
         tsconfigRootDir: import.meta.dirname,
       },
     },
@@ -46,6 +46,10 @@ export default defineConfig(
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
     },
+  },
+  {
+    files: ['src/sw/sw.ts'],
+    languageOptions: { globals: { ...globals.serviceworker } },
   },
   {
     files: ['*.config.{js,ts}', 'scripts/**', 'e2e/**'],

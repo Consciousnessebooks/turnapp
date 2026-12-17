@@ -1,0 +1,110 @@
+/* Tokens de diseño de TURNAPP (ESPECIFICACION §4.1). Fuente de verdad de colores, tipografía y
+   formas. Los tokens `-text` existen para que el texto chico pase WCAG AA sin cambiar el look:
+   el color brillante queda para bordes, íconos, fondos y texto grande. Un test unitario mide el
+   contraste de cada par usado (src/styles/contraste.test.ts). */
+:root {
+  /* Superficies y texto (fondo claro) */
+  --bg: #f8fafc;
+  --card: #ffffff;
+  --ink: #0f172a;
+  --text: #334155;
+  --text-2: #475569;
+  --text-3: #64748b;
+  --muted: #94a3b8; /* solo íconos y decoración sobre fondo claro */
+  --border: #e2e8f0;
+  --divider: #f1f5f9;
+
+  /* Marca */
+  --primary: #0891b2;
+  --primary-2: #0e7490;
+  --primary-bg: #ecfeff;
+  --accent: #7c3aed;
+  --accent-2: #6d28d9;
+
+  /* Estados */
+  --success: #059669;
+  --success-bg: #ecfdf5;
+  --danger: #dc2626;
+  --danger-bg: #fef2f2;
+  --danger-border: #fecaca;
+  --warning: #d97706;
+  --warning-bg: #fffbeb;
+
+  /* Tokens de texto (AA en texto chico) */
+  --primary-text: #0e7490;
+  --success-text: #047857;
+  --warning-text: #b45309;
+  --danger-text: #dc2626; /* sobre blanco (4,83:1) */
+  --danger-text-on-bg: #b91c1c; /* sobre --danger-bg: #dc2626 da 4,41:1 y no llega a AA */
+  /* Sobre el fondo al 9 % de un badge (sobre --bg) #b45309 da 4,37:1: los badges usan este. */
+  --warning-text-on-bg: #a04a06;
+  --on-dark-text-2: #94a3b8;
+  --on-primary-text-2: rgba(255, 255, 255, 0.88);
+
+  /* Sesiones por mes (§3.3): borde izquierdo de 4px, ícono y badge. El color brillante es para
+     bordes, íconos y fondos; el `-text` pasa AA en 12px sobre --card, --bg y sobre el fondo del
+     badge (el mismo color al 9 % sobre --card o --bg). Valores medidos en contraste.test.ts. */
+  --plan-4: #0891b2;
+  --plan-3: #059669;
+  --plan-2: #7c3aed;
+  --plan-1: #d97706;
+  --plan-mas: #475569;
+  --plan-sin: #64748b;
+  --plan-4-text: #0e7490; /* 4,63:1 sobre su 9 % en --bg */
+  --plan-3-text: #047857; /* 4,72:1 */
+  --plan-2-text: #6d28d9; /* 5,97:1 */
+  --plan-1-text: #a04a06; /* 5,25:1 (#b45309 da 4,37:1) */
+  --plan-mas-text: #475569; /* 6,34:1 */
+  --plan-sin-text: #5b6a80; /* 4,73:1 (#64748b da 4,09:1) */
+
+  /* Fondos oscuros (landing y login) */
+  --dark-bg-1: #0a0f1e;
+  --dark-bg-2: #0d1b33;
+  --dark-bg: linear-gradient(180deg, var(--dark-bg-1), var(--dark-bg-2));
+  --dark-input: #0f172a;
+  --dark-border: #1e293b;
+  --on-dark-text: #f1f5f9;
+
+  /* Super Admin */
+  --admin-bg: #0d0820;
+  --admin-header: #150b2e;
+  --admin-border: #2d1b69;
+  --admin-accent: #8b5cf6;
+  --admin-accent-2: #a78bfa;
+  --admin-tab-inactive: #a78bfa;
+
+  /* Toasts */
+  --toast-success: #047857;
+  --toast-info: #0e7490;
+  --toast-error: #dc2626;
+
+  /* Gradientes */
+  --btn-primary: linear-gradient(135deg, #0e7490, #155e75);
+  --btn-accent: linear-gradient(135deg, var(--accent), var(--accent-2));
+  --hero-gradient: linear-gradient(135deg, #0891b2, #06b6d4, #7c3aed);
+
+  /* Tipografía */
+  --font: 'DM Sans Variable', system-ui, sans-serif;
+  --fs-label: 0.75rem; /* 12px */
+  --fs-body: 0.875rem; /* 14px */
+  --fs-portal: 1rem; /* 16px */
+  --fs-stat: 1.375rem; /* 22px */
+  --fs-title: 1.25rem; /* 20px */
+  --fs-hero: clamp(2rem, 5vw, 3.5rem);
+
+  /* Formas */
+  --radius-btn: 0.625rem; /* 10px */
+  --radius-card: 0.875rem; /* 14px */
+  --radius-modal: 1.25rem; /* 20px */
+  --radius-badge: 0.375rem; /* 6px */
+  --target-min: 2.75rem; /* 44px */
+  --target-portal: 3rem; /* 48px */
+
+  /* Foco visible (WCAG 2.2, §4.10). base.css dibuja `outline: 3px solid var(--focus-color)`.
+     Contrato: sobre superficies de color (header cyan del portal, toasts, botones de color como
+     fondo de un contenedor) poné la clase global `superficie-color` en el contenedor, o
+     redefiní `--focus-color` en su CSS Module; el anillo pasa a blanco (>= 3:1 sobre
+     --primary, --primary-2, --accent y los toasts). */
+  --focus-color: var(--primary-2);
+  --focus-on-color: #ffffff;
+}

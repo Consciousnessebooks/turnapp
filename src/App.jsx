@@ -348,9 +348,8 @@ export default function App() {
     }
   };
 
-  const CSS = `@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&display=swap');
-  * { box-sizing:border-box; margin:0; padding:0; }
-  body { font-family:'DM Sans',system-ui,sans-serif; }
+  const CSS = `* { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:'DM Sans Variable',system-ui,sans-serif; }
   @keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
   @keyframes slideDown { from{opacity:0;transform:translateY(-16px)} to{opacity:1;transform:translateY(0)} }
   @keyframes slideUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
@@ -363,7 +362,7 @@ export default function App() {
   const goBack = () => { setScreen(screen==="patient"?"professional":"landing"); setPatientPortalId(null); };
 
   return (
-    <div style={{ fontFamily:"'DM Sans',system-ui,sans-serif",background:screen==="landing"||screen==="login"||screen==="admin"?"#0a0f1e":"#f8fafc",minHeight:"100vh",color:screen==="landing"||screen==="login"||screen==="admin"?"#f1f5f9":"#0f172a" }}>
+    <div style={{ fontFamily:"'DM Sans Variable',system-ui,sans-serif",background:screen==="landing"||screen==="login"||screen==="admin"?"#0a0f1e":"#f8fafc",minHeight:"100vh",color:screen==="landing"||screen==="login"||screen==="admin"?"#f1f5f9":"#0f172a" }}>
       <style>{CSS}</style>
       {screen==="landing" && <Landing onLogin={(r)=>{setLoginRole(r);setScreen("login");}} />}
       {screen==="login" && <Login role={loginRole} onLogin={handleLogin} onBack={()=>setScreen("landing")} loading={loading} />}

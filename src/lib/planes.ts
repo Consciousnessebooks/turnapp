@@ -19,7 +19,10 @@ const PLANES: Readonly<Record<string, Plan>> = {
 export const SIN_PLAN: Plan = { etiqueta: 'Sin plan', color: 'var(--plan-sin)' };
 
 export function planDe(frecuencia: string | null): Plan {
-  return (frecuencia ? PLANES[frecuencia] : undefined) ?? SIN_PLAN;
+  // `Object.hasOwn`: una frecuencia como 'constructor' o '__proto__' no lee el prototipo.
+  return frecuencia && Object.hasOwn(PLANES, frecuencia)
+    ? (PLANES[frecuencia] ?? SIN_PLAN)
+    : SIN_PLAN;
 }
 
 /** Opciones del filtro "Sesiones por mes" en el orden en que se muestran. */

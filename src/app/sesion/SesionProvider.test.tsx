@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
+import { RouterProvider, createMemoryRouter } from 'react-router';
+import { RequiereRol } from '../RequiereRol';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { MSG_SIN_CONEXION } from '../../lib/supabase';
 import {
@@ -195,25 +197,6 @@ describe('SesionProvider: estados', () => {
     expect(falso.auth.signOut).not.toHaveBeenCalled();
   });
 
-  it('TOKEN_REFRESHED vuelve a resolver el rol y termina en con-rol', async () => {
-    const falso = crearClienteFalso();
-    falso.responder('super_admin', { data: { user_id: USER_A }, error: null });
-    falso.responder('super_admin', { data: { user_id: USER_A }, error: null });
-    montar(falso);
-    act(() => {
-      falso.emitir('INITIAL_SESSION', USER_A);
-    });
-    await waitFor(() => {
-      expect(estado()).toEqual({ estado: 'con-rol', rol: { tipo: 'admin' } });
-    });
-    act(() => {
-      falso.emitir('TOKEN_REFRESHED', USER_A);
-    });
-    await waitFor(() => {
-      expect(estado()).toEqual({ estado: 'con-rol', rol: { tipo: 'admin' } });
-    });
-  });
-
   it('al desmontar se desuscribe', () => {
     const falso = crearClienteFalso();
     const { unmount } = montar(falso);
@@ -235,6 +218,206 @@ describe('SesionProvider: estados', () => {
     } finally {
       window.removeEventListener('error', silenciar);
     }
+  });
+});
+
+/** Monta con un admin ya resuelto para USER_A. */
+async function conAdminResuelto() {
+  const falso = crearClienteFalso();
+  falso.responder('super_admin', { data: { user_id: USER_A }, error: null });
+  montar(falso);
+  act(() => {
+    falso.emitir('INITIAL_SESSION', USER_A);
+  });
+  await waitFor(() => {
+    expect(estado()).toEqual({ estado: 'con-rol', rol: { tipo: 'admin' } });
+  });
+  return falso;
+}
+
+/** Deja correr el setTimeout(0) del provider y las promesas pendientes. */
+async function dejarCorrer() {
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 0));
+  });
+}
+
+describe('SesionProvider: eventos del mismo usuario con el rol resuelto', () => {
+  it.each(['TOKEN_REFRESHED', 'SIGNED_IN', 'USER_UPDATED', 'INITIAL_SESSION'] as const)(
+    '%s del mismo usuario no pasa por "cargando" ni vuelve a consultar el rol',
+    async (evento) => {
+      const falso = await conAdminResuelto();
+      const consultas = falso.consultas.length;
+      const desde = capturado.historial.length;
+      act(() => {
+        falso.emitir(evento, USER_A);
+      });
+      await dejarCorrer();
+      expect(capturado.historial.slice(desde)).not.toContain('cargando');
+      expect(falso.consultas).toHaveLength(consultas);
+      expect(estado()).toEqual({ estado: 'con-rol', rol: { tipo: 'admin' } });
+    },
+  );
+
+  it('varios eventos seguidos del mismo usuario tampoco', async () => {
+    const falso = await conAdminResuelto();
+    const consultas = falso.consultas.length;
+    const desde = capturado.historial.length;
+    act(() => {
+      falso.emitir('TOKEN_REFRESHED', USER_A);
+      falso.emitir('SIGNED_IN', USER_A);
+      falso.emitir('USER_UPDATED', USER_A);
+      falso.emitir('TOKEN_REFRESHED', USER_A);
+    });
+    await dejarCorrer();
+    expect(capturado.historial.slice(desde)).not.toContain('cargando');
+    expect(falso.consultas).toHaveLength(consultas);
+  });
+
+  it('un usuario distinto sí vuelve a resolver el rol', async () => {
+    const falso = await conAdminResuelto();
+    falso.responder('profesionales', { data: { id: 'prof-b' }, error: null });
+    const consultas = falso.consultas.length;
+    const desde = capturado.historial.length;
+    act(() => {
+      falso.emitir('SIGNED_IN', USER_B);
+    });
+    expect(estado()).toEqual({ estado: 'cargando' });
+    await waitFor(() => {
+      expect(estado()).toEqual({
+        estado: 'con-rol',
+        rol: { tipo: 'profesional', profesionalId: 'prof-b' },
+      });
+    });
+    expect(capturado.historial.slice(desde)).toContain('cargando');
+    expect(falso.consultas.length).toBe(consultas + 2);
+    expect(falso.consultas.slice(consultas).every((c) => c.filtros[0]?.[1] === USER_B)).toBe(true);
+  });
+
+  it('después de SIGNED_OUT, el mismo usuario vuelve a resolver el rol', async () => {
+    const falso = await conAdminResuelto();
+    falso.responder('super_admin', { data: { user_id: USER_A }, error: null });
+    const consultas = falso.consultas.length;
+    act(() => {
+      falso.emitir('SIGNED_OUT', null);
+    });
+    expect(estado()).toEqual({ estado: 'sin-sesion' });
+    act(() => {
+      falso.emitir('SIGNED_IN', USER_A);
+    });
+    expect(estado()).toEqual({ estado: 'cargando' });
+    await waitFor(() => {
+      expect(estado()).toEqual({ estado: 'con-rol', rol: { tipo: 'admin' } });
+    });
+    expect(falso.consultas.length).toBe(consultas + 1);
+  });
+
+  it('después de salir, el mismo usuario vuelve a resolver el rol', async () => {
+    const falso = await conAdminResuelto();
+    // El cliente no emite SIGNED_OUT: el reinicio lo tiene que hacer `salir`.
+    falso.auth.signOut.mockResolvedValue({ error: null });
+    falso.responder('super_admin', { data: { user_id: USER_A }, error: null });
+    const consultas = falso.consultas.length;
+    await act(() => sesion().salir());
+    expect(estado()).toEqual({ estado: 'sin-sesion' });
+    act(() => {
+      falso.emitir('SIGNED_IN', USER_A);
+    });
+    await waitFor(() => {
+      expect(estado()).toEqual({ estado: 'con-rol', rol: { tipo: 'admin' } });
+    });
+    expect(falso.consultas.length).toBe(consultas + 1);
+  });
+
+  it('después de un error de rol, el siguiente evento del mismo usuario reintenta', async () => {
+    const falso = crearClienteFalso();
+    falso.responder('super_admin', { data: null, error: { status: 503 } });
+    falso.responder('super_admin', { data: { user_id: USER_A }, error: null });
+    montar(falso);
+    act(() => {
+      falso.emitir('INITIAL_SESSION', USER_A);
+    });
+    await waitFor(() => {
+      expect(estado()).toEqual({ estado: 'error' });
+    });
+    act(() => {
+      falso.emitir('TOKEN_REFRESHED', USER_A);
+    });
+    await waitFor(() => {
+      expect(estado()).toEqual({ estado: 'con-rol', rol: { tipo: 'admin' } });
+    });
+    expect(falso.consultas.map((c) => c.tabla)).toEqual(['super_admin', 'super_admin']);
+  });
+
+  it('después de sin-acceso, un nuevo ingreso del mismo usuario reintenta', async () => {
+    const falso = crearClienteFalso();
+    montar(falso);
+    act(() => {
+      falso.emitir('SIGNED_IN', USER_A);
+    });
+    await waitFor(() => {
+      expect(falso.auth.signOut).toHaveBeenCalledTimes(1);
+    });
+    falso.responder('super_admin', { data: { user_id: USER_A }, error: null });
+    act(() => {
+      falso.emitir('SIGNED_IN', USER_A);
+    });
+    await waitFor(() => {
+      expect(estado()).toEqual({ estado: 'con-rol', rol: { tipo: 'admin' } });
+    });
+  });
+});
+
+describe('SesionProvider + RequiereRol: el panel no se desmonta', () => {
+  it('TOKEN_REFRESHED, SIGNED_IN y USER_UPDATED no desmontan el hijo de RequiereRol', async () => {
+    const montajes = vi.fn();
+    const desmontajes = vi.fn();
+    function PanelFalso({ id }: { id: string }): ReactNode {
+      useEffect(() => {
+        montajes();
+        return desmontajes;
+      }, []);
+      return <p>{`panel ${id}`}</p>;
+    }
+    const falso = crearClienteFalso();
+    falso.responder('profesionales', { data: { id: 'prof-a' }, error: null });
+    const router = createMemoryRouter(
+      [
+        {
+          path: '/panel/hoy',
+          element: (
+            <RequiereRol tipo="profesional">
+              {(rol) => <PanelFalso id={rol.profesionalId} />}
+            </RequiereRol>
+          ),
+        },
+        { path: '*', element: <p>otra ruta</p> },
+      ],
+      { initialEntries: ['/panel/hoy'] },
+    );
+    render(
+      <SesionProvider cliente={falso.cliente}>
+        <RouterProvider router={router} />
+      </SesionProvider>,
+    );
+    act(() => {
+      falso.emitir('INITIAL_SESSION', 'user-a');
+    });
+    await waitFor(() => {
+      expect(screen.getByText('panel prof-a')).toBeTruthy();
+    });
+    expect(montajes).toHaveBeenCalledTimes(1);
+    for (const evento of ['TOKEN_REFRESHED', 'SIGNED_IN', 'USER_UPDATED'] as const) {
+      act(() => {
+        falso.emitir(evento, 'user-a');
+      });
+      await dejarCorrer();
+    }
+    expect(screen.getByText('panel prof-a')).toBeTruthy();
+    expect(montajes).toHaveBeenCalledTimes(1);
+    expect(desmontajes).not.toHaveBeenCalled();
+    expect(router.state.location.pathname).toBe('/panel/hoy');
   });
 });
 

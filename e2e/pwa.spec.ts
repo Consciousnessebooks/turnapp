@@ -125,6 +125,87 @@ test('el service worker no intercepta Supabase ni lo guarda en caché', async ({
   expect(pedidos.some((u) => /^\/assets\/supabase-[\w-]+\.js$/.test(u.pathname))).toBe(true);
 });
 
+/** Nombres de los chunks diferidos del panel y del admin, leídos de la entrada real. */
+async function chunksDiferidos(page: Page): Promise<string[]> {
+  return page.evaluate(async () => {
+    const src = document.querySelector<HTMLScriptElement>('script[type="module"][src]')?.src ?? '';
+    const codigo = await (await fetch(src)).text();
+    const nombres = codigo.match(/(PanelProfesional|PanelLegado)-[\w-]+\.(js|css)/g) ?? [];
+    return [...new Set(nombres)].sort();
+  });
+}
+
+test('el precache tiene solo el shell: ni el panel ni el admin (N-15)', async ({ page }) => {
+  await cargarControlada(page);
+  const diferidos = await chunksDiferidos(page);
+  // Control: la entrada referencia los chunks del panel (js y css) y del admin.
+  expect(diferidos.some((n) => /^PanelProfesional-[\w-]+\.js$/.test(n))).toBe(true);
+  expect(diferidos.some((n) => /^PanelProfesional-[\w-]+\.css$/.test(n))).toBe(true);
+  expect(diferidos.some((n) => /^PanelLegado-[\w-]+\.js$/.test(n))).toBe(true);
+
+  const precache = await page.evaluate(async () => {
+    const rutas: string[] = [];
+    for (const nombre of await caches.keys()) {
+      if (!nombre.startsWith('workbox-precache')) continue;
+      const cache = await caches.open(nombre);
+      for (const pedido of await cache.keys()) rutas.push(new URL(pedido.url).pathname);
+    }
+    return rutas.sort();
+  });
+  expect(precache.filter((r) => /\/(PanelProfesional|PanelLegado)-/.test(r))).toEqual([]);
+  // Lo que sí necesitan /, /inicio y /p sin conexión.
+  for (const patron of [
+    /^\/index\.html$/,
+    /^\/offline\.html$/,
+    /^\/offline\.css$/,
+    /^\/assets\/index-[\w-]+\.js$/,
+    /^\/assets\/index-[\w-]+\.css$/,
+    /^\/assets\/supabase-[\w-]+\.js$/,
+    /^\/assets\/workbox-window[\w.-]*\.js$/,
+  ]) {
+    expect(
+      precache.some((r) => patron.test(r)),
+      `${patron.source} en el precache`,
+    ).toBe(true);
+  }
+  expect(precache).not.toContain('/manifest.webmanifest');
+});
+
+test('un chunk del panel pedido con red queda en caché y sirve sin conexión', async ({
+  page,
+  context,
+}) => {
+  await cargarControlada(page);
+  const chunk = (await chunksDiferidos(page)).find((n) => n.startsWith('PanelProfesional-'));
+  expect(chunk).toBeTruthy();
+  const url = `/assets/${chunk ?? ''}`;
+  const pedir = (ruta: string) =>
+    page.evaluate(async (r) => {
+      try {
+        const respuesta = await fetch(r);
+        return respuesta.ok ? (await respuesta.text()).length : -respuesta.status;
+      } catch {
+        return -1;
+      }
+    }, ruta);
+
+  // Sin pedirlo antes, sin red no está (no viene en el precache).
+  await context.setOffline(true);
+  expect(await pedir(url)).toBeLessThan(0);
+  // Con red se baja y el SW lo guarda (CacheFirst de /assets/ con hash)...
+  await context.setOffline(false);
+  const largo = await pedir(url);
+  expect(largo).toBeGreaterThan(0);
+  // ...y sin red sale de la caché de runtime, no del precache.
+  await context.setOffline(true);
+  expect(await pedir(url)).toBe(largo);
+  const enRuntime = await page.evaluate(
+    async (r) => (await (await caches.open('turnapp-assets-v1')).match(r)) !== undefined,
+    url,
+  );
+  expect(enRuntime).toBe(true);
+});
+
 test('sin conexión, una ruta de la app abre el shell', async ({ page, context }) => {
   await registrarViolacionesCsp(page);
   await cargarControlada(page);

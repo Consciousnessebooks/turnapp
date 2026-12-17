@@ -3,7 +3,8 @@
 // - Precache del shell: lo que inyecta vite-plugin-pwa en `self.__WB_MANIFEST` (globPatterns en
 //   vite.config.ts).
 // - Navegaciones de la app: shell precacheado; si no está, la red; sin red, la página offline.
-// - Assets con hash fuera del precache: CacheFirst al usarse (caché que se vacía en cada versión).
+// - Assets con hash fuera del precache (chunks del panel y del admin, N-15): CacheFirst al usarse
+//   (caché que se vacía en cada versión). Un paciente no los baja.
 // - NUNCA intercepta Supabase ni otros orígenes: no hay ruta que los acepte, así que el navegador
 //   los resuelve como si no hubiera service worker (src/sw/rutas.ts).
 // - Actualización: se activa solo cuando la página manda {type: 'SKIP_WAITING'}.

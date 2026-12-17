@@ -73,9 +73,9 @@ test('/ingresar sin valores precargados; el envío da el error controlado en rol
   const clave = page.getByLabel('Contraseña');
   await expect(email).toHaveValue('');
   await expect(clave).toHaveValue('');
-  // La región está en el DOM y vacía (oculta con display:none hasta que hay mensaje).
-  await expect(page.locator('[role="alert"]')).toHaveCount(1);
-  await expect(page.locator('[role="alert"]')).toBeEmpty();
+  // La región está en el árbol de accesibilidad desde el inicio, vacía (se anuncia al cambiar).
+  await expect(page.getByRole('alert')).toHaveCount(1);
+  await expect(page.getByRole('alert')).toBeEmpty();
 
   await email.fill('prueba@example.com');
   await clave.fill('clave-de-prueba');
@@ -101,7 +101,7 @@ test('/ingresar: Enter en la contraseña también envía', async ({ page }) => {
 test('/ingresar: los campos vacíos no se envían (validación del navegador)', async ({ page }) => {
   await page.goto('/ingresar');
   await page.getByRole('button', { name: 'Ingresar', exact: true }).click();
-  await expect(page.locator('[role="alert"]')).toBeEmpty();
+  await expect(page.getByRole('alert')).toBeEmpty();
   const valido = await page
     .getByLabel('Email')
     .evaluate((e) => (e as HTMLInputElement).validity.valid);

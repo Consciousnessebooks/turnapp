@@ -16,13 +16,18 @@ const USER_A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const USER_B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 
 // El último valor del contexto, para llamar a `ingresar` y `salir` desde el test.
-const capturado: { actual: Sesion | undefined } = { actual: undefined };
+// `historial` guarda cada estado que llegó a la pantalla (para probar que nunca hubo un con-rol).
+const capturado: { actual: Sesion | undefined; historial: string[] } = {
+  actual: undefined,
+  historial: [],
+};
 let avisos: MockInstance<typeof console.warn>;
 
 function Espia() {
   const valor = useSesion();
   useEffect(() => {
     capturado.actual = valor;
+    capturado.historial.push(valor.sesion.estado);
   });
   return (
     <>
@@ -51,6 +56,7 @@ function sesion(): Sesion {
 
 beforeEach(() => {
   capturado.actual = undefined;
+  capturado.historial = [];
   // El provider avisa en consola con el código del error; se espía para que no ensucie la salida
   // y para comprobar que no filtra datos.
   avisos = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -123,6 +129,35 @@ describe('SesionProvider: estados', () => {
     });
     expect(screen.getByTestId('aviso').textContent).toBe(MSG_SIN_ACCESO);
     expect(estado()).toEqual({ estado: 'sin-sesion' });
+  });
+
+  it('sin-acceso termina en sin-sesion aunque el cliente no emita SIGNED_OUT', async () => {
+    const falso = crearClienteFalso();
+    // Cierre "silencioso": responde bien pero no dispara el evento.
+    falso.auth.signOut.mockResolvedValue({ error: null });
+    montar(falso);
+    act(() => {
+      falso.emitir('SIGNED_IN', USER_A);
+    });
+    await waitFor(() => {
+      expect(estado()).toEqual({ estado: 'sin-sesion' });
+    });
+    expect(falso.auth.signOut).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('aviso').textContent).toBe(MSG_SIN_ACCESO);
+    expect(capturado.historial).not.toContain('con-rol');
+  });
+
+  it('sin-acceso con falla total del cierre (servidor y local) igual sale de cargando', async () => {
+    const falso = crearClienteFalso();
+    falso.auth.signOut.mockRejectedValue(new TypeError('Failed to fetch'));
+    montar(falso);
+    act(() => {
+      falso.emitir('SIGNED_IN', USER_A);
+    });
+    await waitFor(() => {
+      expect(estado()).toEqual({ estado: 'sin-sesion' });
+    });
+    expect(screen.getByTestId('aviso').textContent).toBe(MSG_SIN_ACCESO);
   });
 
   it('error al leer el rol → error, sin cerrar la sesión y sin datos en consola', async () => {
@@ -408,6 +443,38 @@ describe('SesionProvider: salir', () => {
       await lenta.promesa;
     });
     expect(estado()).toEqual({ estado: 'sin-sesion' });
+  });
+
+  it('un rol que llega mientras se cierra la sesión nunca pasa a con-rol', async () => {
+    const falso = crearClienteFalso();
+    const rolLento = diferida<RespuestaConsulta>();
+    const cierreLento = diferida<{ error: unknown }>();
+    falso.responder('super_admin', rolLento.promesa);
+    // El servidor tarda en cerrar y no emite SIGNED_OUT: el rol llega en el medio.
+    falso.auth.signOut.mockReturnValue(cierreLento.promesa);
+    montar(falso);
+    act(() => {
+      falso.emitir('SIGNED_IN', USER_A);
+    });
+    await waitFor(() => {
+      expect(falso.consultas).toHaveLength(1);
+    });
+    let salida: Promise<void> = Promise.resolve();
+    act(() => {
+      salida = sesion().salir();
+    });
+    await act(async () => {
+      rolLento.resolver({ data: { user_id: USER_A }, error: null });
+      await rolLento.promesa;
+    });
+    // Con el cierre todavía pendiente, el rol que llegó no abrió el panel.
+    expect(estado()).not.toEqual(expect.objectContaining({ estado: 'con-rol' }));
+    await act(async () => {
+      cierreLento.resolver({ error: null });
+      await salida;
+    });
+    expect(estado()).toEqual({ estado: 'sin-sesion' });
+    expect(capturado.historial).not.toContain('con-rol');
   });
 
   it('sin cliente, salir no falla', async () => {

@@ -41,7 +41,7 @@ describe('Ingresar', () => {
     expect(document.title).toBe('Ingresar · TURNAPP');
   });
 
-  it('la región role="alert" está en el DOM y vacía al abrir (el CSS la oculta vacía)', () => {
+  it('la región role="alert" está siempre montada y vacía al abrir', () => {
     renderEnRuta(<Ingresar />, '/ingresar', sesionFalsa({ estado: 'sin-sesion' }));
     expect(screen.getByRole('alert').textContent).toBe('');
   });

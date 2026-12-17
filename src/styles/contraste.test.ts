@@ -362,6 +362,101 @@ describe('banner "Hay una versión nueva" (BannerActualizacion.module.css)', () 
   });
 });
 
+/** Cuerpo de la primera regla `selector { ... }` de un CSS (sin comentarios). */
+function regla(css: string, selector: string): string {
+  const sinComentarios = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const escapado = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const encontrada = new RegExp(`(?:^|\\n)${escapado}\\s*\\{([^}]*)\\}`).exec(sinComentarios);
+  return encontrada?.[1] ?? '';
+}
+
+const CSS_INGRESAR = MODULOS_PANTALLAS['../features/auth/Ingresar.module.css'] ?? '';
+const CSS_LANDING = MODULOS_PANTALLAS['../features/landing/Landing.module.css'] ?? '';
+const CSS_BANNER = MODULOS_PANTALLAS['../app/BannerActualizacion.module.css'] ?? '';
+const CSS_PAGINA_MENSAJE = MODULOS_UI['../components/ui/PaginaMensaje.module.css'] ?? '';
+
+describe('anillo de foco en pantallas oscuras (blanco, >= 3:1)', () => {
+  it.each([
+    ['Ingresar.module.css', CSS_INGRESAR],
+    ['Landing.module.css', CSS_LANDING],
+    ['PaginaMensaje.module.css', CSS_PAGINA_MENSAJE],
+  ])('%s redefine --focus-color a --focus-on-color en .pagina', (_archivo, css) => {
+    expect(regla(css, '.pagina')).toMatch(/--focus-color\s*:\s*var\(--focus-on-color\)\s*;/);
+  });
+
+  // El anillo se dibuja con `outline-offset: 2px`: lo que queda al lado es la capa (tarjeta,
+  // función, insignia) o el fondo directo.
+  const casos = (Object.keys(CAPAS) as (keyof typeof CAPAS)[]).flatMap((capa) =>
+    FONDOS_OSCUROS.map((base) => [capa, base] as const),
+  );
+
+  it.each(casos)('--focus-on-color sobre %s encima de %s', (capa, base) => {
+    expect(contraste(color('--focus-on-color'), fondoOscuro(capa, base))).toBeGreaterThanOrEqual(
+      GRANDE,
+    );
+  });
+
+  it('el anillo cyan sobre la tarjeta en --dark-bg-2 NO llega: por eso va blanco', () => {
+    expect(contraste(color('--primary-2'), fondoOscuro('tarjeta', '--dark-bg-2'))).toBeLessThan(
+      GRANDE,
+    );
+  });
+});
+
+describe('borde de los campos del login (--dark-input-border, >= 3:1)', () => {
+  it('el token existe y .campo lo usa', () => {
+    expect(TOKENS.get('--dark-input-border')).toBe('#64748b');
+    expect(regla(CSS_INGRESAR, '.campo')).toMatch(
+      /border\s*:\s*1px solid var\(--dark-input-border\)\s*;/,
+    );
+  });
+
+  it.each(FONDOS_OSCUROS)('sobre la tarjeta encima de %s', (base) => {
+    expect(
+      contraste(color('--dark-input-border'), fondoOscuro('tarjeta', base)),
+    ).toBeGreaterThanOrEqual(GRANDE);
+  });
+
+  it('contra el fondo del propio campo (--dark-input)', () => {
+    expect(contraste(color('--dark-input-border'), color('--dark-input'))).toBeGreaterThanOrEqual(
+      GRANDE,
+    );
+  });
+
+  it('al enfocar, el borde pasa a --primary (>= 3:1 sobre la tarjeta en los dos extremos)', () => {
+    expect(regla(CSS_INGRESAR, '.campo:focus-visible')).toMatch(
+      /border-color\s*:\s*var\(--primary\)\s*;/,
+    );
+    for (const base of FONDOS_OSCUROS) {
+      expect(contraste(color('--primary'), fondoOscuro('tarjeta', base))).toBeGreaterThanOrEqual(
+        GRANDE,
+      );
+    }
+  });
+
+  it('la región del error no se oculta con display: none (sigue en el árbol de accesibilidad)', () => {
+    // La regla existe (si el selector no se encontrara, el `not.toMatch` pasaría solo).
+    expect(regla(CSS_INGRESAR, '.error:empty')).toMatch(/\S/);
+    expect(regla(CSS_INGRESAR, '.error:empty')).not.toMatch(/display\s*:\s*none/);
+    expect(regla(CSS_INGRESAR, '.error')).not.toMatch(/display\s*:\s*none/);
+  });
+});
+
+describe('botón "Actualizar" del banner', () => {
+  it('borde blanco opaco, >= 3:1 sobre --toast-info', () => {
+    expect(regla(CSS_BANNER, '.boton')).toMatch(/border\s*:\s*1px solid #ffffff\s*;/);
+    expect(contraste(BLANCO, color('--toast-info'))).toBeGreaterThanOrEqual(GRANDE);
+  });
+
+  it('deshabilitado ("Actualizando...") no baja la opacidad: el texto queda en 4,5:1', () => {
+    expect(regla(CSS_BANNER, '.boton:disabled')).toMatch(/cursor\s*:\s*wait/);
+    expect(regla(CSS_BANNER, '.banner')).toMatch(/\S/);
+    expect(regla(CSS_BANNER, '.boton:disabled')).not.toMatch(/opacity/);
+    expect(regla(CSS_BANNER, '.boton')).not.toMatch(/opacity/);
+    expect(regla(CSS_BANNER, '.banner')).not.toMatch(/opacity/);
+  });
+});
+
 describe('CSS Modules de src/components/ui, src/features y src/app', () => {
   // Colores de texto que dependen de props (los elige quien usa el componente): no se pueden
   // medir acá. Badge recibe `textColor` (tokens -text) y StatCard usa el color brillante en

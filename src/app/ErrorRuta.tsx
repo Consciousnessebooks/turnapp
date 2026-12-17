@@ -14,10 +14,14 @@ export function esErrorDeCarga(error: unknown): boolean {
   );
 }
 
-function recargarUnaVez(): boolean {
+/** Ventana en la que no se recarga de nuevo: evita un bucle si el chunk falla siempre. */
+export const VENTANA_RECARGA_MS = 30_000;
+
+function recargarUnaVez(ahora: number = Date.now()): boolean {
   try {
-    if (sessionStorage.getItem(CLAVE_RECARGA)) return false;
-    sessionStorage.setItem(CLAVE_RECARGA, '1');
+    const anterior = Number(sessionStorage.getItem(CLAVE_RECARGA));
+    if (anterior && ahora - anterior < VENTANA_RECARGA_MS) return false;
+    sessionStorage.setItem(CLAVE_RECARGA, String(ahora));
   } catch {
     return false;
   }
@@ -51,13 +55,4 @@ export function ErrorRuta() {
       <p>Puede que haya una versión nueva o que no haya internet. Probá de nuevo.</p>
     </PaginaMensaje>
   );
-}
-
-/** Al abrir bien una pantalla, se habilita de nuevo la recarga automática. */
-export function limpiarRecargaPorChunk(): void {
-  try {
-    sessionStorage.removeItem(CLAVE_RECARGA);
-  } catch {
-    // Sin almacenamiento (modo privado): no hay nada que limpiar.
-  }
 }

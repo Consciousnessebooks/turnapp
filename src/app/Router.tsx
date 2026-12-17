@@ -1,9 +1,9 @@
-import { Suspense, lazy, useEffect } from 'react';
+import { Suspense, lazy } from 'react';
 import { Navigate, Outlet, createBrowserRouter, useNavigate, useParams } from 'react-router';
 import { Ingresar } from '../features/auth/Ingresar';
 import { Landing } from '../features/landing/Landing';
 import { BannerActualizacion } from './BannerActualizacion';
-import { ErrorRuta, limpiarRecargaPorChunk } from './ErrorRuta';
+import { ErrorRuta } from './ErrorRuta';
 import { Inicio } from './Inicio';
 import {
   AuthCallback,
@@ -21,9 +21,6 @@ import { useTitulo } from './useTitulo';
 const PanelLegado = lazy(() => import('../legado/PanelLegado.jsx'));
 
 function Raiz() {
-  useEffect(() => {
-    limpiarRecargaPorChunk();
-  }, []);
   return (
     <>
       <BannerActualizacion />

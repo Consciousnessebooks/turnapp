@@ -110,15 +110,32 @@ test('el service worker no intercepta Supabase ni lo guarda en caché', async ({
 
   const urls = await urlsEnCaches(page);
   expect(urls.length).toBeGreaterThan(0);
-  expect(urls.filter((u) => u.toLowerCase().includes('supabase'))).toEqual([]);
+  const nombresDeCache = urls.filter((u) => u.startsWith('cache:'));
+  const pedidos = urls.filter((u) => !u.startsWith('cache:')).map((u) => new URL(u));
+  // Ninguna caché propia para Supabase (una caché de runtime para la API se llamaría así).
+  expect(nombresDeCache.filter((n) => n.toLowerCase().includes('supabase'))).toEqual([]);
+  // Ninguna respuesta de un origen de Supabase (*.supabase.co / *.supabase.in) en caché...
+  expect(
+    pedidos.filter((u) => /(^|\.)supabase\.(co|in)$/i.test(u.hostname)).map((u) => u.href),
+  ).toEqual([]);
+  // ...y, más fuerte, nada de otro origen: el SW solo guarda archivos de la propia app.
+  const origen = new URL(page.url()).origin;
+  expect(pedidos.filter((u) => u.origin !== origen).map((u) => u.href)).toEqual([]);
+  // Control: el chunk propio del cliente (/assets/supabase-*.js) sí se precachea, y es de la app.
+  expect(pedidos.some((u) => /^\/assets\/supabase-[\w-]+\.js$/.test(u.pathname))).toBe(true);
 });
 
 test('sin conexión, una ruta de la app abre el shell', async ({ page, context }) => {
   await registrarViolacionesCsp(page);
   await cargarControlada(page);
   await context.setOffline(true);
+  // Sin sesión, el shell resuelve la ruta privada con el router: termina en /ingresar.
   await page.goto('/panel/hoy');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Tu agenda clínica');
+  await expect(page).toHaveURL('/ingresar');
+  await expect(page.getByRole('heading', { level: 1, name: 'Ingresar' })).toBeVisible();
+  // Y una ruta pública que no se visitó también sale del shell en caché.
+  await page.goto('/inicio?fuente=pwa');
+  await expect(page.getByRole('heading', { level: 1, name: '¿Sos paciente?' })).toBeVisible();
   expect(await leerViolacionesCsp(page)).toEqual([]);
 });
 

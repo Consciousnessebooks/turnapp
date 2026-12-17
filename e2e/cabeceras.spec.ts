@@ -44,7 +44,8 @@ test('la landing y el login no disparan violaciones de CSP', async ({ page }) =>
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Tu agenda clínica');
   expect(await leerViolacionesCsp(page), 'violaciones en la landing').toEqual([]);
 
-  await page.getByRole('button', { name: 'Ver demo', exact: true }).click();
+  await page.getByRole('link', { name: 'Ingresar', exact: true }).first().click();
+  await expect(page).toHaveURL('/ingresar');
   await expect(page.getByLabel('Email')).toBeVisible();
   expect(await leerViolacionesCsp(page), 'violaciones en el login').toEqual([]);
 });

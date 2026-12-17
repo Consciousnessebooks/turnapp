@@ -1,24 +1,8 @@
 import { useState, useMemo, useCallback, useEffect } from "react";
 import { Calendar, Users, DollarSign, XCircle, Clock, Bell, Search, Filter, ChevronLeft, ChevronRight, Settings, LogOut, Shield, Plus, Edit3, Trash2, Phone, Mail, AlertTriangle, CheckCircle, Send, Eye, ArrowLeft, Home, UserPlus, TrendingUp, X, Check, LayoutList, CalendarDays, RefreshCw, Star } from "lucide-react";
-import { createClient } from '@supabase/supabase-js';
-import { claveEsSecreta } from './lib/claves';
-
-// ─── SUPABASE CLIENT ───
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-// Sin variables (previews, build local) la app no se conecta y el login muestra un error controlado.
-const supabase = supabaseUrl && supabaseAnonKey && !claveEsSecreta(supabaseAnonKey) ? createClient(supabaseUrl, supabaseAnonKey) : null;
-// Cierra la sesión en el servidor y, si falla (red o 5xx), igual la borra de este dispositivo.
-const cerrarSesion = async () => {
-  if (!supabase) return;
-  try {
-    const { error } = await supabase.auth.signOut();
-    if (error) await supabase.auth.signOut({ scope: "local" });
-  } catch {
-    await supabase.auth.signOut({ scope: "local" }).catch(() => {});
-  }
-};
-const MSG_SIN_CONEXION = "El ingreso no está disponible en este momento. Probá de nuevo más tarde.";
+// Panel, portal de vista previa y admin del prototipo, todavía sin extraer (Fase 1b-3b y 1b-3c,
+// docs/DECISIONES.md N-15). La sesión, el rol, la landing y el login ya viven en src/app y src/features.
+import { supabase } from '../lib/supabase';
 
 
 const FREQ_L = { semanal:"Semanal",quincenal:"Quincenal",mensual:"Mensual",bimestral:"Bimestral",trimestral:"Trimestral" };
@@ -100,12 +84,9 @@ function StatCard({ icon:Icon, label, value, color, onClick }) {
 // ═══════════════════════════════════════════════
 // MAIN APP
 // ═══════════════════════════════════════════════
-export default function App() {
-  const [screen, setScreen] = useState("landing");
-  const [user, setUser] = useState(null);
-  const [userRole, setUserRole] = useState(null);
-  const [professionalId, setProfessionalId] = useState(null);
-  const [loginRole, setLoginRole] = useState("professional");
+export default function PanelLegado({ vista, profesionalId, onSalir }) {
+  const [screen, setScreen] = useState(vista);
+  const professionalId = profesionalId ?? null;
   const [toast, setToast] = useState(null);
   const [push, setPush] = useState(null);
   const [patientPortalId, setPatientPortalId] = useState(null);
@@ -115,63 +96,6 @@ export default function App() {
 
   const notify = useCallback((msg, type="success") => { setToast({msg,type}); setTimeout(()=>setToast(null),3000); }, []);
   const pushNotify = useCallback((title, body) => { setPush({title,body}); setTimeout(()=>setPush(null),5000); }, []);
-
-  // Check session on mount
-  useEffect(() => {
-    if (!supabase) return undefined;
-    // onAuthStateChange emite INITIAL_SESSION al suscribirse: no hace falta llamar también a getSession().
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-      if (session?.user) {
-        checkUserRole(session.user.id);
-      } else {
-        setUserRole(null);
-        setProfessionalId(null);
-        setScreen('landing');
-      }
-    });
-
-    return () => subscription.unsubscribe();
-  }, []);
-
-  const checkUserRole = async (userId) => {
-    try {
-      const { data: adminData, error: adminError } = await supabase
-        .from('super_admin')
-        .select('user_id')
-        .eq('user_id', userId)
-        .maybeSingle();
-      if (adminError) throw adminError;
-
-      if (adminData) {
-        setUserRole('admin');
-        setScreen('admin');
-        return;
-      }
-
-      const { data: profData, error: profError } = await supabase
-        .from('profesionales')
-        .select('id, user_id')
-        .eq('user_id', userId)
-        .maybeSingle();
-      if (profError) throw profError;
-
-      if (profData) {
-        setUserRole('professional');
-        setProfessionalId(profData.id);
-        setScreen('professional');
-        loadProfessionalData(profData.id);
-        return;
-      }
-
-      notify("Tu usuario todavía no tiene acceso. Escribile al administrador.", "error");
-      await cerrarSesion();
-    } catch (error) {
-      // Error de red o de permisos: no es "sin acceso", así que no se cierra la sesión.
-      console.warn('No se pudo verificar el rol:', error?.code ?? 'sin código');
-      notify(MSG_SIN_CONEXION, 'error');
-    }
-  };
 
   const loadProfessionalData = async (profId) => {
     setLoading(true);
@@ -234,30 +158,15 @@ export default function App() {
     }
   };
 
-  const handleLogin = async (email, password) => {
-    if (!supabase) { notify(MSG_SIN_CONEXION, 'error'); return; }
-    setLoading(true);
-    try {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) throw error;
-      notify('Sesión iniciada');
-    } catch (error) {
-      console.warn('Ingreso fallido:', error?.status ?? 'sin código');
-      notify(error?.status === 400 ? 'Email o contraseña incorrectos.' : MSG_SIN_CONEXION, 'error');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const handleLogout = async () => {
-    await cerrarSesion();
-    setScreen('landing');
-    setUserRole(null);
-    setProfessionalId(null);
     setPatients([]);
     setAppts([]);
-    notify('Sesión cerrada');
+    await onSalir();
   };
+
+  useEffect(() => {
+    if (vista === 'professional' && professionalId) loadProfessionalData(professionalId);
+  }, [vista, professionalId]);
 
   const handleAddPatient = async (patientData) => {
     if (!professionalId) return;
@@ -359,13 +268,11 @@ export default function App() {
   ::-webkit-scrollbar{width:5px} ::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:3px}`;
 
   const goPatient = (id) => { setPatientPortalId(id); setScreen("patient"); };
-  const goBack = () => { setScreen(screen==="patient"?"professional":"landing"); setPatientPortalId(null); };
+  const goBack = () => { setScreen("professional"); setPatientPortalId(null); };
 
   return (
-    <div style={{ fontFamily:"'DM Sans Variable',system-ui,sans-serif",background:screen==="landing"||screen==="login"||screen==="admin"?"#0a0f1e":"#f8fafc",minHeight:"100vh",color:screen==="landing"||screen==="login"||screen==="admin"?"#f1f5f9":"#0f172a" }}>
+    <div style={{ fontFamily:"'DM Sans Variable',system-ui,sans-serif",background:screen==="admin"?"#0a0f1e":"#f8fafc",minHeight:"100vh",color:screen==="admin"?"#f1f5f9":"#0f172a" }}>
       <style>{CSS}</style>
-      {screen==="landing" && <Landing onLogin={(r)=>{setLoginRole(r);setScreen("login");}} />}
-      {screen==="login" && <Login role={loginRole} onLogin={handleLogin} onBack={()=>setScreen("landing")} loading={loading} />}
       {screen==="professional" && (
         <Professional 
           appts={appts}
@@ -387,98 +294,6 @@ export default function App() {
       {screen==="patient" && <Patient pid={patientPortalId} patients={patients} setPatients={setPatients} appts={appts} setAppts={setAppts} notify={notify} pushNotify={pushNotify} onBack={goBack} />}
       <Toast msg={toast?.msg} type={toast?.type} />
       <PushPill push={push} onDismiss={()=>setPush(null)} />
-    </div>
-  );
-}
-
-// ═══════════════════════════════════════════════
-// LANDING
-// ═══════════════════════════════════════════════
-function Landing({ onLogin }) {
-  return (
-    <div style={{ minHeight:"100vh",background:"linear-gradient(135deg,#0a0f1e,#0d1b33)" }}>
-      <nav style={{ display:"flex",justifyContent:"space-between",alignItems:"center",padding:"16px 24px",maxWidth:1100,margin:"0 auto",borderBottom:"1px solid rgba(255,255,255,.05)" }}>
-        <div style={{ display:"flex",alignItems:"center",gap:8 }}>
-          <div style={{ width:32,height:32,background:"linear-gradient(135deg,#0891b2,#0e7490)",borderRadius:8,display:"flex",alignItems:"center",justifyContent:"center" }}><Calendar size={16} color="#fff"/></div>
-          <span style={{ fontSize:18,fontWeight:900,letterSpacing:"-.5px" }}>TURNAPP</span>
-        </div>
-        <div style={{ display:"flex",gap:6 }}>
-          <button onClick={()=>onLogin("admin")} style={{ padding:"8px 14px",background:"transparent",color:"#64748b",border:"1px solid #1e293b",borderRadius:8,fontWeight:600,cursor:"pointer",fontSize:12,fontFamily:"inherit" }}>Admin</button>
-          <button onClick={()=>onLogin("professional")} style={{ padding:"8px 14px",background:"linear-gradient(135deg,#0891b2,#0e7490)",color:"#fff",border:"none",borderRadius:8,fontWeight:700,cursor:"pointer",fontSize:12,fontFamily:"inherit" }}>Ver demo</button>
-        </div>
-      </nav>
-      <div style={{ maxWidth:1100,margin:"0 auto",padding:"60px 24px",textAlign:"center",animation:"fadeUp .5s ease" }}>
-        <div style={{ display:"inline-flex",padding:"5px 14px",borderRadius:20,background:"rgba(8,145,178,.08)",border:"1px solid rgba(8,145,178,.2)",fontSize:12,fontWeight:700,color:"#0891b2",marginBottom:24,alignItems:"center",gap:6 }}>
-          <TrendingUp size={14}/> Costo operativo: $0/mes
-        </div>
-        <h1 style={{ fontSize:"clamp(32px,5vw,56px)",fontWeight:900,lineHeight:1.05,letterSpacing:"-2px",marginBottom:20 }}>
-          Tu agenda clínica<br/><span style={{ background:"linear-gradient(135deg,#0891b2,#06b6d4,#7c3aed)",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent" }}>en piloto automático</span>
-        </h1>
-        <p style={{ fontSize:17,color:"#64748b",lineHeight:1.7,maxWidth:520,margin:"0 auto 36px" }}>
-          Turnos recurrentes, recordatorios push al celular, cancelaciones con un toque. Sin WhatsApp Business. Sin costos mensuales.
-        </p>
-        <div style={{ display:"flex",gap:10,justifyContent:"center",flexWrap:"wrap" }}>
-          <button onClick={()=>onLogin("professional")} style={{ padding:"14px 28px",background:"linear-gradient(135deg,#0891b2,#0e7490)",color:"#fff",border:"none",borderRadius:12,fontWeight:700,cursor:"pointer",fontSize:15,fontFamily:"inherit",boxShadow:"0 6px 24px rgba(8,145,178,.3)",display:"flex",alignItems:"center",gap:8 }}>
-            <Eye size={18}/> Demo profesional
-          </button>
-          <button onClick={()=>onLogin("admin")} style={{ padding:"14px 28px",background:"rgba(124,58,237,.12)",color:"#a78bfa",border:"1px solid rgba(124,58,237,.3)",borderRadius:12,fontWeight:700,cursor:"pointer",fontSize:15,fontFamily:"inherit",display:"flex",alignItems:"center",gap:8 }}>
-            <Shield size={18}/> Super Admin
-          </button>
-        </div>
-      </div>
-      <div style={{ maxWidth:900,margin:"0 auto",padding:"20px 24px 60px",display:"flex",gap:16,justifyContent:"center",flexWrap:"wrap" }}>
-        {[
-          { icon:Bell, t:"Push Gratis",d:"Sin WhatsApp, sin costo" },
-          { icon:RefreshCw, t:"Auto-Recurrente",d:"Se genera solo cada mes" },
-          { icon:Calendar, t:"PC + Celular",d:"PWA instalable sin tiendas" },
-          { icon:DollarSign, t:"Honorarios",d:"Individual por paciente" },
-          { icon:Users, t:"Ultra Simple",d:"Paciente solo cancela" },
-          { icon:Shield, t:"Seguro",d:"Cada uno ve solo lo suyo" },
-        ].map((f,i) => (
-          <div key={i} style={{ flex:"1 1 140px",background:"rgba(255,255,255,.03)",border:"1px solid rgba(255,255,255,.06)",borderRadius:14,padding:"18px 16px" }}>
-            <f.icon size={20} color="#0891b2" style={{ marginBottom:8 }} />
-            <div style={{ fontSize:14,fontWeight:800,marginBottom:3 }}>{f.t}</div>
-            <div style={{ fontSize:12,color:"#64748b" }}>{f.d}</div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// ═══════════════════════════════════════════════
-// LOGIN
-// ═══════════════════════════════════════════════
-function Login({ role, onLogin, onBack, loading }) {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const isAdmin = role==="admin";
-  const submit = (e) => { e.preventDefault(); if (!loading) onLogin(email.trim(), password); };
-  return (
-    <div style={{ minHeight:"100vh",display:"flex",alignItems:"center",justifyContent:"center",padding:24 }}>
-      <div style={{ width:"100%",maxWidth:400,animation:"fadeUp .4s ease" }}>
-        <button onClick={onBack} style={{ display:"flex",alignItems:"center",gap:4,background:"none",border:"none",color:"#64748b",cursor:"pointer",fontSize:13,fontWeight:600,marginBottom:24,fontFamily:"inherit" }}><ArrowLeft size={16}/> Volver</button>
-        <div style={{ textAlign:"center",marginBottom:28 }}>
-          <div style={{ width:52,height:52,background:isAdmin?"linear-gradient(135deg,#7c3aed,#6d28d9)":"linear-gradient(135deg,#0891b2,#0e7490)",borderRadius:14,display:"inline-flex",alignItems:"center",justifyContent:"center",marginBottom:12 }}>
-            {isAdmin ? <Shield size={24} color="#fff"/> : <Calendar size={24} color="#fff"/>}
-          </div>
-          <h2 style={{ fontSize:22,fontWeight:800 }}>{isAdmin?"Super Admin":"Panel Profesional"}</h2>
-          <p style={{ color:"#64748b",fontSize:13,marginTop:4 }}>Ingresá con tu email y contraseña</p>
-        </div>
-        <form onSubmit={submit} style={{ background:"rgba(255,255,255,.04)",border:"1px solid rgba(255,255,255,.08)",borderRadius:18,padding:24 }}>
-          <div style={{ marginBottom:14 }}>
-            <label htmlFor="login-email" style={{ fontSize:12,fontWeight:600,color:"#64748b",display:"block",marginBottom:5 }}>Email</label>
-            <input id="login-email" type="email" autoComplete="username" required value={email} onChange={e=>setEmail(e.target.value)} style={{ width:"100%",padding:"11px 14px",background:"#0f172a",border:"1px solid #1e293b",borderRadius:10,color:"#f1f5f9",fontSize:14,fontFamily:"inherit",boxSizing:"border-box" }} />
-          </div>
-          <div style={{ marginBottom:20 }}>
-            <label htmlFor="login-clave" style={{ fontSize:12,fontWeight:600,color:"#64748b",display:"block",marginBottom:5 }}>Contraseña</label>
-            <input id="login-clave" type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} style={{ width:"100%",padding:"11px 14px",background:"#0f172a",border:"1px solid #1e293b",borderRadius:10,color:"#f1f5f9",fontSize:14,fontFamily:"inherit",boxSizing:"border-box" }} />
-          </div>
-          <button type="submit" disabled={loading} style={{ width:"100%",padding:"12px",background:isAdmin?"linear-gradient(135deg,#7c3aed,#6d28d9)":"linear-gradient(135deg,#0891b2,#0e7490)",color:"#fff",border:"none",borderRadius:10,fontWeight:700,cursor:"pointer",fontSize:14,fontFamily:"inherit",opacity:loading?.7:1 }}>
-            {loading ? "Verificando..." : "Ingresar"}
-          </button>
-        </form>
-      </div>
     </div>
   );
 }

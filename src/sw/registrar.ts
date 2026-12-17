@@ -1,7 +1,7 @@
 // Registro del service worker y estado de actualización (ESPECIFICACION §7.2).
 // Sin script inline: vite-plugin-pwa con `injectRegister: false` y este módulo, que importa
-// `virtual:pwa-register`. La UI (banner "Hay una versión nueva" con "Actualizar") llega en la
-// Fase 1b-3 y se suscribe con `suscribirActualizacion` + `leerEstadoActualizacion` (compatibles con
+// `virtual:pwa-register`. El banner "Hay una versión nueva" (src/app/BannerActualizacion.tsx) se
+// suscribe con `suscribirActualizacion` + `leerEstadoActualizacion` (compatibles con
 // `useSyncExternalStore`) y llama a `actualizar()`.
 import { registerSW } from 'virtual:pwa-register';
 

@@ -10,6 +10,11 @@ const MODULOS_UI = import.meta.glob<string>('../components/ui/*.module.css', {
   import: 'default',
   eager: true,
 });
+// Pantallas (landing, login) y piezas de la app (banner de versión nueva), desde la 1b-3.
+const MODULOS_PANTALLAS = import.meta.glob<string>(
+  ['../features/**/*.module.css', '../app/**/*.module.css'],
+  { query: '?raw', import: 'default', eager: true },
+);
 
 /** Tokens con valor hex (los gradientes y rgba se resuelven a mano abajo). */
 function leerTokens(css: string): Map<string, string> {
@@ -118,6 +123,9 @@ const PARES: Par[] = [
   ['#0f172a', '#ffffff', TEXTO],
   ['#ffffff', '#0e7490', TEXTO],
   ['#0f172a', '#ffffff', GRANDE], // foco del botón
+  // Logo (ícono blanco sobre el gradiente cyan o violeta): ícono, >= 3:1 en los dos extremos
+  ['blanco', '--primary', GRANDE],
+  ['blanco', '--primary-2', GRANDE],
 ];
 
 describe('tokens.css', () => {
@@ -269,7 +277,197 @@ describe('pares que NO llegan (documentan por qué existen los tokens -text)', (
   });
 });
 
-describe('CSS Modules de src/components/ui', () => {
+// Landing, login y PaginaMensaje: fondo `linear-gradient(135deg, --dark-bg-1, --dark-bg-2)` con
+// tarjetas y cajas translúcidas encima. Se mide sobre los dos extremos del gradiente, con la
+// capa translúcida ya mezclada.
+const FONDOS_OSCUROS = ['--dark-bg-1', '--dark-bg-2'] as const;
+const BLANCO: Rgb = [255, 255, 255];
+
+/** Capas translúcidas de los CSS Modules de pantallas (color y alfa tal cual están en el CSS). */
+const CAPAS = {
+  fondo: null, // directo sobre el gradiente
+  tarjeta: [BLANCO, 0.04], // .tarjeta de Ingresar y PaginaMensaje, .ctaSecundario de Landing
+  funcion: [BLANCO, 0.03], // .funcion de Landing
+  insignia: [[8, 145, 178] as Rgb, 0.08], // .valor de Landing ("Pensado para profesionales...")
+} as const satisfies Record<string, readonly [Rgb, number] | null>;
+
+function fondoOscuro(capa: keyof typeof CAPAS, base: (typeof FONDOS_OSCUROS)[number]): Rgb {
+  const encima = CAPAS[capa];
+  return encima ? sobre(encima[0], encima[1], color(base)) : color(base);
+}
+
+type ParOscuro = [texto: string, capa: keyof typeof CAPAS, minimo: number, donde: string];
+
+const PARES_OSCUROS: ParOscuro[] = [
+  ['--on-dark-primary-text', 'insignia', TEXTO, 'Landing .valor (12px)'],
+  // El mismo cyan claro sobre el resto de los fondos de la landing, por si se reusa.
+  ['--on-dark-primary-text', 'fondo', TEXTO, 'Landing, fondo directo'],
+  ['--on-dark-primary-text', 'funcion', TEXTO, 'Landing, tarjetas de funciones'],
+  ['--on-dark-primary-text', 'tarjeta', TEXTO, 'Landing .ctaSecundario y tarjetas'],
+  ['--on-dark-text-2', 'fondo', TEXTO, 'Landing .bajada, .pie a; Ingresar .volver, .subtitulo'],
+  ['--on-dark-text-2', 'funcion', TEXTO, 'Landing .funcionTexto (12px)'],
+  ['--on-dark-text-2', 'tarjeta', TEXTO, 'Ingresar .etiqueta, .olvide; PaginaMensaje .texto'],
+  ['--on-dark-text', 'fondo', TEXTO, 'Landing y Ingresar, texto base'],
+  ['--on-dark-text', 'tarjeta', TEXTO, 'PaginaMensaje, Landing .ctaSecundario'],
+  ['--on-dark-text', 'funcion', TEXTO, 'Landing .funcionTitulo'],
+  ['#fca5a5', 'tarjeta', TEXTO, 'Ingresar .error (13px, role="alert")'],
+  ['--primary', 'funcion', GRANDE, 'Landing .icono (ícono)'],
+  // Título con gradiente (`background-clip: text`, texto grande de 32px o más): cada parada.
+  ['#0891b2', 'fondo', GRANDE, 'Landing .gradiente, parada 1 de --hero-gradient'],
+  ['#06b6d4', 'fondo', GRANDE, 'Landing .gradiente, parada 2 de --hero-gradient'],
+  ['#7c3aed', 'fondo', GRANDE, 'Landing .gradiente, parada 3 de --hero-gradient'],
+];
+
+describe('pantallas sobre fondo oscuro (landing, login, PaginaMensaje)', () => {
+  it('--on-dark-primary-text existe con su valor y la insignia de la landing lo usa', () => {
+    expect(TOKENS.get('--on-dark-primary-text')).toBe('#67e8f9');
+    const landing = MODULOS_PANTALLAS['../features/landing/Landing.module.css'] ?? '';
+    expect(landing).toMatch(/\.valor\s*\{[^}]*color\s*:\s*var\(--on-dark-primary-text\)\s*;/);
+  });
+
+  it('--hero-gradient tiene las tres paradas medidas', () => {
+    expect(TOKENS.get('--hero-gradient')).toBe(
+      'linear-gradient(135deg, #0891b2, #06b6d4, #7c3aed)',
+    );
+  });
+
+  it('las capas translúcidas medidas son las que están en los CSS Modules', () => {
+    const landing = Object.entries(MODULOS_PANTALLAS).find(([a]) =>
+      a.endsWith('Landing.module.css'),
+    );
+    const ingresar = Object.entries(MODULOS_PANTALLAS).find(([a]) =>
+      a.endsWith('Ingresar.module.css'),
+    );
+    expect(landing?.[1]).toContain('background: rgba(8, 145, 178, 0.08);');
+    expect(landing?.[1]).toContain('background: rgba(255, 255, 255, 0.03);');
+    expect(landing?.[1]).toContain('background: rgba(255, 255, 255, 0.04);');
+    expect(ingresar?.[1]).toContain('background: rgba(255, 255, 255, 0.04);');
+    expect(MODULOS_UI['../components/ui/PaginaMensaje.module.css']).toContain(
+      'background: rgba(255, 255, 255, 0.04);',
+    );
+  });
+
+  const casos = PARES_OSCUROS.flatMap(([texto, capa, minimo, donde]) =>
+    FONDOS_OSCUROS.map((base) => [texto, capa, base, minimo, donde] as const),
+  );
+
+  it.each(casos)('%s sobre %s encima de %s llega a %s:1 (%s)', (texto, capa, base, minimo) => {
+    expect(contraste(color(texto), fondoOscuro(capa, base))).toBeGreaterThanOrEqual(minimo);
+  });
+});
+
+describe('banner "Hay una versión nueva" (BannerActualizacion.module.css)', () => {
+  it('usa blanco sobre --toast-info (par medido arriba) y el fondo es el token', () => {
+    const css = MODULOS_PANTALLAS['../app/BannerActualizacion.module.css'] ?? '';
+    expect(css).toContain('background: var(--toast-info);');
+    expect(css).toContain('color: #ffffff;');
+    expect(contraste(BLANCO, color('--toast-info'))).toBeGreaterThanOrEqual(TEXTO);
+  });
+
+  it('el banner es .superficie-color: el anillo de foco pasa a --focus-on-color', () => {
+    // El componente agrega la clase global; acá se mide el anillo blanco sobre el banner.
+    expect(contraste(color('--focus-on-color'), color('--toast-info'))).toBeGreaterThanOrEqual(
+      GRANDE,
+    );
+  });
+});
+
+/** Cuerpo de la primera regla `selector { ... }` de un CSS (sin comentarios). */
+function regla(css: string, selector: string): string {
+  const sinComentarios = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const escapado = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const encontrada = new RegExp(`(?:^|\\n)${escapado}\\s*\\{([^}]*)\\}`).exec(sinComentarios);
+  return encontrada?.[1] ?? '';
+}
+
+const CSS_INGRESAR = MODULOS_PANTALLAS['../features/auth/Ingresar.module.css'] ?? '';
+const CSS_LANDING = MODULOS_PANTALLAS['../features/landing/Landing.module.css'] ?? '';
+const CSS_BANNER = MODULOS_PANTALLAS['../app/BannerActualizacion.module.css'] ?? '';
+const CSS_PAGINA_MENSAJE = MODULOS_UI['../components/ui/PaginaMensaje.module.css'] ?? '';
+
+describe('anillo de foco en pantallas oscuras (blanco, >= 3:1)', () => {
+  it.each([
+    ['Ingresar.module.css', CSS_INGRESAR],
+    ['Landing.module.css', CSS_LANDING],
+    ['PaginaMensaje.module.css', CSS_PAGINA_MENSAJE],
+  ])('%s redefine --focus-color a --focus-on-color en .pagina', (_archivo, css) => {
+    expect(regla(css, '.pagina')).toMatch(/--focus-color\s*:\s*var\(--focus-on-color\)\s*;/);
+  });
+
+  // El anillo se dibuja con `outline-offset: 2px`: lo que queda al lado es la capa (tarjeta,
+  // función, insignia) o el fondo directo.
+  const casos = (Object.keys(CAPAS) as (keyof typeof CAPAS)[]).flatMap((capa) =>
+    FONDOS_OSCUROS.map((base) => [capa, base] as const),
+  );
+
+  it.each(casos)('--focus-on-color sobre %s encima de %s', (capa, base) => {
+    expect(contraste(color('--focus-on-color'), fondoOscuro(capa, base))).toBeGreaterThanOrEqual(
+      GRANDE,
+    );
+  });
+
+  it('el anillo cyan sobre la tarjeta en --dark-bg-2 NO llega: por eso va blanco', () => {
+    expect(contraste(color('--primary-2'), fondoOscuro('tarjeta', '--dark-bg-2'))).toBeLessThan(
+      GRANDE,
+    );
+  });
+});
+
+describe('borde de los campos del login (--dark-input-border, >= 3:1)', () => {
+  it('el token existe y .campo lo usa', () => {
+    expect(TOKENS.get('--dark-input-border')).toBe('#64748b');
+    expect(regla(CSS_INGRESAR, '.campo')).toMatch(
+      /border\s*:\s*1px solid var\(--dark-input-border\)\s*;/,
+    );
+  });
+
+  it.each(FONDOS_OSCUROS)('sobre la tarjeta encima de %s', (base) => {
+    expect(
+      contraste(color('--dark-input-border'), fondoOscuro('tarjeta', base)),
+    ).toBeGreaterThanOrEqual(GRANDE);
+  });
+
+  it('contra el fondo del propio campo (--dark-input)', () => {
+    expect(contraste(color('--dark-input-border'), color('--dark-input'))).toBeGreaterThanOrEqual(
+      GRANDE,
+    );
+  });
+
+  it('al enfocar, el borde pasa a --primary (>= 3:1 sobre la tarjeta en los dos extremos)', () => {
+    expect(regla(CSS_INGRESAR, '.campo:focus-visible')).toMatch(
+      /border-color\s*:\s*var\(--primary\)\s*;/,
+    );
+    for (const base of FONDOS_OSCUROS) {
+      expect(contraste(color('--primary'), fondoOscuro('tarjeta', base))).toBeGreaterThanOrEqual(
+        GRANDE,
+      );
+    }
+  });
+
+  it('la región del error no se oculta con display: none (sigue en el árbol de accesibilidad)', () => {
+    // La regla existe (si el selector no se encontrara, el `not.toMatch` pasaría solo).
+    expect(regla(CSS_INGRESAR, '.error:empty')).toMatch(/\S/);
+    expect(regla(CSS_INGRESAR, '.error:empty')).not.toMatch(/display\s*:\s*none/);
+    expect(regla(CSS_INGRESAR, '.error')).not.toMatch(/display\s*:\s*none/);
+  });
+});
+
+describe('botón "Actualizar" del banner', () => {
+  it('borde blanco opaco, >= 3:1 sobre --toast-info', () => {
+    expect(regla(CSS_BANNER, '.boton')).toMatch(/border\s*:\s*1px solid #ffffff\s*;/);
+    expect(contraste(BLANCO, color('--toast-info'))).toBeGreaterThanOrEqual(GRANDE);
+  });
+
+  it('deshabilitado ("Actualizando...") no baja la opacidad: el texto queda en 4,5:1', () => {
+    expect(regla(CSS_BANNER, '.boton:disabled')).toMatch(/cursor\s*:\s*wait/);
+    expect(regla(CSS_BANNER, '.banner')).toMatch(/\S/);
+    expect(regla(CSS_BANNER, '.boton:disabled')).not.toMatch(/opacity/);
+    expect(regla(CSS_BANNER, '.boton')).not.toMatch(/opacity/);
+    expect(regla(CSS_BANNER, '.banner')).not.toMatch(/opacity/);
+  });
+});
+
+describe('CSS Modules de src/components/ui, src/features y src/app', () => {
   // Colores de texto que dependen de props (los elige quien usa el componente): no se pueden
   // medir acá. Badge recibe `textColor` (tokens -text) y StatCard usa el color brillante en
   // texto grande (cubierto arriba con los colores de estado).
@@ -280,11 +478,23 @@ describe('CSS Modules de src/components/ui', () => {
     ),
   );
 
-  const modulos = Object.entries(MODULOS_UI);
+  // Colores de pantallas sobre fondo oscuro, medidos en PARES_OSCUROS.
+  for (const [texto] of PARES_OSCUROS) {
+    CUBIERTOS.add(texto.startsWith('--') ? `var(${texto})` : texto);
+  }
+
+  const modulos = [...Object.entries(MODULOS_UI), ...Object.entries(MODULOS_PANTALLAS)];
 
   it('hay CSS Modules para revisar', () => {
-    // Los 7 componentes con estilos: Badge, Btn, Modal, PushPill, StatCard, Tabs, Toast.
-    expect(modulos.length).toBeGreaterThanOrEqual(7);
+    // Badge, Btn, Logo, Modal, PaginaMensaje, PushPill, StatCard, Tabs, Toast.
+    expect(Object.keys(MODULOS_UI).length).toBeGreaterThanOrEqual(9);
+    expect(Object.keys(MODULOS_PANTALLAS).sort()).toEqual(
+      expect.arrayContaining([
+        '../app/BannerActualizacion.module.css',
+        '../features/auth/Ingresar.module.css',
+        '../features/landing/Landing.module.css',
+      ]),
+    );
   });
 
   it.each(modulos)('%s solo usa colores de texto con par medido', (archivo, contenido) => {
@@ -294,7 +504,13 @@ describe('CSS Modules de src/components/ui', () => {
       (m[1] ?? '').trim().toLowerCase(),
     );
     for (const valor of usados) {
-      expect(CUBIERTOS.has(valor) || DINAMICOS.has(valor), `${archivo}: color ${valor}`).toBe(true);
+      // `transparent` solo vale en texto con gradiente (`background-clip: text`), cuyas paradas
+      // se miden en PARES_OSCUROS.
+      const gradiente = valor === 'transparent' && /background-clip\s*:\s*text/.test(css);
+      expect(
+        CUBIERTOS.has(valor) || DINAMICOS.has(valor) || gradiente,
+        `${archivo}: color ${valor}`,
+      ).toBe(true);
     }
   });
 

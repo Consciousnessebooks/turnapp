@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { LogOut, Shield, UserPlus } from "lucide-react";
+import { AlertTriangle, Bell, CheckCircle, Home, LogOut, Settings, Shield, Star, TrendingUp, UserPlus, Users } from "lucide-react";
 // Admin del prototipo, todavía sin extraer (Fase 1b-3c, docs/DECISIONES.md N-15). El panel del
 // profesional ya vive en src/features/profesional; la sesión y el login, en src/app y src/features.
 

@@ -107,6 +107,8 @@
 }
 
 .vacioTitulo {
+  /* h2 por semántica, pero más chico que el h1 de la pestaña. */
+  font-size: var(--fs-portal);
   font-weight: 700;
 }
 

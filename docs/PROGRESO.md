@@ -2,7 +2,7 @@
 Actualizado: 2026-12-17 (hora Argentina) — 1b-3a mergeada (#9) y verificada en producción; empieza la 1b-3b
 Fase actual: 1b-3b — Panel profesional
 Rama de trabajo: claude/stoic-ride-yk4por (base: f2dfe43)
-PR abierto: ninguno
+PR abierto: #11 (Fase 1b-3b)
 Último commit verificado: 7dead68 — npm ci, lint, typecheck (3 tsconfig), 836 unit, build, size 87,97/120 · 143,29/150 · 158,83/200 kB, e2e 140/140, audit high 0, gitleaks rango y árbol limpios, secretos OK, exit 0 (.verificacion/7dead68/)
 ## Arranque (terminado 2026-11-16)
 - [x] 1. CLAUDE.md cargado; los 7 subagentes aparecen en la herramienta de agentes

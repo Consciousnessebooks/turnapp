@@ -134,7 +134,7 @@ export function TabPacientes({ pacientes }: { pacientes: readonly PacientePanel[
           titulo={
             pacientes.length === 0
               ? 'Todavía no cargaste pacientes'
-              : 'Ningún paciente coincide con la búsqueda'
+              : 'Ningún paciente coincide con los filtros'
           }
         />
       ) : (

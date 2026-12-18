@@ -108,10 +108,10 @@ describe('Pestaña Pacientes', () => {
     );
   });
 
-  it('búsqueda sin resultados: "Ningún paciente coincide con la búsqueda" y "0 pacientes"', async () => {
+  it('búsqueda sin resultados: "Ningún paciente coincide con los filtros" y "0 pacientes"', async () => {
     await abrirPacientes();
     await userEvent.type(buscador(), 'zzz');
-    expect(screen.getByText('Ningún paciente coincide con la búsqueda')).toBeTruthy();
+    expect(screen.getByText('Ningún paciente coincide con los filtros')).toBeTruthy();
     expect(screen.queryByText('Todavía no cargaste pacientes')).toBeNull();
     expect(contador()).toBe('0 pacientes');
     await userEvent.clear(buscador());
@@ -121,7 +121,7 @@ describe('Pestaña Pacientes', () => {
   it('sin pacientes: "Todavía no cargaste pacientes"', async () => {
     await abrirPacientes([]);
     expect(screen.getByText('Todavía no cargaste pacientes')).toBeTruthy();
-    expect(screen.queryByText('Ningún paciente coincide con la búsqueda')).toBeNull();
+    expect(screen.queryByText('Ningún paciente coincide con los filtros')).toBeNull();
     expect(contador()).toBe('0 pacientes');
   });
 
@@ -142,7 +142,7 @@ describe('Pestaña Pacientes', () => {
     expect(nombres()).toEqual(['López, María José']);
     expect(contador()).toBe('1 paciente');
     await userEvent.selectOptions(filtroPlan(), 'Cada 12 semanas');
-    expect(screen.getByText('Ningún paciente coincide con la búsqueda')).toBeTruthy();
+    expect(screen.getByText('Ningún paciente coincide con los filtros')).toBeTruthy();
     await userEvent.selectOptions(filtroPlan(), 'Todas');
     expect(contador()).toBe('5 pacientes');
   });
@@ -200,12 +200,12 @@ describe('Pestaña Pacientes', () => {
   });
 
   it.each(['Viernes', 'Domingo'])(
-    'día sin pacientes (%s): "Ningún paciente coincide con la búsqueda" y "0 pacientes"',
+    'día sin pacientes (%s): "Ningún paciente coincide con los filtros" y "0 pacientes"',
     async (dia) => {
       await abrirPacientes();
       await userEvent.selectOptions(filtroDia(), dia);
       expect(nombres()).toEqual([]);
-      expect(screen.getByText('Ningún paciente coincide con la búsqueda')).toBeTruthy();
+      expect(screen.getByText('Ningún paciente coincide con los filtros')).toBeTruthy();
       expect(screen.queryByText('Todavía no cargaste pacientes')).toBeNull();
       expect(contador()).toBe('0 pacientes');
     },
@@ -226,7 +226,7 @@ describe('Pestaña Pacientes', () => {
     expect(nombres()).toEqual(['Benítez, Laura']);
     // Mismo plan y búsqueda en otro día: nada.
     await userEvent.selectOptions(filtroDia(), 'Lunes');
-    expect(screen.getByText('Ningún paciente coincide con la búsqueda')).toBeTruthy();
+    expect(screen.getByText('Ningún paciente coincide con los filtros')).toBeTruthy();
     await userEvent.clear(buscador());
     await userEvent.selectOptions(filtroPlan(), 'Todas');
     expect(nombres()).toEqual(['Pérez, Carlos']);

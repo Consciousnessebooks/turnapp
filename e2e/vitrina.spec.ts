@@ -136,7 +136,7 @@ test.describe('vitrina (build con TURNAPP_VITRINA=1)', () => {
     await sinDesborde(page);
     await sinViolacionesGraves(page, 'pacientes filtrados por día en la vitrina');
     await dia.selectOption({ label: 'Lunes' });
-    await expect(page.getByText('Ningún paciente coincide con la búsqueda')).toBeVisible();
+    await expect(page.getByText('Ningún paciente coincide con los filtros')).toBeVisible();
     await dia.selectOption({ label: 'Todos los días' });
     await expect(lista).toHaveCount(5);
   });

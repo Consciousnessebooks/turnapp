@@ -125,23 +125,40 @@ test('el service worker no intercepta Supabase ni lo guarda en caché', async ({
   expect(pedidos.some((u) => /^\/assets\/supabase-[\w-]+\.js$/.test(u.pathname))).toBe(true);
 });
 
-/** Nombres de los chunks diferidos del panel y del admin, leídos de la entrada real. */
+/**
+ * Nombres de los chunks diferidos del panel, del admin y de lo que comparten solo ellos (`ui-*`,
+ * pestañas y modal), leídos de la entrada real (`assets/<nombre>` en el mapa de dependencias).
+ */
 async function chunksDiferidos(page: Page): Promise<string[]> {
   return page.evaluate(async () => {
     const src = document.querySelector<HTMLScriptElement>('script[type="module"][src]')?.src ?? '';
     const codigo = await (await fetch(src)).text();
-    const nombres = codigo.match(/(PanelProfesional|PanelLegado)-[\w-]+\.(js|css)/g) ?? [];
+    const nombres = (
+      codigo.match(/assets\/(PanelProfesional|PanelAdmin|ui)-[\w-]+\.(js|css)/g) ?? []
+    ).map((n) => n.replace('assets/', ''));
     return [...new Set(nombres)].sort();
   });
 }
 
-test('el precache tiene solo el shell: ni el panel ni el admin (N-15)', async ({ page }) => {
+test('el precache tiene solo el shell: ni el panel, ni el admin, ni lo que comparten (N-15, N-17)', async ({
+  page,
+}) => {
   await cargarControlada(page);
   const diferidos = await chunksDiferidos(page);
-  // Control: la entrada referencia los chunks del panel (js y css) y del admin.
-  expect(diferidos.some((n) => /^PanelProfesional-[\w-]+\.js$/.test(n))).toBe(true);
-  expect(diferidos.some((n) => /^PanelProfesional-[\w-]+\.css$/.test(n))).toBe(true);
-  expect(diferidos.some((n) => /^PanelLegado-[\w-]+\.js$/.test(n))).toBe(true);
+  // Control: la entrada referencia los chunks del panel, del admin y el compartido (js y css).
+  for (const patron of [
+    /^PanelProfesional-[\w-]+\.js$/,
+    /^PanelProfesional-[\w-]+\.css$/,
+    /^PanelAdmin-[\w-]+\.js$/,
+    /^PanelAdmin-[\w-]+\.css$/,
+    /^ui-[\w-]+\.js$/,
+    /^ui-[\w-]+\.css$/,
+  ]) {
+    expect(
+      diferidos.some((n) => patron.test(n)),
+      `${patron.source} referenciado por la entrada`,
+    ).toBe(true);
+  }
 
   const precache = await page.evaluate(async () => {
     const rutas: string[] = [];
@@ -152,7 +169,9 @@ test('el precache tiene solo el shell: ni el panel ni el admin (N-15)', async ({
     }
     return rutas.sort();
   });
-  expect(precache.filter((r) => /\/(PanelProfesional|PanelLegado)-/.test(r))).toEqual([]);
+  expect(precache.filter((r) => /\/assets\/(PanelProfesional|PanelAdmin|ui)-/.test(r))).toEqual([]);
+  // Ninguno de los diferidos que referencia la entrada, por nombre exacto.
+  expect(precache.filter((r) => diferidos.includes(r.replace('/assets/', '')))).toEqual([]);
   // Lo que sí necesitan /, /inicio y /p sin conexión.
   for (const patron of [
     /^\/index\.html$/,

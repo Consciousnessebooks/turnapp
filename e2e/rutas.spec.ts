@@ -87,21 +87,26 @@ for (const ruta of [
   });
 }
 
-test('/panel/hoy sin sesión no baja el código del panel', async ({ page }) => {
-  const scripts: string[] = [];
-  page.on('request', (pedido) => {
-    if (pedido.resourceType() === 'script') scripts.push(new URL(pedido.url()).pathname);
+for (const ruta of ['/panel/hoy', '/admin/profesionales']) {
+  test(`${ruta} sin sesión no baja el código del panel ni del admin`, async ({ page }) => {
+    const pedidos: string[] = [];
+    page.on('request', (pedido) => {
+      const tipo = pedido.resourceType();
+      if (tipo === 'script' || tipo === 'stylesheet') pedidos.push(new URL(pedido.url()).pathname);
+    });
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Tu agenda clínica');
+    const deLaLanding = new Set(pedidos);
+    await page.goto(ruta);
+    await expect(page).toHaveURL('/ingresar');
+    await expect(page.getByRole('heading', { level: 1, name: 'Ingresar' })).toBeVisible();
+    // El panel, el admin y lo que comparten solo ellos (ui-*) son chunks aparte: sin rol no se piden.
+    expect(pedidos.filter((s) => /\/assets\/(PanelProfesional|PanelAdmin|ui)-/i.test(s))).toEqual(
+      [],
+    );
+    expect(new Set(pedidos)).toEqual(deLaLanding);
   });
-  await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Tu agenda clínica');
-  const deLaLanding = new Set(scripts);
-  await page.goto('/panel/hoy');
-  await expect(page).toHaveURL('/ingresar');
-  await expect(page.getByRole('heading', { level: 1, name: 'Ingresar' })).toBeVisible();
-  // El monolito (PanelLegado) es un chunk aparte: sin rol no se pide.
-  expect(scripts.filter((s) => /PanelLegado/i.test(s))).toEqual([]);
-  expect(new Set(scripts)).toEqual(deLaLanding);
-});
+}
 
 for (const ruta of ['/p', '/p?t=un-token-cualquiera']) {
   test(`${ruta} muestra "Este link ya no funciona" con título neutro`, async ({ page }) => {

@@ -6,7 +6,7 @@ import { Outlet, RouterProvider, createMemoryRouter } from 'react-router';
 import { ErrorRuta, VENTANA_RECARGA_MS, esErrorDeCarga } from './ErrorRuta';
 
 const CLAVE = 'turnapp:recarga-por-chunk';
-const ERROR_CHROME = 'Failed to fetch dynamically imported module: /assets/PanelLegado-x.js';
+const ERROR_CHROME = 'Failed to fetch dynamically imported module: /assets/PanelProfesional-x.js';
 
 const ubicacionReal = window.location;
 let recargar: ReturnType<typeof vi.fn>;
@@ -114,7 +114,9 @@ describe('ErrorRuta', () => {
     expect(link.getAttribute('href')).toBe('/inicio');
     const texto = document.body.textContent;
     expect(texto).not.toMatch(/Unexpected Application Error/i);
-    expect(texto).not.toMatch(/Failed to fetch|TypeError|PanelLegado|assets|stack/i);
+    expect(texto).not.toMatch(
+      /Failed to fetch|TypeError|PanelProfesional|PanelAdmin|assets|stack/i,
+    );
     await waitFor(() => {
       expect(document.title).toBe('TURNAPP');
     });

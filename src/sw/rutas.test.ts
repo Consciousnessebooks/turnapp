@@ -95,6 +95,12 @@ describe('esAssetConHash', () => {
     expect(esAssetConHash(u('https://example.com/assets/x.js'), ORIGEN)).toBe(false);
     expect(esAssetConHash(u('https://x.supabase.co/assets/x.js'), ORIGEN)).toBe(false);
   });
+
+  it('los chunks diferidos del panel y del admin se cachean al pedirse (fuera del precache, N-15)', () => {
+    expect(esAssetConHash(local('/assets/PanelProfesional-df3jcsSI.js'), ORIGEN)).toBe(true);
+    expect(esAssetConHash(local('/assets/PanelProfesional-CVk-G-7V.css'), ORIGEN)).toBe(true);
+    expect(esAssetConHash(local('/assets/PanelLegado-DAVvCBbZ.js'), ORIGEN)).toBe(true);
+  });
 });
 
 describe('sinManifest', () => {

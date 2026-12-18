@@ -27,8 +27,9 @@ export default defineConfig({
       // Los íconos los baja el sistema al instalar; no hacen falta en el precache.
       includeManifestIcons: false,
       injectManifest: {
-        // Shell: el HTML, la página offline y los JS/CSS/fuentes del build. Con el router de la
-        // 1b-3 se separa por ruta y acá quedan solo el entry y los chunks de /p e /inicio.
+        // Precache = shell + lo que necesitan /, /inicio y /p sin conexión (N-15): el HTML, la
+        // página offline, la entrada, sus fuentes, workbox-window (lo importa el registro en cada
+        // carga) y supabase-*.js (mientras /inicio dependa de SesionProvider).
         globPatterns: [
           'index.html',
           'offline.html',
@@ -36,6 +37,13 @@ export default defineConfig({
           'favicon.svg',
           'assets/*.{js,css,woff2}',
         ],
+        // Fuera del precache los chunks diferidos del panel y del admin: un paciente no tiene por
+        // qué bajarlos. Si el profesional los usa, el SW los guarda al pedirlos (CacheFirst de
+        // /assets/ con hash en src/sw/sw.ts), así el panel ya visitado abre sin conexión. Si nunca
+        // se bajaron en esta versión, sin red ErrorRuta muestra "No pudimos abrir esta pantalla":
+        // alcanza, porque el panel sin red tampoco tiene datos que mostrar.
+        // e2e/pwa.spec.ts falla si alguno vuelve a entrar al precache.
+        globIgnores: ['assets/PanelProfesional-*', 'assets/PanelLegado-*'],
         // El plugin agrega siempre manifest.webmanifest (no pasa por manifestTransforms): lo saca
         // el propio service worker con `sinManifest` (src/sw/rutas.ts).
       },

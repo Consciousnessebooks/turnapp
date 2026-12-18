@@ -17,7 +17,12 @@ import { RUTAS, esTabPanel } from './rutas';
 import { useSesion } from './sesion/contexto';
 import { useTitulo } from './useTitulo';
 
-// El panel y el admin del prototipo se cargan aparte: la landing y el portal no los bajan.
+// El panel y el admin se cargan aparte: la landing y el portal no los bajan.
+const PanelProfesional = lazy(async () => {
+  const modulo = await import('../features/profesional/PanelProfesional');
+  return { default: modulo.PanelProfesional };
+});
+// Admin del prototipo, todavía sin extraer (1b-3c).
 const PanelLegado = lazy(() => import('../legado/PanelLegado.jsx'));
 
 function Raiz() {
@@ -47,7 +52,7 @@ function Panel() {
     <RequiereRol tipo="profesional">
       {(rol) => (
         <Suspense fallback={null}>
-          <PanelLegado vista="professional" profesionalId={rol.profesionalId} onSalir={salir} />
+          <PanelProfesional profesionalId={rol.profesionalId} tab={tab} onSalir={salir} />
         </Suspense>
       )}
     </RequiereRol>
@@ -61,7 +66,7 @@ function Admin() {
     <RequiereRol tipo="admin">
       {() => (
         <Suspense fallback={null}>
-          <PanelLegado vista="admin" onSalir={salir} />
+          <PanelLegado onSalir={salir} />
         </Suspense>
       )}
     </RequiereRol>

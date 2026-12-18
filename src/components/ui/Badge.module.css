@@ -11,5 +11,7 @@
   font-size: var(--fs-label);
   font-weight: 700;
   line-height: 1.4;
-  white-space: nowrap;
+  /* Puede pasar a dos líneas si no entra (reflow al 200 %); antes nowrap desbordaba. */
+  max-width: 100%;
+  overflow-wrap: break-word;
 }

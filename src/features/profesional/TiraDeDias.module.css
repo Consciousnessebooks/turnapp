@@ -1,0 +1,65 @@
+/* Tira de días (§4.5). Cambio de accesibilidad respecto del prototipo: cada día mide al menos
+   44px de ancho (antes ~30px a 360px) y la tira pasa a varias filas si no entran los 7
+   (zoom 200 %), sin superponerse. Las flechas de semana van en su propia fila (Panel.module.css). */
+.tira {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--target-min), 1fr));
+  gap: 0.1875rem;
+  margin-bottom: 1rem;
+}
+
+.dia {
+  display: flex;
+  min-width: var(--target-min);
+  min-height: var(--target-min);
+  flex-direction: column;
+  align-items: center;
+  padding: 0.625rem 0.125rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-btn);
+  background: var(--card);
+  color: var(--text-3);
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.hoy {
+  border-color: var(--primary);
+  background: var(--primary-bg);
+  color: var(--primary-text);
+}
+
+/* El anillo de foco usa el color por defecto (--focus-color) por fuera del botón: sobre el fondo
+   claro de la página contrasta; el blanco anterior no se veía. */
+.elegido {
+  border-color: transparent;
+  background: var(--btn-primary);
+  color: #ffffff;
+}
+
+.abreviado {
+  margin-bottom: 0.1875rem;
+  font-size: var(--fs-label);
+  font-weight: 700;
+}
+
+.numero {
+  font-size: 1.0625rem;
+  font-weight: 800;
+}
+
+.punto,
+.sinPunto {
+  width: 0.3125rem;
+  height: 0.3125rem;
+  margin-top: 0.1875rem;
+  border-radius: 50%;
+}
+
+.punto {
+  background: var(--primary-text);
+}
+
+.elegido .punto {
+  background: #ffffff;
+}

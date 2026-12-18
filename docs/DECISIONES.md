@@ -71,6 +71,48 @@ Martín sube el kit a `main` antes de la primera sesión (guía). Por eso `CLAUD
 ## Registro de decisiones nuevas (Claude Code)
 _(agregá acá, la más nueva arriba)_
 
+### N-16 · 2026-12-17 · Fase 1b-3b: panel del profesional de solo lectura
+- **Alcance:** el panel pasa a `src/features/profesional` (Hoy, Agenda, Pacientes, Alertas y Configuración) con pestañas por ruta (`/panel/:tab`; Configuración desde la cabecera, sin pestaña, como pide §4.5). En esta sub-fase el panel **solo lee**: las acciones del prototipo (cancelar, bloquear, recordatorios, "Push", alta y edición) solo cambiaban el estado en memoria o simulaban avisos, así que se sacan en vez de migrarlas. Llegan con datos reales en la Fase 4 (agenda y alta) y la 6 (avisos). Alertas y Configuración muestran estados vacíos en lugar de datos de ejemplo (regla 10).
+- **Acceso a datos:** `src/services/panel.ts` con las columnas reales de la introspección de Fase 0 (`pacientes.hora_turno`, `nombre_tutor`; `turnos.fecha` + `hora_inicio`), no las del monolito (que pedía columnas inexistentes, DIAGNOSTICO §5). Se piden solo las columnas que se muestran: nada de `notas_internas`, `nota_sesion`, tokens ni suscripciones (minimización, regla 12). Los errores se muestran con un texto fijo sin detalle técnico (resuelve el pendiente `notify(error.message)` de N-15 para el panel). La Fase 2 reconstruye el esquema y cambia solo este archivo.
+- **Frecuencia → "Sesiones por mes":** `src/lib/planes.ts` muestra la frecuencia vieja con la equivalencia de D-03 (semanal "4 por mes", quincenal "2 por mes", mensual "1 por mes", bimestral y trimestral "Cada 8/12 semanas") y los tokens `--plan-*`.
+- **Fechas:** `src/lib/fechas.ts` trabaja con fechas de calendario 'AAAA-MM-DD' y calcula "hoy" y la hora del saludo en `America/Argentina/Buenos_Aires`, así un dispositivo con otro huso no corre el día.
+- **Cliente en el contexto de sesión:** `useSesion().cliente` expone el cliente que ya cargó `SesionProvider` (opcional en el tipo para no tocar los dobles de los tests).
+- **Íconos de plan:** el reloj y el ícono de paciente usan el tono `-text` del plan (`textoDeBadge`) por `stroke`, no el color brillante, para pasar holgado 3:1 sobre el fondo teñido.
+- **Monolito:** `src/legado/PanelLegado.jsx` queda solo con el admin (148 líneas); el portal de vista previa del prototipo se borra y vuelve con el portal real en la 1b-3c.
+- **Tamaño del PR por encima de ~1500 líneas (excepción):** la 1b-3b cambia unas 5000 líneas, que se reparten así: 2382 de tests y fixtures, 887 borradas del monolito, 36 de docs y unas 1680 de código y estilos del panel. Partirla dejaba un panel sin tests o un monolito duplicado entre dos PRs. Se revisa como un solo PR y los revisores reciben el desglose.
+- **Pendientes que dejó qa-testing (BAJO):**
+  - Al volver de Alertas se vuelven a pedir los datos del mes. Un test fija este comportamiento; se revisa cuando Alertas tenga datos reales (Fase 4).
+  - El buscador también encuentra por nombre aunque la etiqueta dice "por apellido", que es el texto de §4.5. Se deja así porque ayuda.
+  - En Chromium, el nombre accesible del StatCard tiene un espacio antes de los dos puntos.
+- **Revisión de la 1b-3b, corregido:**
+  - revisor-codigo (CRÍTICO): faltaban íconos en el admin del monolito. Se agregaron en 4d4438a, más un test de render del admin y `no-undef` para src/legado en ESLint (9907559).
+  - frontend-ux (4 ALTO y 4 MEDIO/BAJO), corregidos en 5d9b9a5 y 5e2e67b:
+    - nombre accesible de la tira de días (WCAG 2.5.3);
+    - foco visible del día elegido;
+    - días de 44 px o más, con la semana como texto;
+    - reflow al 200 % en filas, badges y pestañas;
+    - cabecera en una fila;
+    - estado "Estás sin conexión" con reintento al volver la red;
+    - título en carga y en error;
+    - pestañas dentro de `<nav>`;
+    - anuncios de semana y día.
+- **Pendientes de la revisión de la 1b-3b:**
+  - Fase 4: skeleton de carga.
+  - Fase 2:
+    - Sin red, supabase-js (postgrest-js) hace 3 reintentos y el panel tarda unos 7 s en mostrar "Estás sin conexión". Se revisa junto con la configuración del cliente; un e2e fija hoy 4 pedidos cortados.
+    - La RLS actual (`pac_all`, `turno_all` y `prof_update`, todas `ALL` sin `with_check` propio) no alcanza para un piloto con datos reales (auditor-seguridad, MEDIO). Hasta que se reconstruya, ningún paciente real.
+    - `nombre_tutor` se baja solo para calcular `conTutor`: pasará a un booleano desde una vista o una RPC.
+  - 1b-3c: el `<style>` en línea y los datos ficticios del admin legado.
+  - especialista-pwa-push (MEDIO):
+    - Antes de pasar a Cloudflare (Fase 1c), el CacheFirst de `/assets/` no tiene que guardar respuestas `text/html`: con `not_found_handling: "single-page-application"` un chunk inexistente devolvería `index.html` con 200. En Vercel no pasa.
+    - Sin red, `useCarga` puede pasar directo a "Estás sin conexión" sin pedir nada (hoy tarda unos 7 s por los reintentos). Se hace con la próxima vuelta del panel y se ajusta el e2e que fija 4 pedidos cortados.
+  - especialista-pwa-push (BAJO):
+    - e2e de panel sin red con el service worker activo;
+    - "Volver a intentar" de ErrorRuta sin red lleva a /inicio;
+    - el panel abre sin red solo si se visitó con red en esta versión del service worker;
+    - el chunk compartido `users-*.js` sigue en el precache.
+
+
 ### N-15 · 2026-12-17 · Fase 1b-3: partida en tres sub-PRs y router
 - **Partición (regla 3, PR < ~1500 líneas):** el monolito tiene 1200 líneas y cada pantalla pasa a TypeScript con CSS Modules, así que un solo PR superaría el límite de nuevo. Se divide en:
   - **1b-3a — Router y entrada:** React Router con las rutas de §7.1, cliente Supabase en `src/lib/supabase.ts` con error claro si faltan variables, `/inicio` despachador, Landing y Login extraídos con los textos de §4.3 y §4.4, `/legal/*` provisorias, banner "Hay una versión nueva", título neutro. Panel, portal y admin quedan montados en sus rutas con el código actual mientras se extraen.

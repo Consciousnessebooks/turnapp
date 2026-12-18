@@ -1,0 +1,367 @@
+/* Panel del profesional (§4.5): fondo claro, cabecera y pestañas fijas, contenido de 800px.
+   Con poca altura o poco ancho (teléfono acostado, zoom 200 %) dejan de ser fijas para no tapar
+   el contenido (WCAG 1.4.10). */
+.pagina {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.fijo {
+  position: sticky;
+  z-index: 100;
+  top: 0;
+}
+
+@media (max-height: 30rem), (max-width: 20rem) {
+  .fijo {
+    position: static;
+  }
+}
+
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+}
+
+.marca {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.5rem;
+}
+
+.nombreApp {
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.rol {
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-badge);
+  background: var(--primary-bg);
+  color: var(--primary-text);
+  font-size: var(--fs-label);
+  font-weight: 700;
+}
+
+.accionesCabecera {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.botonCabecera {
+  display: inline-flex;
+  min-width: var(--target-min);
+  min-height: var(--target-min);
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--text-3);
+  font-family: inherit;
+  font-size: var(--fs-label);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.botonCabecera[aria-current='page'] {
+  border-color: var(--primary);
+  color: var(--primary-text);
+}
+
+.contenido {
+  max-width: 50rem;
+  margin: 0 auto;
+  padding: 1rem 1rem 5rem;
+}
+
+.tabPanel:focus-visible {
+  outline: 2px solid var(--focus-color);
+  outline-offset: 4px;
+}
+
+.volver {
+  display: inline-flex;
+  min-height: var(--target-min);
+  align-items: center;
+  gap: 0.375rem;
+  margin-bottom: 0.5rem;
+  color: var(--primary-text);
+  font-size: var(--fs-body);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.encabezado {
+  margin-bottom: 1rem;
+}
+
+.titulo {
+  font-size: var(--fs-title);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.bajada {
+  color: var(--text-3);
+  font-size: 0.8125rem;
+}
+
+.capital {
+  display: inline-block;
+}
+
+.capital::first-letter {
+  text-transform: uppercase;
+}
+
+.tarjetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  margin-bottom: 1.25rem;
+}
+
+.tarjetas > * {
+  flex: 1 1 8.75rem;
+}
+
+.subtitulo {
+  margin-bottom: 0.625rem;
+  color: var(--text-3);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.subtituloDia {
+  margin-bottom: 0.625rem;
+  color: var(--text-2);
+  font-size: var(--fs-body);
+  font-weight: 700;
+}
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0;
+  margin: 0;
+}
+
+.vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 2rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  text-align: center;
+}
+
+.vacioIcono {
+  color: var(--muted);
+}
+
+.vacioTitulo {
+  color: var(--text-2);
+  font-weight: 700;
+}
+
+.vacioTexto {
+  max-width: 28rem;
+  color: var(--text-3);
+  font-size: var(--fs-body);
+}
+
+.semana {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.625rem;
+}
+
+/* Semana como texto entre las flechas ("14 al 20 de diciembre"); antes las flechas iban a los
+   costados de la tira y le sacaban ancho a los días. */
+.textoSemana {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-2);
+  font-size: var(--fs-body);
+  font-weight: 700;
+  text-align: center;
+}
+
+.flecha {
+  display: inline-flex;
+  flex-shrink: 0;
+  width: var(--target-min);
+  height: var(--target-min);
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-btn);
+  background: var(--card);
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-bottom: 0.625rem;
+}
+
+.buscador {
+  display: flex;
+  flex: 1 1 12.5rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--text-3);
+  border-radius: var(--radius-btn);
+  background: var(--card);
+}
+
+.buscador:focus-within {
+  outline: 2px solid var(--focus-color);
+  outline-offset: 2px;
+}
+
+.buscadorIcono {
+  flex-shrink: 0;
+  color: var(--text-3);
+}
+
+.buscadorCampo {
+  width: 100%;
+  min-height: var(--target-min);
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: var(--fs-body);
+}
+
+.buscadorCampo:focus {
+  outline: none;
+}
+
+.buscadorCampo::placeholder {
+  color: var(--text-3);
+}
+
+.selector {
+  max-width: 100%;
+  min-height: var(--target-min);
+  padding: 0 0.75rem;
+  border: 1px solid var(--text-3);
+  border-radius: var(--radius-btn);
+  background: var(--card);
+  color: var(--text-2);
+  font-family: inherit;
+  font-size: var(--fs-label);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.contador {
+  margin-bottom: 0.625rem;
+  color: var(--text-3);
+  font-size: var(--fs-label);
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.accionesModal {
+  margin-top: 1rem;
+}
+
+.montoGrande {
+  margin-bottom: 0.5rem;
+  color: var(--warning-text);
+  font-size: 1.75rem;
+  font-weight: 900;
+}
+
+.listaModal {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.itemModal {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.625rem 0;
+  border-bottom: 1px solid var(--divider);
+}
+
+.itemNombre {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.itemDetalle {
+  display: block;
+  color: var(--text-3);
+  font-size: var(--fs-label);
+}
+
+.itemMonto {
+  flex-shrink: 0;
+  color: var(--success-text);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+@media (max-width: 26rem) {
+  .textoBoton {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Con muy poco ancho (zoom 200 %) la semana va arriba y las flechas abajo, sin cortar palabras. */
+@media (max-width: 20rem) {
+  .semana {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .textoSemana {
+    flex-basis: 100%;
+    order: -1;
+  }
+}

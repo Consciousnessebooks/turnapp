@@ -1,7 +1,8 @@
 // Doble de `SupabaseClient` para tests unitarios (solo tests: nada de producción lo importa).
-// Sin red: cada consulta `from(tabla).select().eq().maybeSingle()` devuelve lo que el test
-// programó con `responder`, y `auth.onAuthStateChange` guarda el oyente para que el test emita
-// eventos con `emitir`.
+// Sin red: cada consulta `from(tabla).select().eq()...` devuelve lo que el test programó con
+// `responder` (cola) o `responderCon` (función de la consulta), tanto con `.maybeSingle()` como
+// esperando la consulta directo (`await from().select().eq().gte().lte()`, como supabase-js).
+// `auth.onAuthStateChange` guarda el oyente para que el test emita eventos con `emitir`.
 import { vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -16,7 +17,10 @@ export interface RespuestaConsulta {
 export interface Consulta {
   tabla: string;
   columnas: string | undefined;
+  /** Filtros `.eq(columna, valor)` en orden. */
   filtros: [string, unknown][];
+  /** Filtros de rango `.gte()` / `.lte()` en orden. */
+  rangos: ['gte' | 'lte', string, unknown][];
 }
 
 type Oyente = (evento: EventoAuth, sesion: { user: { id: string } } | null) => void;
@@ -40,6 +44,8 @@ export function crearClienteFalso() {
   const consultas: Consulta[] = [];
   // Cola de respuestas por tabla; si la cola está vacía, `{ data: null, error: null }`.
   const respuestas = new Map<string, (RespuestaConsulta | Promise<RespuestaConsulta>)[]>();
+  // Si la cola está vacía, responde esta función (por tabla) con la consulta ya armada.
+  const funciones = new Map<string, (consulta: Consulta) => RespuestaConsulta>();
   const desuscribir = vi.fn();
 
   function emitir(evento: EventoAuth, userId: string | null): void {
@@ -72,8 +78,14 @@ export function crearClienteFalso() {
   };
 
   function from(tabla: string) {
-    const consulta: Consulta = { tabla, columnas: undefined, filtros: [] };
+    const consulta: Consulta = { tabla, columnas: undefined, filtros: [], rangos: [] };
     consultas.push(consulta);
+    const resolver = (): Promise<RespuestaConsulta> => {
+      const siguiente = respuestas.get(tabla)?.shift();
+      if (siguiente) return Promise.resolve(siguiente);
+      const funcion = funciones.get(tabla);
+      return Promise.resolve(funcion ? funcion(consulta) : { data: null, error: null });
+    };
     const constructor = {
       select(columnas: string) {
         consulta.columnas = columnas;
@@ -83,9 +95,23 @@ export function crearClienteFalso() {
         consulta.filtros.push([columna, valor]);
         return constructor;
       },
+      gte(columna: string, valor: unknown) {
+        consulta.rangos.push(['gte', columna, valor]);
+        return constructor;
+      },
+      lte(columna: string, valor: unknown) {
+        consulta.rangos.push(['lte', columna, valor]);
+        return constructor;
+      },
       maybeSingle(): Promise<RespuestaConsulta> {
-        const siguiente = respuestas.get(tabla)?.shift();
-        return Promise.resolve(siguiente ?? { data: null, error: null });
+        return resolver();
+      },
+      // Thenable como el PostgrestBuilder real: `await` sobre la consulta la ejecuta.
+      then<A = RespuestaConsulta, B = never>(
+        alResolver?: ((valor: RespuestaConsulta) => A | PromiseLike<A>) | null,
+        alRechazar?: ((motivo: unknown) => B | PromiseLike<B>) | null,
+      ): Promise<A | B> {
+        return resolver().then(alResolver, alRechazar);
       },
     };
     return constructor;
@@ -102,6 +128,10 @@ export function crearClienteFalso() {
       const cola = respuestas.get(tabla) ?? [];
       cola.push(respuesta);
       respuestas.set(tabla, cola);
+    },
+    /** Respuesta para `tabla` cuando la cola está vacía, calculada a partir de la consulta. */
+    responderCon(tabla: string, funcion: (consulta: Consulta) => RespuestaConsulta): void {
+      funciones.set(tabla, funcion);
     },
     cantidadOyentes: () => oyentes.size,
   };

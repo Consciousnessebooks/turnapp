@@ -1,9 +1,9 @@
 # PROGRESO — TURNAPP
-Actualizado: 2026-12-17 (hora Argentina) — 1b-3a con revisión aprobada; se abre el PR
-Fase actual: 1b-3a — Router y entrada
-Rama de trabajo: claude/stoic-ride-yk4por (base: e216fa2)
-PR abierto: #9 (Fase 1b-3a)
-Último commit verificado: 4ec0e74 — npm ci, lint, typecheck (3 tsconfig), 616 unit, build, size 87,88/120 · 143,19/150 · 155,84/200 kB, e2e 98/98, audit high 0, gitleaks rango y árbol limpios, secretos OK, exit 0 (.verificacion/4ec0e74/)
+Actualizado: 2026-12-17 (hora Argentina) — 1b-3a mergeada (#9) y verificada en producción; empieza la 1b-3b
+Fase actual: 1b-3b — Panel profesional
+Rama de trabajo: claude/stoic-ride-yk4por (base: f2dfe43)
+PR abierto: #11 (Fase 1b-3b)
+Último commit verificado: 7dead68 — npm ci, lint, typecheck (3 tsconfig), 836 unit, build, size 87,97/120 · 143,29/150 · 158,83/200 kB, e2e 140/140, audit high 0, gitleaks rango y árbol limpios, secretos OK, exit 0 (.verificacion/7dead68/)
 ## Arranque (terminado 2026-11-16)
 - [x] 1. CLAUDE.md cargado; los 7 subagentes aparecen en la herramienta de agentes
 - [x] 2. `bash .claude/hooks/probar-guardia.sh` → "TODAS LAS PRUEBAS PASARON (118 casos)", exit 0. `git push origin main` real → "BLOQUEADO por .claude/hooks/guardia.sh: push a main prohibido"
@@ -26,17 +26,19 @@ PR abierto: #9 (Fase 1b-3a)
 - [x] 8. CI verde en 9189599 (run 49916832323). Mergeado #4 → 93f68d4. Producción: CSP, HSTS 2 años, nosniff, DENY, no-referrer, Permissions-Policy; /panel/hoy 200; /assets inexistente 404; Playwright 360 y 1280 en / y /panel/hoy: 0 violaciones de CSP, 0 errores de consola
 ## Fase 1b-2 (mergeada 2026-12-17, #7 → e216fa2)
 - Tokens, fuente propia, componentes base, service worker y manifest; 4 revisores APROBADO; CI verde en 10cdadd (run 49930609549). Producción: CSP y headers OK, manifest, sw.js, offline.html e íconos 200, /assets inexistente 404; Playwright 360 y 1280: service worker activo, fuente DM Sans Variable cargada, 0 errores de consola
+## Fase 1b-3a (mergeada 2026-12-17, #9 → f2dfe43)
+- Router, landing, login, /inicio, aviso de versión nueva; 5 revisores APROBADO; CI verde en 21298a2 (run 50155487501). Producción: CSP, HSTS y nosniff; Playwright 360 y 1280 en /, /ingresar, /inicio, /cualquier-cosa, /panel/hoy (→ /ingresar) y /legal/terminos: 200, textos esperados, validación "Escribí tu email.", sin scroll horizontal, 0 errores de consola
 ## Checklist de la fase
-- [x] 1. React Router 7.18.7 y rutas de §7.1 con páginas provisorias (366fe3c, e70da72)
-- [x] 2. Cliente Supabase en src/lib/supabase.ts con error claro si faltan variables; sesión y rol en src/app/sesion (8418afb)
-- [x] 3. Landing y Login extraídos a src/features con los textos de §4.3 y §4.4; metadatos neutros y Open Graph (e70da72 y siguiente)
-- [x] 4. /inicio despachador y título neutro (e70da72)
-- [x] 5. Banner "Hay una versión nueva" (e70da72). Humo manual en vite preview 360 px: 10 rutas, 0 errores de consola
-- [x] 6. Tests de qa-testing (559 unit, 86 e2e) y sus hallazgos corregidos (5835d2e); cliente de Supabase en chunk aparte y presupuesto por ruta (5e167b9); verificación completa en c4ac3a9
-- [x] 7. Puerta de revisión: revisor-codigo, qa-testing, auditor-seguridad, frontend-ux y especialista-pwa-push APROBADO (correcciones 97c832a, 7ccaf45, 3fa0b16, 22abca2)
+- [x] 1. Utilidades de dominio: src/lib/fechas.ts (zona Argentina), moneda.ts, planes.ts (frecuencia vieja → "Sesiones por mes") (f64135c..807f443)
+- [x] 2. Acceso a datos del panel en src/services/panel.ts con columnas reales de la introspección (solo lectura)
+- [x] 3. Panel en src/features/profesional: cabecera, pestañas por ruta, Hoy, Agenda, Pacientes, Alertas y Configuración con estados vacíos, sin datos de ejemplo
+- [x] 4. Router usa el panel nuevo; PanelLegado queda solo con el admin (commit del panel y N-16 875e723). Humo manual con red simulada en 360 y 1280: 5 pestañas, sin scroll horizontal, 0 errores de consola
+- [x] 5. Precache sin el chunk del monolito (especialista-pwa-push, 5792392): 12 entradas, 534 KiB
+- [x] 6. Tests de qa-testing (795 unit, 134 e2e con red simulada; e7d22ec, bfcb44d) y su ALTO de zoom corregido (cf95bf4); verificación completa en cf95bf4
+- [x] 7. Puerta de revisión: revisor-codigo (2.ª vuelta), qa-testing, auditor-seguridad, frontend-ux (2.ª vuelta) y especialista-pwa-push APROBADO; correcciones 4d4438a..58fd175
 - [ ] 8. PR, CI verde y merge
 ## Próximo paso
-Paso 8 de la 1b-3a: abrir el PR, esperar el CI verde y pedirle el merge a Martín. Mientras tanto, adelantar la 1b-3b (panel del profesional).
+Paso 8 de la 1b-3b: PR abierto, esperar CI verde y pedir el merge.
 ## Esperando a Martín
 - Nada por ahora. M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
 ## Decisiones pendientes de Martín
@@ -46,6 +48,7 @@ Paso 8 de la 1b-3a: abrir el PR, esperar el CI verde y pedirle el merge a Martí
 - La API REST `repos/.../environments` responde 403 desde el proxy de la sesión: no se puede leer qué entornos hay.
 - Un comando de Bash que mezcla un GET a `*.supabase.co` con un POST cualquiera lo bloquea la guarda: separar los comandos.
 ## Historial (una línea por sesión, la más nueva arriba)
+- 2026-12-17 — Fase 1b-3a mergeada (#9) y verificada en producción; empieza la 1b-3b
 - 2026-12-17 — Fase 1b-2 mergeada (#7) y verificada en producción; empieza la 1b-3a
 - 2026-12-16 — Martín posterga el dominio (N-12); Fase 1b-1 mergeada (#4) y verificada en producción
 - 2026-11-16 — Arranque completo (guarda, agentes, repo público → modo A, entorno con Docker y consulta read-only OK); empieza Fase 0

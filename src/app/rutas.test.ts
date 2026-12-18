@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { MANIFEST } from '../../scripts/manifest';
-import { RUTAS, TABS_PANEL, esTabPanel, rutaDeRol } from './rutas';
+import {
+  ADMIN_INICIO,
+  RUTAS,
+  TABS_ADMIN,
+  TABS_PANEL,
+  esTabAdmin,
+  esTabPanel,
+  rutaDeRol,
+} from './rutas';
 
 describe('esTabPanel', () => {
   it.each(TABS_PANEL)('"%s" es una tab del panel', (tab) => {
@@ -28,6 +36,44 @@ describe('esTabPanel', () => {
     '0',
   ])('%j no es una tab', (valor) => {
     expect(esTabPanel(valor)).toBe(false);
+  });
+});
+
+describe('esTabAdmin', () => {
+  it.each(TABS_ADMIN)('"%s" es una tab del Super Admin', (tab) => {
+    expect(esTabAdmin(tab)).toBe(true);
+  });
+
+  it('las tabs son las tres de §4.7, con Profesionales primero', () => {
+    expect([...TABS_ADMIN]).toEqual(['profesionales', 'dashboard', 'plataforma']);
+  });
+
+  it.each([
+    undefined,
+    '',
+    'Profesionales',
+    'DASHBOARD',
+    ' plataforma',
+    'plataforma/',
+    'hoy',
+    'admin',
+    'configuracion',
+    'toString',
+    '__proto__',
+    'constructor',
+    'length',
+    '0',
+  ])('%j no es una tab del Super Admin', (valor) => {
+    expect(esTabAdmin(valor)).toBe(false);
+  });
+
+  it('las tabs del panel y las del admin no se mezclan', () => {
+    for (const tab of TABS_PANEL) expect(esTabAdmin(tab)).toBe(false);
+    for (const tab of TABS_ADMIN) expect(esTabPanel(tab)).toBe(false);
+  });
+
+  it('ADMIN_INICIO es /admin/profesionales', () => {
+    expect(ADMIN_INICIO).toBe('/admin/profesionales');
   });
 });
 

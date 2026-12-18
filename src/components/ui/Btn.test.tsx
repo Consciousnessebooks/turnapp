@@ -118,4 +118,128 @@ describe('Btn', () => {
     const envolturas = boton.querySelectorAll('span[aria-hidden="true"]');
     expect(envolturas).toHaveLength(2);
   });
+
+  describe('motivo', () => {
+    const motivoDe = (boton: HTMLElement) =>
+      (boton.getAttribute('aria-describedby') ?? '')
+        .split(' ')
+        .filter(Boolean)
+        .map((id) => document.getElementById(id)?.textContent);
+
+    it('con disabled se muestra debajo y describe al botón', () => {
+      const { container } = render(
+        <Btn disabled motivo="Faltan menos de 24 horas para el turno.">
+          Cancelar turno
+        </Btn>,
+      );
+      const boton = screen.getByRole('button', { name: 'Cancelar turno' });
+      expect(screen.getByText('Faltan menos de 24 horas para el turno.')).toBeTruthy();
+      expect(motivoDe(boton)).toEqual(['Faltan menos de 24 horas para el turno.']);
+      // Debajo del botón, fuera de él: no cambia el nombre accesible.
+      expect(boton.nextElementSibling?.textContent).toBe('Faltan menos de 24 horas para el turno.');
+      expect(boton.textContent).toBe('Cancelar turno');
+      expect(container.querySelectorAll('[id]')).toHaveLength(1);
+    });
+
+    it('sin disabled no se muestra ni describe al botón', () => {
+      render(<Btn motivo="No se ve">Habilitado</Btn>);
+      const boton = screen.getByRole('button', { name: 'Habilitado' });
+      expect(screen.queryByText('No se ve')).toBeNull();
+      expect(boton.hasAttribute('aria-describedby')).toBe(false);
+    });
+
+    it('con disabled={false} explícito tampoco', () => {
+      render(
+        <Btn disabled={false} motivo="No se ve">
+          Habilitado
+        </Btn>,
+      );
+      expect(screen.queryByText('No se ve')).toBeNull();
+      expect(screen.getByRole('button').hasAttribute('aria-describedby')).toBe(false);
+    });
+
+    it('con un motivo vacío no agrega nada', () => {
+      render(
+        <Btn disabled motivo="">
+          Vacío
+        </Btn>,
+      );
+      expect(screen.getByRole('button').hasAttribute('aria-describedby')).toBe(false);
+      expect(screen.getByRole('button').nextElementSibling).toBeNull();
+    });
+
+    it('combina aria-describedby propio con el del motivo, el propio primero', () => {
+      render(
+        <>
+          <p id="ayuda">Ayuda general</p>
+          <Btn disabled motivo="Ya pasó el turno." aria-describedby="ayuda">
+            Mover
+          </Btn>
+        </>,
+      );
+      const boton = screen.getByRole('button', { name: 'Mover' });
+      expect(motivoDe(boton)).toEqual(['Ayuda general', 'Ya pasó el turno.']);
+    });
+
+    it('sin motivo, el aria-describedby propio se respeta tal cual', () => {
+      render(
+        <Btn disabled aria-describedby="ayuda">
+          Sin motivo
+        </Btn>,
+      );
+      expect(screen.getByRole('button').getAttribute('aria-describedby')).toBe('ayuda');
+    });
+
+    it('dos botones con motivo tienen ids distintos', () => {
+      render(
+        <>
+          <Btn disabled motivo="Uno">
+            A
+          </Btn>
+          <Btn disabled motivo="Dos">
+            B
+          </Btn>
+        </>,
+      );
+      expect(motivoDe(screen.getByRole('button', { name: 'A' }))).toEqual(['Uno']);
+      expect(motivoDe(screen.getByRole('button', { name: 'B' }))).toEqual(['Dos']);
+    });
+
+    it('el motivo del portal lleva su propia clase (texto de 16 px)', () => {
+      render(
+        <>
+          <Btn disabled motivo="Panel">
+            P
+          </Btn>
+          <Btn portal disabled motivo="Portal">
+            Q
+          </Btn>
+        </>,
+      );
+      const delPanel = screen.getByText('Panel');
+      const delPortal = screen.getByText('Portal');
+      expect(delPortal.classList.length).toBe(delPanel.classList.length + 1);
+    });
+
+    it('en el portal, deshabilitado sin motivo escribe un error en la consola (desarrollo)', () => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      render(
+        <Btn portal disabled>
+          Cancelar
+        </Btn>,
+      );
+      expect(error).toHaveBeenCalled();
+      expect(String(error.mock.calls[0]?.[0])).toMatch(/portal.*motivo/);
+    });
+
+    it.each([
+      ['en el portal con motivo', { portal: true, disabled: true, motivo: 'Por esto' }],
+      ['en el portal habilitado', { portal: true }],
+      ['en el panel deshabilitado sin motivo', { disabled: true }],
+    ] as const)('%s no escribe nada en la consola', (_caso, props) => {
+      const error = vi.spyOn(console, 'error');
+      render(<Btn {...props}>X</Btn>);
+      expect(error).not.toHaveBeenCalled();
+    });
+  });
 });

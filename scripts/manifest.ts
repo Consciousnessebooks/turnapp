@@ -44,6 +44,31 @@ export const MANIFEST: Partial<ManifestOptions> = {
       icons: [ICONO('icono-192.png', 192, 'any')],
     },
   ],
-  // `screenshots` (2 narrow 1080x1920 y 1 wide 1920x1080 con datos ficticios) llegan en la
-  // Fase 1b-3, con la vitrina. No se inventan capturas.
+  // UI de instalación enriquecida de Chrome (web.dev "richer install UI"): PNG o JPEG, lados entre
+  // 320 y 3840 px, el mayor ≤ 2,3 veces el menor y la misma proporción dentro de cada
+  // `form_factor`. Capturas de la vitrina (datos ficticios), sin el banner de vista previa.
+  // Fuera del precache: solo las pide el navegador al ofrecer la instalación.
+  screenshots: [
+    {
+      src: '/capturas/portal.png',
+      sizes: '720x1280',
+      type: 'image/png',
+      form_factor: 'narrow',
+      label: 'Tus turnos del mes, en el celular',
+    },
+    {
+      src: '/capturas/hoy.png',
+      sizes: '720x1280',
+      type: 'image/png',
+      form_factor: 'narrow',
+      label: 'Resumen del día para el profesional',
+    },
+    {
+      src: '/capturas/agenda.png',
+      sizes: '1280x720',
+      type: 'image/png',
+      form_factor: 'wide',
+      label: 'Agenda semanal en la computadora',
+    },
+  ],
 };

@@ -1,6 +1,6 @@
 # PROGRESO — TURNAPP
 Actualizado: 2026-12-17 (hora Argentina) — 1b-3b mergeada (#11) y verificada en producción; empieza la 1b-3c
-Fase actual: 1b-3c — Portal, admin y vitrina
+Fase actual: 1b-3c-1 — Admin propio y CSP estricta (N-17)
 Rama de trabajo: claude/stoic-ride-yk4por (base: f778952)
 PR abierto: ninguno
 Último commit verificado: 7dead68 — npm ci, lint, typecheck (3 tsconfig), 836 unit, build, size 87,97/120 · 143,29/150 · 158,83/200 kB, e2e 140/140, audit high 0, gitleaks rango y árbol limpios, secretos OK, exit 0 (.verificacion/7dead68/)
@@ -31,15 +31,15 @@ PR abierto: ninguno
 ## Fase 1b-3b (mergeada 2026-12-17, #11 → f778952)
 - Panel del profesional de solo lectura (Hoy, Agenda, Pacientes, Alertas, Configuración), services con columnas reales, monolito reducido al admin; 5 revisores APROBADO; CI verde en bc3e02a (run 50203202674). Producción: CSP, HSTS y nosniff; chunk PanelProfesional 200; Playwright 360 y 1280 en /, /ingresar, /inicio, /cualquier-cosa, /panel/hoy (→ /ingresar sin variables, N-10) y /legal/terminos: 200, textos esperados, sin scroll horizontal, 0 errores de consola
 ## Checklist de la fase
-- [ ] 1. Portal del paciente `/p` extraído con estados vacíos y título neutro (sin datos de ejemplo)
-- [ ] 2. Admin `/admin/*` extraído del monolito sin datos ficticios ni `<style>` en línea; borrar src/legado
-- [ ] 3. Vitrina `/vitrina/*` solo en previews (src/dev, fuera del build de producción)
-- [ ] 4. CSP sin `style-src 'unsafe-inline'`; `inert` con Modal; `motivo` en Btn; `screenshots` del manifest; precache por ruta
-- [ ] 5. Tests de qa-testing y captura con zoom al 200 %
-- [ ] 6. Puerta de revisión
-- [ ] 7. PR, CI verde y merge
+- [x] 1. Admin `/admin/:tab` en src/features/admin con estados vacíos; src/legado borrado (e9614fb). Humo con sesión simulada en 360, 1280 y 200 %: redirecciones, flechas, Salir, sin scroll horizontal, 0 errores de la app
+- [x] 2. CSP sin `style-src 'unsafe-inline'` (a7838dc): e2e 138/140, las 2 fallas esperan el chunk viejo
+- [x] 3. `inert` con Modal y `motivo` en Btn (1a3771e): unit de ui 282/282
+- [ ] 4. Tests de qa-testing (admin, inert, motivo, CSP, precache) y captura con zoom al 200 %
+- [ ] 5. Puerta de revisión
+- [ ] 6. PR, CI verde y merge
+- 1b-3c-2 (después): vitrina `/vitrina/*` solo en previews, portal con datos de la vitrina, `screenshots` del manifest
 ## Próximo paso
-Paso 1 de la 1b-3c: leer el portal del prototipo y la §4 del portal en ESPECIFICACION.
+Paso 4 de la 1b-3c-1: tests de qa-testing.
 ## Esperando a Martín
 - Nada por ahora. M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
 ## Decisiones pendientes de Martín

@@ -71,6 +71,25 @@ Martín sube el kit a `main` antes de la primera sesión (guía). Por eso `CLAUD
 ## Registro de decisiones nuevas (Claude Code)
 _(agregá acá, la más nueva arriba)_
 
+### N-17 · 2026-12-17 · Fase 1b-3c partida en dos: admin y CSP primero, vitrina y portal después
+- **Partición:** la 1b-3c (N-15) se divide para que cada PR quede cerca de ~1500 líneas.
+  - **1b-3c-1:** admin propio, CSP estricta, `inert` y `motivo`.
+  - **1b-3c-2:** vitrina `/vitrina/*` solo en previews, pantallas del portal con datos de la vitrina, `screenshots` del manifest.
+  - `/p` sigue mostrando "Este link ya no funciona" hasta la Fase 5. Las funciones `portal_*` y los accesos con token llegan con la Fase 2, y sin acceso válido no se muestra nada (§4.9).
+- **Admin:** `src/features/admin` con pestañas por ruta: `/admin/profesionales` (entrada), `/admin/dashboard` y `/admin/plataforma`. Una ruta desconocida lleva a Profesionales.
+  - Las tres pestañas muestran estados vacíos que explican qué va a aparecer. No hay datos de ejemplo (regla 10) ni botones deshabilitados.
+  - "Crear profesional" llega con la Fase 3 y Dashboard y Plataforma con la v1.1 (§2.5).
+  - Se borra `src/legado` completo, junto con su excepción en ESLint y en Prettier.
+- **CSP:** `style-src 'self'` sin `'unsafe-inline'`.
+  - Sin el monolito no quedan `<style>` ni atributos `style` en el HTML.
+  - Los valores dinámicos de React (`style={vars}` en Badge, StatCard, FilaTurno y TarjetaPaciente) se aplican por CSSOM, que la CSP no regula.
+  - e2e 138/140 con la CSP nueva. Las 2 fallas esperan el nombre del chunk viejo (`PanelLegado-*`) y las actualiza qa-testing.
+- **Precache:** con el admin extraído, Rollup arma un chunk `ui-*` con lo que comparten solo el panel y el admin (pestañas, modal). Queda fuera del precache como ellos: 11 entradas, 534 KiB. El `users-*` que anotó especialista-pwa-push (BAJO de la 1b-3b) ya no existe.
+- **`inert`:** cada Modal vuelve inerte a todo hijo de `body` que no sea su propio fondo.
+  - Un conteo por elemento permite modales apilados y cierres en cualquier orden.
+  - El efecto va antes del foco atrapado: al abrir, el foco previo se lee en el mismo ciclo; al cerrar, se quita `inert` antes de devolver el foco. Probado en Chromium: el `activeElement` no cambia en el mismo ciclo en que se pone `inert`.
+- **`motivo` en Btn:** con `disabled` y `motivo`, el texto se muestra debajo del botón (16 px en el portal) y se asocia con `aria-describedby`. En desarrollo, un Btn del portal deshabilitado sin `motivo` escribe un error en la consola, que hace fallar los e2e.
+
 ### N-16 · 2026-12-17 · Fase 1b-3b: panel del profesional de solo lectura
 - **Alcance:** el panel pasa a `src/features/profesional` (Hoy, Agenda, Pacientes, Alertas y Configuración) con pestañas por ruta (`/panel/:tab`; Configuración desde la cabecera, sin pestaña, como pide §4.5). En esta sub-fase el panel **solo lee**: las acciones del prototipo (cancelar, bloquear, recordatorios, "Push", alta y edición) solo cambiaban el estado en memoria o simulaban avisos, así que se sacan en vez de migrarlas. Llegan con datos reales en la Fase 4 (agenda y alta) y la 6 (avisos). Alertas y Configuración muestran estados vacíos en lugar de datos de ejemplo (regla 10).
 - **Acceso a datos:** `src/services/panel.ts` con las columnas reales de la introspección de Fase 0 (`pacientes.hora_turno`, `nombre_tutor`; `turnos.fecha` + `hora_inicio`), no las del monolito (que pedía columnas inexistentes, DIAGNOSTICO §5). Se piden solo las columnas que se muestran: nada de `notas_internas`, `nota_sesion`, tokens ni suscripciones (minimización, regla 12). Los errores se muestran con un texto fijo sin detalle técnico (resuelve el pendiente `notify(error.message)` de N-15 para el panel). La Fase 2 reconstruye el esquema y cambia solo este archivo.

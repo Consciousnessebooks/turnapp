@@ -3,7 +3,7 @@ Actualizado: 2026-12-18 (hora Argentina) — 1b-3c-2: vitrina hecha, sigue el po
 Fase actual: 1b-3c-2 — Vitrina y portal con datos de la vitrina (N-17)
 Rama de trabajo: claude/stoic-ride-yk4por (base: 5765ef2)
 PR abierto: ninguno
-Último commit verificado: 96c0a05 — npm ci, lint, typecheck, 902 unit, build, size 88,04/120 · 143,36/150 · 159,15/200 kB, e2e 208/208, audit high 0, gitleaks rango y árbol limpios, secretos OK, exit 0 (.verificacion/96c0a05/)
+Último commit verificado: 2fd1300 — npm ci, lint, typecheck, 980 unit, build (precache 11 entradas, 534,36 KiB), size 88,05/120 · 143,37/150 · 159,2/200 kB, e2e 228/228, audit high 0, gitleaks árbol y rango 5765ef2..HEAD limpios, secretos OK, exit 0 (.verificacion/2fd1300/)
 ## Arranque (terminado 2026-11-16)
 - [x] 1. CLAUDE.md cargado; los 7 subagentes aparecen en la herramienta de agentes
 - [x] 2. `bash .claude/hooks/probar-guardia.sh` → "TODAS LAS PRUEBAS PASARON (118 casos)", exit 0. `git push origin main` real → "BLOQUEADO por .claude/hooks/guardia.sh: push a main prohibido"
@@ -36,11 +36,11 @@ PR abierto: ninguno
 - [x] 1. Vitrina `/vitrina/*` en src/dev, solo en previews (condición de build, N-18); 511049f: lint, typecheck y build 0; build normal sin "vitrina" en `dist/`, con `TURNAPP_VITRINA=1` sí; Chromium 360 y 1280 en las 8 rutas sin errores de consola (el test que busca en `dist/` lo escribe qa en el paso 4)
 - [x] 2. Pantallas del portal (§4.6) con datos de la vitrina; `/p` real sigue sin acceso hasta la Fase 5 — 51b7bb9: prettier, lint, typecheck 0; 916 unit; build 0 sin "vitrina" en `dist/`; Playwright 360, 1280 y zoom 200 % sin errores de consola ni CSP, axe sin serious/critical (frontend-ux)
 - [x] 3. `screenshots` del manifest — 574fdd0: lint, typecheck 0; 917 unit; build 0, precache 11 entradas 534,36 KiB (las capturas no entran)
-- [ ] 4. Tests de qa-testing
+- [x] 4. Tests de qa-testing — 2fd1300: 63 unit y 18 e2e nuevos (conVitrina, portal, fechas en zona, vitrina con y sin build de previews; dist de producción sin rastros de src/dev)
 - [ ] 5. Puerta de revisión
 - [ ] 6. PR, CI verde y merge
 ## Próximo paso
-Paso 4 de la 1b-3c-2: tests (qa-testing trabajando).
+Paso 5 de la 1b-3c-2: puerta de revisión (5 revisores más producto-negocio por fin de la 1b).
 ## Esperando a Martín
 - Nada por ahora. M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
 ## Decisiones pendientes de Martín

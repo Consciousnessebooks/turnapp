@@ -50,8 +50,27 @@ function bloquearScrollDelBody(): () => void {
  */
 const pedidosDeInerte = new Map<Element, number>();
 
+/**
+ * Fondo de otro modal montado DESPUÉS que `propio` (queda arriba). Si dos modales se montan en el
+ * mismo commit, los dos fondos ya están en el DOM cuando corren los efectos: sin esta excepción,
+ * el de abajo volvería inerte al de arriba y ninguno sería usable.
+ */
+function esModalDeArriba(el: Element, propio: HTMLElement | null): boolean {
+  return (
+    propio !== null &&
+    el.hasAttribute('data-modal-fondo') &&
+    (propio.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+  );
+}
+
 function volverInerteElResto(propio: HTMLElement | null): () => void {
-  const afectados = Array.from(document.body.children).filter((el) => el !== propio);
+  const afectados = Array.from(document.body.children).filter(
+    (el) =>
+      el !== propio &&
+      !esModalDeArriba(el, propio) &&
+      // Ya inerte por otra razón (no por un Modal): no se toca, así al cerrar no se lo quita.
+      !(el.hasAttribute('inert') && !pedidosDeInerte.has(el)),
+  );
   for (const el of afectados) {
     pedidosDeInerte.set(el, (pedidosDeInerte.get(el) ?? 0) + 1);
     el.setAttribute('inert', '');
@@ -99,6 +118,7 @@ export function Modal({
   return createPortal(
     <div
       ref={fondoRef}
+      data-modal-fondo=""
       className={styles.overlay}
       onMouseDown={(e) => {
         if (closeOnOverlay && e.target === e.currentTarget) onClose();

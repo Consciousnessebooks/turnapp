@@ -213,4 +213,121 @@ describe('Modal', () => {
       expect(document.body.style.overflow).toBe('auto');
     },
   );
+
+  describe('inert en el resto de la página', () => {
+    const fondoDe = (nombre: string) => {
+      const fondo = screen.getByRole('dialog', { name: nombre }).parentElement;
+      if (!fondo) throw new Error('sin fondo');
+      return fondo;
+    };
+    const inertes = () =>
+      Array.from(document.body.children).filter((el) => el.hasAttribute('inert'));
+
+    it('mientras está abierto, la app queda inert y el diálogo no; al cerrar se quita', async () => {
+      const { usuario, disparador } = await abrir();
+      const app = disparador.closest('body > *');
+      if (!app) throw new Error('sin raíz');
+      expect(app.hasAttribute('inert')).toBe(true);
+      expect(fondoDe('Confirmar turno').hasAttribute('inert')).toBe(false);
+      expect(screen.getByRole('dialog').closest('[inert]')).toBeNull();
+      await usuario.keyboard('{Escape}');
+      expect(app.hasAttribute('inert')).toBe(false);
+      expect(inertes()).toEqual([]);
+    });
+
+    it('otros hijos de body (por ejemplo, otra región montada por portal) también quedan inert', async () => {
+      const region = document.createElement('div');
+      document.body.appendChild(region);
+      try {
+        const { usuario } = await abrir();
+        expect(region.hasAttribute('inert')).toBe(true);
+        await usuario.keyboard('{Escape}');
+        expect(region.hasAttribute('inert')).toBe(false);
+      } finally {
+        region.remove();
+      }
+    });
+
+    it('al cerrar, el foco vuelve al disparador recién cuando ya no está dentro de algo inert', async () => {
+      const { usuario, disparador } = await abrir();
+      const enfocar = vi.spyOn(HTMLElement.prototype, 'focus');
+      let inertAlEnfocar: boolean | null = null;
+      enfocar.mockImplementation(function (this: HTMLElement) {
+        if (this === disparador) inertAlEnfocar = this.closest('[inert]') !== null;
+      });
+      await usuario.keyboard('{Escape}');
+      expect(inertAlEnfocar).toBe(false);
+      enfocar.mockRestore();
+      // Y de verdad termina en el disparador.
+      await usuario.click(disparador);
+      await usuario.keyboard('{Escape}');
+      expect(document.activeElement).toBe(disparador);
+    });
+
+    it.each([
+      ['el de abajo', 'Abajo', 'Arriba'],
+      ['el de arriba', 'Arriba', 'Abajo'],
+    ] as const)(
+      'apilados (abiertos de a uno), cerrando primero %s: inert se quita recién al cerrar el último',
+      (_caso, primero, segundo) => {
+        const { container, rerender } = render(<Pila abiertos={['Abajo']} />);
+        const app = container;
+        expect(app.hasAttribute('inert')).toBe(true);
+        expect(fondoDe('Abajo').hasAttribute('inert')).toBe(false);
+
+        rerender(<Pila abiertos={['Abajo', 'Arriba']} />);
+        // El de arriba vuelve inert también al de abajo; el suyo no.
+        expect(app.hasAttribute('inert')).toBe(true);
+        expect(fondoDe('Abajo').hasAttribute('inert')).toBe(true);
+        expect(fondoDe('Arriba').hasAttribute('inert')).toBe(false);
+
+        rerender(<Pila abiertos={[segundo]} />);
+        expect(screen.queryByRole('dialog', { name: primero })).toBeNull();
+        expect(app.hasAttribute('inert')).toBe(true);
+        expect(fondoDe(segundo).hasAttribute('inert')).toBe(false);
+
+        rerender(<Pila abiertos={[]} />);
+        expect(inertes()).toEqual([]);
+      },
+    );
+
+    it('dos modales montados en el mismo commit: el de arriba no queda inert', () => {
+      const { container, rerender } = render(<Pila abiertos={['Abajo', 'Arriba']} />);
+      expect(container.hasAttribute('inert')).toBe(true);
+      expect(fondoDe('Abajo').hasAttribute('inert')).toBe(true);
+      expect(fondoDe('Arriba').hasAttribute('inert')).toBe(false);
+      expect(screen.getByRole('dialog', { name: 'Arriba' }).closest('[inert]')).toBeNull();
+      rerender(<Pila abiertos={['Abajo']} />);
+      expect(fondoDe('Abajo').hasAttribute('inert')).toBe(false);
+      expect(container.hasAttribute('inert')).toBe(true);
+      rerender(<Pila abiertos={[]} />);
+      expect(inertes()).toEqual([]);
+    });
+
+    it('un hijo de body que ya era inert por otra razón sigue inert al cerrar', async () => {
+      const ajeno = document.createElement('div');
+      ajeno.setAttribute('inert', '');
+      document.body.appendChild(ajeno);
+      try {
+        const { usuario, disparador } = await abrir();
+        await usuario.keyboard('{Escape}');
+        expect(ajeno.hasAttribute('inert')).toBe(true);
+        expect(disparador.closest('[inert]')).toBeNull();
+      } finally {
+        ajeno.remove();
+      }
+    });
+
+    it('abrir y cerrar muchas veces no deja inert colgado', () => {
+      const { container, rerender } = render(<Pila abiertos={[]} />);
+      for (let i = 0; i < 5; i++) {
+        rerender(<Pila abiertos={['Abajo']} />);
+        rerender(<Pila abiertos={['Abajo', 'Arriba']} />);
+        rerender(<Pila abiertos={['Arriba']} />);
+        rerender(<Pila abiertos={[]} />);
+      }
+      expect(container.hasAttribute('inert')).toBe(false);
+      expect(inertes()).toEqual([]);
+    });
+  });
 });

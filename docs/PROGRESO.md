@@ -1,8 +1,8 @@
 # PROGRESO — TURNAPP
-Actualizado: 2026-12-18 (hora Argentina) — 1b-3c-2 lista para revisión de Martín
-Fase actual: 1b-3c-2 — Vitrina y portal con datos de la vitrina (N-17)
-Rama de trabajo: claude/stoic-ride-yk4por (base: 5765ef2)
-PR abierto: #13 (1b-3c-2), con el filtro por día que pidió Martín
+Actualizado: 2026-12-18 (hora Argentina) — 1b-3c-2 mergeada (#13) y verificada en producción; cierra la Fase 1b; empieza la 2a
+Fase actual: 2a — Esquema y seguridad (§9 Fase 2; la 1c queda en pausa por N-12)
+Rama de trabajo: claude/stoic-ride-yk4por (base: 235c032)
+PR abierto: ninguno
 Último commit verificado: 6068cc6 — npm ci, lint, typecheck, 995 unit, build (precache 11 entradas, 534,36 KiB), size 88,05/120 · 143,36/150 · 159,33/200 kB, e2e 234/234, audit high 0, gitleaks árbol y rango limpios, secretos OK, exit 0 (.verificacion/6068cc6/)
 ## Arranque (terminado 2026-11-16)
 - [x] 1. CLAUDE.md cargado; los 7 subagentes aparecen en la herramienta de agentes
@@ -32,15 +32,18 @@ PR abierto: #13 (1b-3c-2), con el filtro por día que pidió Martín
 - Panel del profesional de solo lectura (Hoy, Agenda, Pacientes, Alertas, Configuración), services con columnas reales, monolito reducido al admin; 5 revisores APROBADO; CI verde en bc3e02a (run 50203202674). Producción: CSP, HSTS y nosniff; chunk PanelProfesional 200; Playwright 360 y 1280 en /, /ingresar, /inicio, /cualquier-cosa, /panel/hoy (→ /ingresar sin variables, N-10) y /legal/terminos: 200, textos esperados, sin scroll horizontal, 0 errores de consola
 ## Fase 1b-3c-1 (mergeada 2026-12-18, #12 → 5765ef2)
 - Admin propio sin datos de ejemplo, src/legado borrado, CSP `style-src 'self'`, `inert` en Modal, `motivo` en Btn; 5 revisores APROBADO; CI verde en dd6e75b (run 50209683177; la falla de db016f0 era una carrera del test de Enter, corregida). Producción: CSP sin 'unsafe-inline'; chunk PanelAdmin 200; Playwright 360 y 1280 en /, /ingresar, /inicio, /cualquier-cosa, /panel/hoy y /admin (→ /ingresar sin variables, N-10) y /legal/terminos: 200, textos esperados, sin scroll horizontal, 0 errores de consola ni de CSP
+## Fase 1b-3c-2 (mergeada 2026-12-18, #13 → 235c032) — cierra la Fase 1b
+- Vitrina solo en previews (N-18), portal del paciente de presentación, capturas del manifest, filtro de pacientes por día (pedido de Martín), navegación de la vitrina; 6 revisores APROBADO; CI verde en 7657bd4 (run 50394624499). Producción: CSP `style-src 'self'` y HSTS; manifest con `screenshots` y /capturas/portal.png 200; Playwright 360 y 1280 en /, /ingresar, /inicio, /vitrina y /vitrina/portal ("Esta página no existe", sin vitrina), /panel/pacientes y /admin (→ /ingresar, N-10), /legal/terminos y /cualquier-cosa: 200, sin desborde, 0 errores de consola (una primera pasada a 1280 cayó durante el cambio de deploy y dio 404 de assets; repetida dos veces, limpia)
 ## Checklist de la fase
-- [x] 1. Vitrina `/vitrina/*` en src/dev, solo en previews (condición de build, N-18); 511049f: lint, typecheck y build 0; build normal sin "vitrina" en `dist/`, con `TURNAPP_VITRINA=1` sí; Chromium 360 y 1280 en las 8 rutas sin errores de consola (el test que busca en `dist/` lo escribe qa en el paso 4)
-- [x] 2. Pantallas del portal (§4.6) con datos de la vitrina; `/p` real sigue sin acceso hasta la Fase 5 — 51b7bb9: prettier, lint, typecheck 0; 916 unit; build 0 sin "vitrina" en `dist/`; Playwright 360, 1280 y zoom 200 % sin errores de consola ni CSP, axe sin serious/critical (frontend-ux)
-- [x] 3. `screenshots` del manifest — 574fdd0: lint, typecheck 0; 917 unit; build 0, precache 11 entradas 534,36 KiB (las capturas no entran)
-- [x] 4. Tests de qa-testing — 2fd1300: 63 unit y 18 e2e nuevos (conVitrina, portal, fechas en zona, vitrina con y sin build de previews; dist de producción sin rastros de src/dev)
-- [x] 5. Puerta de revisión — 6 APROBADO en 2fd1300 (revisor-codigo, auditor-seguridad, frontend-ux, especialista-pwa-push, qa-testing, producto-negocio); ajustes en 3863f40 (N-18)
-- [ ] 6. PR, CI verde y merge
+- [ ] 1. Estrategia (Martín: "Reconstruir") e introspección de solo lectura de producción actualizada
+- [ ] 2. `supabase/config.toml`, migración de grants, esquema `interno`, tablas de §6.3 con FKs de tenant y columnas protegidas
+- [ ] 3. RLS, vistas `security_invoker`, `admin_log` de solo inserción
+- [ ] 4. Seed ficticio, tipos generados (`src/lib/database.types.ts`)
+- [ ] 5. pgTAP: test de catálogo y matriz RLS (qa-testing)
+- [ ] 6. Puerta de revisión (arquitecto-supabase, auditor-seguridad, revisor-codigo, qa-testing)
+- [ ] 7. PR, CI verde y merge
 ## Próximo paso
-Paso 6 de la 1b-3c-2: PR abierto, esperar CI y el merge de Martín. Después: Fase 1c según §9.
+Paso 1 de la 2a: introspección de producción (solo lectura) y diseño del esquema con arquitecto-supabase.
 ## Esperando a Martín
 - Nada por ahora. M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
 ## Decisiones pendientes de Martín
@@ -50,6 +53,7 @@ Paso 6 de la 1b-3c-2: PR abierto, esperar CI y el merge de Martín. Después: Fa
 - La API REST `repos/.../environments` responde 403 desde el proxy de la sesión: no se puede leer qué entornos hay.
 - Un comando de Bash que mezcla un GET a `*.supabase.co` con un POST cualquiera lo bloquea la guarda: separar los comandos.
 ## Historial (una línea por sesión, la más nueva arriba)
+- 2026-12-18 — Fase 1b-3c-2 mergeada (#13) y verificada en producción; termina la Fase 1b; empieza la 2a
 - 2026-12-18 — Fase 1b-3c-1 mergeada (#12) y verificada en producción; empieza la 1b-3c-2
 - 2026-12-17 — Fase 1b-3b mergeada (#11) y verificada en producción; empieza la 1b-3c
 - 2026-12-17 — Fase 1b-3a mergeada (#9) y verificada en producción; empieza la 1b-3b

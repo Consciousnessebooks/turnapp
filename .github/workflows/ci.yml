@@ -125,7 +125,15 @@ jobs:
       - name: Tests pgTAP (catálogo y matriz RLS)
         run: npm run test:db
 
+      # --fail-on warning: el paso falla ante cualquier warning o error (todos los esquemas; legado está vacío acá).
+      - name: Lint de la base (plpgsql_check)
+        run: npx supabase db lint --level warning --fail-on warning
+
       - name: Tipos generados al día
         run: |
           npx supabase gen types typescript --local > src/lib/database.types.ts
           git diff --exit-code src/lib/database.types.ts
+
+      # Réplica de producción → migraciones → rollback → migraciones; termina con la base limpia.
+      - name: Compatibilidad con producción y rollback
+        run: bash scripts/ci/replica-produccion.sh

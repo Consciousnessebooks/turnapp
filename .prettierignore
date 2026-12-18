@@ -9,3 +9,5 @@ playwright-report
 .claude
 *.md
 database-schema.sql
+# Generado por supabase gen types (CLAUDE.md regla 7)
+src/lib/database.types.ts

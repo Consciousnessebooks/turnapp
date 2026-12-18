@@ -14,6 +14,8 @@ export default defineConfig(
       '.verificacion',
       'test-results',
       'playwright-report',
+      // Generado por `supabase gen types typescript --local` (CLAUDE.md regla 7: nunca a mano).
+      'src/lib/database.types.ts',
     ],
   },
   {

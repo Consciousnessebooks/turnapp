@@ -152,3 +152,8 @@ create index conflictos_agenda_profesional_idx on public.conflictos_agenda (prof
 create index conflictos_agenda_paciente_idx on public.conflictos_agenda (paciente_id, profesional_id);
 create index conflictos_agenda_recurrencia_idx on public.conflictos_agenda (recurrencia_id, paciente_id, profesional_id)
   where recurrencia_id is not null;
+-- Idempotencia del generador (§3.6, invariante de §8.3): un solo conflicto abierto por ocurrencia de una serie.
+-- El generador de la 2b inserta con on conflict sobre este índice; al resolverlo, una corrida nueva puede volver a registrarlo.
+create unique index conflictos_agenda_ocurrencia_abierta_key
+  on public.conflictos_agenda (recurrencia_id, fecha_ocurrencia)
+  where recurrencia_id is not null and resuelto is null;

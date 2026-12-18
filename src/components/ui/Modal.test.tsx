@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { useRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Modal } from './Modal';
 
@@ -316,6 +316,45 @@ describe('Modal', () => {
       } finally {
         ajeno.remove();
       }
+    });
+
+    it('un hijo de body con data-sin-inerte (región de anuncios) nunca queda inert', async () => {
+      const anuncios = document.createElement('div');
+      anuncios.setAttribute('data-sin-inerte', '');
+      anuncios.setAttribute('role', 'status');
+      document.body.appendChild(anuncios);
+      const comun = document.createElement('div');
+      document.body.appendChild(comun);
+      try {
+        const { usuario, disparador } = await abrir();
+        expect(anuncios.hasAttribute('inert')).toBe(false);
+        // Control: el resto sí queda inert.
+        expect(comun.hasAttribute('inert')).toBe(true);
+        expect(disparador.closest('[inert]')).not.toBeNull();
+        await usuario.keyboard('{Escape}');
+        expect(anuncios.hasAttribute('inert')).toBe(false);
+        expect(comun.hasAttribute('inert')).toBe(false);
+      } finally {
+        anuncios.remove();
+        comun.remove();
+      }
+    });
+
+    it('cerrar el de abajo con el de arriba abierto: la app sigue inert y el de arriba usable', () => {
+      const { container, rerender } = render(<Pila abiertos={['Abajo']} />);
+      rerender(<Pila abiertos={['Abajo', 'Arriba']} />);
+      rerender(<Pila abiertos={['Arriba']} />);
+      expect(screen.queryByRole('dialog', { name: 'Abajo' })).toBeNull();
+      expect(container.hasAttribute('inert')).toBe(true);
+      const arriba = screen.getByRole('dialog', { name: 'Arriba' });
+      expect(arriba.closest('[inert]')).toBeNull();
+      expect(inertes()).toEqual([container]);
+      const cerrar = within(arriba).getByRole('button', { name: 'Cerrar' });
+      cerrar.focus();
+      expect(document.activeElement).toBe(cerrar);
+      rerender(<Pila abiertos={[]} />);
+      expect(container.hasAttribute('inert')).toBe(false);
+      expect(inertes()).toEqual([]);
     });
 
     it('abrir y cerrar muchas veces no deja inert colgado', () => {

@@ -4,6 +4,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Plus } from 'lucide-react';
 import { Btn, type BtnVariant } from './Btn';
+import styles from './Btn.module.css';
 
 afterEach(cleanup);
 
@@ -139,6 +140,54 @@ describe('Btn', () => {
       expect(boton.nextElementSibling?.textContent).toBe('Faltan menos de 24 horas para el turno.');
       expect(boton.textContent).toBe('Cancelar turno');
       expect(container.querySelectorAll('[id]')).toHaveLength(1);
+    });
+
+    it('en una fila flex, botón y motivo van juntos en un contenedor en columna (conMotivo)', () => {
+      render(
+        <div data-testid="fila" style={{ display: 'flex', flexDirection: 'row' }}>
+          <Btn>Antes</Btn>
+          <Btn disabled motivo="Ya pasó el turno.">
+            Mover
+          </Btn>
+          <Btn>Después</Btn>
+        </div>,
+      );
+      const fila = screen.getByTestId('fila');
+      const boton = screen.getByRole('button', { name: 'Mover' });
+      const motivo = screen.getByText('Ya pasó el turno.');
+      const contenedor = boton.parentElement;
+      if (!contenedor) throw new Error('sin contenedor');
+      // La fila ve 3 hijos: el motivo no es un ítem suelto de la fila (no queda al costado).
+      expect(fila.children).toHaveLength(3);
+      expect(contenedor.parentElement).toBe(fila);
+      expect(fila.children[1]).toBe(contenedor);
+      expect(contenedor.tagName).toBe('SPAN');
+      expect(contenedor.classList.contains(styles.conMotivo ?? '')).toBe(true);
+      expect(contenedor.classList.contains(styles.conMotivoFull ?? '')).toBe(false);
+      expect([...contenedor.children]).toEqual([boton, motivo]);
+      expect(motivo.classList.contains(styles.motivo ?? '')).toBe(true);
+      expect(styles.conMotivo).toBeTruthy();
+    });
+
+    it('con full, el contenedor lleva además conMotivoFull', () => {
+      render(
+        <Btn full disabled motivo="Sin cupo.">
+          Reservar
+        </Btn>,
+      );
+      const contenedor = screen.getByRole('button', { name: 'Reservar' }).parentElement;
+      expect(contenedor?.classList.contains(styles.conMotivo ?? '')).toBe(true);
+      expect(contenedor?.classList.contains(styles.conMotivoFull ?? '')).toBe(true);
+      expect(styles.conMotivoFull).toBeTruthy();
+    });
+
+    it('sin motivo visible (habilitado), no hay contenedor: el botón es hijo directo', () => {
+      render(
+        <div data-testid="fila">
+          <Btn motivo="No se ve">Habilitado</Btn>
+        </div>,
+      );
+      expect(screen.getByRole('button').parentElement).toBe(screen.getByTestId('fila'));
     });
 
     it('sin disabled no se muestra ni describe al botón', () => {

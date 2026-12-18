@@ -47,13 +47,18 @@ test('con el diálogo abierto, #root queda inert y el diálogo no; al cerrar se 
       id: el.id,
       inert: el.hasAttribute('inert'),
       tieneDialogo: el.querySelector('[role="dialog"]') !== null,
+      sinInerte: el.hasAttribute('data-sin-inerte'),
     })),
   );
-  // Todo hijo de body está inert salvo el fondo del diálogo, que no lo está.
+  // Hay un solo fondo de diálogo y no está inert.
   const fondo = estado.filter((e) => e.tieneDialogo);
   expect(fondo).toHaveLength(1);
   expect(fondo[0]?.inert).toBe(false);
-  expect(estado.filter((e) => !e.tieneDialogo && e.tag !== 'script' && !e.inert)).toEqual([]);
+  // Todo hijo de body está inert salvo el fondo y las regiones marcadas con data-sin-inerte.
+  expect(
+    estado.filter((e) => !e.tieneDialogo && !e.sinInerte && e.tag !== 'script' && !e.inert),
+  ).toEqual([]);
+  expect(estado.filter((e) => e.sinInerte && e.inert)).toEqual([]);
   // El navegador lo respeta: lo de atrás no recibe clics ni foco.
   expect(
     await page.evaluate(() => {

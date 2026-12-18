@@ -50,7 +50,7 @@ Dependencias con rango `^` sin lockfile (regla 11): se fijan en la Fase 1a/1b.
 - Pendiente de Martín: confirmar con captura que el secreto JWT legacy quedó revocado (M-03).
 
 ## 6. Base de datos: esperado vs. real
-Introspección: `docs/diagnostico/esquema-2026-11-16.json` (versión redactada: sin usuarios, sin privilegios por rol). Estructura reproducible: `supabase/tests/fixtures/esquema-produccion.sql`. En un Postgres sin Supabase se aplica después de `supabase/tests/fixtures/preludio-postgres.sql` (esquemas `extensions` y `auth`, roles y stub de `auth.uid()`); en `postgres:17.6` da exit 0 con 11 tablas, 2 vistas, 9 políticas y 5 funciones (evidencia: `.verificacion/<sha>/fixture-aplica.log`). Aplicarlo sobre el stack local de Supabase: NO VERIFICADO todavía (se hace en la Fase 2).
+Introspección: `docs/diagnostico/esquema-2026-11-16.json` (versión redactada: sin usuarios, sin privilegios por rol). Estructura reproducible: `supabase/fixtures/esquema-produccion.sql`. En un Postgres sin Supabase se aplica después de `supabase/fixtures/preludio-postgres.sql` (esquemas `extensions` y `auth`, roles y stub de `auth.uid()`); en `postgres:17.6` da exit 0 con 11 tablas, 2 vistas, 9 políticas y 5 funciones (evidencia: `.verificacion/<sha>/fixture-aplica.log`). Aplicarlo sobre el stack local de Supabase: NO VERIFICADO todavía (se hace en la Fase 2).
 
 | Tema | Esperado (doc vieja, ESPECIFICACION §1) | Real (2026-11-16) |
 |---|---|---|

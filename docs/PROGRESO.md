@@ -1,9 +1,9 @@
 # PROGRESO — TURNAPP
-Actualizado: 2026-12-18 (hora Argentina) — 1b-3c-2 mergeada (#13) y verificada en producción; cierra la Fase 1b; empieza la 2a
+Actualizado: 2026-12-18 (hora Argentina) — 2a: esquema, RLS, seed, tipos, pgTAP y job de CI hechos; falta test de concurrencia y puerta de revisión
 Fase actual: 2a — Esquema y seguridad (§9 Fase 2; la 1c queda en pausa por N-12)
 Rama de trabajo: claude/stoic-ride-yk4por (base: 235c032)
 PR abierto: ninguno
-Último commit verificado: 6068cc6 — npm ci, lint, typecheck, 995 unit, build (precache 11 entradas, 534,36 KiB), size 88,05/120 · 143,36/150 · 159,33/200 kB, e2e 234/234, audit high 0, gitleaks árbol y rango limpios, secretos OK, exit 0 (.verificacion/6068cc6/)
+Último commit verificado: 01a1f3e — npm ci, lint, typecheck, 995 unit, build, size, e2e 234/234, audit 0, secretos OK, supabase start, db reset, test:db "Files=2, Tests=90, Result: PASS", tipos sin diff, gitleaks árbol y rango limpios, exit 0 (.verificacion/01a1f3e/)
 ## Arranque (terminado 2026-11-16)
 - [x] 1. CLAUDE.md cargado; los 7 subagentes aparecen en la herramienta de agentes
 - [x] 2. `bash .claude/hooks/probar-guardia.sh` → "TODAS LAS PRUEBAS PASARON (118 casos)", exit 0. `git push origin main` real → "BLOQUEADO por .claude/hooks/guardia.sh: push a main prohibido"
@@ -35,17 +35,17 @@ PR abierto: ninguno
 ## Fase 1b-3c-2 (mergeada 2026-12-18, #13 → 235c032) — cierra la Fase 1b
 - Vitrina solo en previews (N-18), portal del paciente de presentación, capturas del manifest, filtro de pacientes por día (pedido de Martín), navegación de la vitrina; 6 revisores APROBADO; CI verde en 7657bd4 (run 50394624499). Producción: CSP `style-src 'self'` y HSTS; manifest con `screenshots` y /capturas/portal.png 200; Playwright 360 y 1280 en /, /ingresar, /inicio, /vitrina y /vitrina/portal ("Esta página no existe", sin vitrina), /panel/pacientes y /admin (→ /ingresar, N-10), /legal/terminos y /cualquier-cosa: 200, sin desborde, 0 errores de consola (una primera pasada a 1280 cayó durante el cambio de deploy y dio 404 de assets; repetida dos veces, limpia)
 ## Checklist de la fase
-- [ ] 1. Estrategia (Martín: "Reconstruir") e introspección de solo lectura de producción actualizada
-- [ ] 2. `supabase/config.toml`, migración de grants, esquema `interno`, tablas de §6.3 con FKs de tenant y columnas protegidas
-- [ ] 3. RLS, vistas `security_invoker`, `admin_log` de solo inserción
-- [ ] 4. Seed ficticio, tipos generados (`src/lib/database.types.ts`)
-- [ ] 5. pgTAP: test de catálogo y matriz RLS (qa-testing)
+- [x] 1. Estrategia "Reconstruir" en modo expandir (N-19). Introspección: NO VERIFICADO — token de solo lectura da 401; vale el fixture de Fase 0
+- [x] 2. `supabase/config.toml`, migración de grants, esquema `interno`, tablas de §6.3 con FKs de tenant y columnas protegidas
+- [x] 3. RLS, vistas `security_invoker`, `admin_log` de solo inserción
+- [x] 4. Seed ficticio, tipos generados (`src/lib/database.types.ts`)
+- [x] 5. pgTAP: test de catálogo y matriz RLS (qa-testing), 90 asserts; job `base` en CI (01a1f3e). Falta: test de concurrencia del límite de plan y assert de borrado en `suscripciones_push`
 - [ ] 6. Puerta de revisión (arquitecto-supabase, auditor-seguridad, revisor-codigo, qa-testing)
 - [ ] 7. PR, CI verde y merge
 ## Próximo paso
-Paso 1 de la 2a: introspección de producción (solo lectura) y diseño del esquema con arquitecto-supabase.
+qa-testing agrega el test de concurrencia del límite de plan; después puerta de revisión (paso 6) y PR.
 ## Esperando a Martín
-- Nada por ahora. M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
+- Nada que frene. Al abrir el PR: renovar el token de solo lectura de Supabase del entorno (da 401). M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
 ## Decisiones pendientes de Martín
 - Profesional piloto (se pregunta en la Puerta del piloto, M-16)
 ## Problemas conocidos e intentos fallidos

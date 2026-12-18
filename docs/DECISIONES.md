@@ -81,6 +81,9 @@ _(agregá acá, la más nueva arriba)_
 - **Panel del profesional:** `src/services/panel.ts` sigue leyendo las columnas viejas (`pacientes.frecuencia`, `turnos.fecha`...). Se adapta en la 2b, junto con la regla que pasa una serie (`recurrencias`) a "Sesiones por mes", porque la base va antes que el frontend y las migraciones llegan a producción recién en la 2d. Hoy no se rompe nada: producción no tiene variables de Supabase (N-10).
 - **Fixtures:** `supabase/tests/fixtures` pasa a `supabase/fixtures`, porque `supabase test db` ejecutaba el fixture como si fuera un test.
 - **CLI de Supabase:** `supabase@3.2.0` (MIT, publicado 2026-11-16) se fija como devDependency exacta (regla 11).
+- **CI, job `base`:** `npm ci --ignore-scripts` y después `npm rebuild supabase` (solo ese paquete corre su postinstall, que baja el binario), `supabase start` sin los servicios que la 2a no usa, `db reset`, `npm run test:db` y tipos regenerados con `git diff --exit-code`.
+- **Evidencia sin claves:** `supabase start` imprime las claves de demostración del stack local. gitleaks las marcó en `.verificacion/` (ignorado por git, pero escaneado por `gitleaks dir`). Desde ahora ese log guarda solo el código de salida.
+- **Revoke global de EXECUTE** (observación de qa): `alter default privileges ... revoke execute on functions from public` vale para las funciones creadas por `postgres`. Cada función nueva igual lleva su `revoke`/`grant` explícito y el test de catálogo lo controla.
 - **NO VERIFICADO: introspección actualizada de producción.** `POST .../database/query/read-only` responde 401 "Invalid access token" (2026-12-18, varios intentos, `select 1`): el token de solo lectura del entorno venció o se revocó. Mientras tanto vale el fixture de la Fase 0 (2026-11-16). Antes de aplicar en producción (2d) hay que renovar el token o hacer M-04.
 
 ### N-18 · 2026-12-18 · Vitrina solo en previews: cómo se decide en el build

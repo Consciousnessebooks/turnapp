@@ -73,3 +73,15 @@
   display: inline-flex;
   flex-shrink: 0;
 }
+
+/* Explicación de un botón deshabilitado (prop `motivo`): debajo del botón, texto de apoyo. */
+.motivo {
+  display: block;
+  margin-top: 0.375rem;
+  color: var(--text-3);
+  font-size: var(--fs-label);
+}
+
+.motivoPortal {
+  font-size: var(--fs-portal);
+}

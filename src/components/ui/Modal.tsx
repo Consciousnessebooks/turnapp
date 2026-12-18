@@ -44,8 +44,35 @@ function bloquearScrollDelBody(): () => void {
 }
 
 /**
+ * Cuántos modales abiertos dejaron inerte a cada hijo de `body`. Cada modal vuelve inerte todo lo
+ * que no es su propio fondo (la app y, si hay modales apilados, el de abajo); el atributo se
+ * quita cuando el último modal que lo pidió se cierra, en cualquier orden.
+ */
+const pedidosDeInerte = new Map<Element, number>();
+
+function volverInerteElResto(propio: HTMLElement | null): () => void {
+  const afectados = Array.from(document.body.children).filter((el) => el !== propio);
+  for (const el of afectados) {
+    pedidosDeInerte.set(el, (pedidosDeInerte.get(el) ?? 0) + 1);
+    el.setAttribute('inert', '');
+  }
+  return () => {
+    for (const el of afectados) {
+      const quedan = (pedidosDeInerte.get(el) ?? 1) - 1;
+      if (quedan > 0) {
+        pedidosDeInerte.set(el, quedan);
+      } else {
+        pedidosDeInerte.delete(el);
+        el.removeAttribute('inert');
+      }
+    }
+  };
+}
+
+/**
  * Diálogo modal accesible (ESPECIFICACION §4.1, §4.10): `role="dialog"`, `aria-modal`, foco
- * atrapado, Escape cierra, devuelve el foco y se monta por portal en `document.body`.
+ * atrapado, Escape cierra, devuelve el foco y se monta por portal en `document.body`. Mientras
+ * está abierto, el resto de la página queda `inert` (ni foco ni lector de pantalla).
  */
 export function Modal({
   title,
@@ -59,14 +86,19 @@ export function Modal({
   className,
 }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const fondoRef = useRef<HTMLDivElement>(null);
   const tituloId = useId();
   const descripcionId = useId();
+  // Antes que el foco atrapado: al abrir, el foco previo se lee en el mismo ciclo (todavía no se
+  // movió); al cerrar, el resto deja de ser inerte antes de devolverle el foco al que abrió.
+  useEffect(() => volverInerteElResto(fondoRef.current), []);
   useFocoAtrapado(panelRef, onClose, initialFocusRef);
 
   useEffect(bloquearScrollDelBody, []);
 
   return createPortal(
     <div
+      ref={fondoRef}
       className={styles.overlay}
       onMouseDown={(e) => {
         if (closeOnOverlay && e.target === e.currentTarget) onClose();

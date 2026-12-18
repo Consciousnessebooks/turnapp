@@ -89,6 +89,11 @@ _(agregá acá, la más nueva arriba)_
   - Un conteo por elemento permite modales apilados y cierres en cualquier orden.
   - El efecto va antes del foco atrapado: al abrir, el foco previo se lee en el mismo ciclo; al cerrar, se quita `inert` antes de devolver el foco. Probado en Chromium: el `activeElement` no cambia en el mismo ciclo en que se pone `inert`.
 - **`motivo` en Btn:** con `disabled` y `motivo`, el texto se muestra debajo del botón (16 px en el portal) y se asocia con `aria-describedby`. En desarrollo, un Btn del portal deshabilitado sin `motivo` escribe un error en la consola, que hace fallar los e2e.
+- **Dependencia nueva `@axe-core/playwright` 4.14.1 (devDependency, fija):** para el control de axe sin serious/critical de §8.2. Verificado con `npm view` el 2026-12-18: es la `latest`, licencia MPL-2.0 y su única dependencia es `axe-core ~4.14.1`. `npm audit --audit-level=high` sigue en 0. No entra al bundle.
+- **Revisión de qa-testing en la 1b-3c-1, corregido (5f24089):**
+  - MEDIO: dos modales montados en el mismo commit quedaban inertes los dos. Ahora el fondo lleva `data-modal-fondo` y un Modal no toca el fondo de uno montado después.
+  - BAJO: al cerrar, el Modal le quitaba `inert` a un elemento que ya era inerte por otra razón.
+- **Pendientes de qa-testing (BAJO):** el diálogo de Hoy tiene dos botones "Cerrar" (la X y el del pie), que se revisan con frontend-ux; "Salir" del admin sin e2e hasta tener sesión real (Fase 2); `/ingresar` usa 143,36 de 150 kB.
 
 ### N-16 · 2026-12-17 · Fase 1b-3b: panel del profesional de solo lectura
 - **Alcance:** el panel pasa a `src/features/profesional` (Hoy, Agenda, Pacientes, Alertas y Configuración) con pestañas por ruta (`/panel/:tab`; Configuración desde la cabecera, sin pestaña, como pide §4.5). En esta sub-fase el panel **solo lee**: las acciones del prototipo (cancelar, bloquear, recordatorios, "Push", alta y edición) solo cambiaban el estado en memoria o simulaban avisos, así que se sacan en vez de migrarlas. Llegan con datos reales en la Fase 4 (agenda y alta) y la 6 (avisos). Alertas y Configuración muestran estados vacíos en lugar de datos de ejemplo (regla 10).

@@ -93,3 +93,39 @@ jobs:
 
       - name: E2E (360 y 1280 px)
         run: npm run test:e2e -- --trace off
+
+  # Fase 2: la base se prueba en un stack local de Supabase (CLI fijado en package.json).
+  base:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      SUPABASE_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # Sin scripts de instalación, como en verificar; solo el CLI baja su binario.
+      - name: Instalar dependencias
+        run: |
+          npm ci --ignore-scripts
+          npm rebuild supabase
+
+      - name: Levantar Supabase local
+        run: npx supabase start -x studio,imgproxy,mailpit,realtime,storage-api,edge-runtime,logflare,vector,supavisor
+
+      - name: Migraciones y seed desde cero
+        run: npx supabase db reset
+
+      - name: Tests pgTAP (catálogo y matriz RLS)
+        run: npm run test:db
+
+      - name: Tipos generados al día
+        run: |
+          npx supabase gen types typescript --local > src/lib/database.types.ts
+          git diff --exit-code src/lib/database.types.ts

@@ -13,6 +13,7 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json && tsc -p tsconfig.sw.json",
     "test": "vitest",
     "test:e2e": "playwright test",
+    "test:db": "supabase test db",
     "size": "size-limit",
     "prototipo": "vite --config vite.prototipo.config.ts",
     "iconos": "node scripts/generar-iconos.ts"
@@ -48,6 +49,7 @@
     "jsdom": "31.0.1",
     "prettier": "3.10.1",
     "size-limit": "14.3.0",
+    "supabase": "3.2.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",
     "vite": "8.4.1",

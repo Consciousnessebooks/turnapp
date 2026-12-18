@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { cabecerasGlobales, leerCabeceras } from '../scripts/cabeceras';
 import { leerViolacionesCsp, registrarViolacionesCsp } from './csp';
+import { URL_PANEL } from './servidores';
 
 // `vite preview` sirve las cabeceras de la regla `/*` de public/_headers (vite.config.ts).
 // Acá se comprueba que el navegador las recibe y que la app no viola la CSP real.
@@ -67,4 +68,47 @@ test('el registro de violaciones detecta una violación real (control del propio
   expect(
     await page.evaluate(() => 'noDeberiaCorrer' in window || '__noDeberiaCorrer' in window),
   ).toBe(false);
+});
+
+test("los dos previews sirven style-src 'self' sin 'unsafe-inline' (N-17)", async ({ request }) => {
+  for (const base of ['', URL_PANEL]) {
+    const respuesta = await request.get(`${base}/panel/hoy`);
+    expect(respuesta.status()).toBe(200);
+    const csp = respuesta.headers()['content-security-policy'] ?? '';
+    expect(csp, `CSP de ${base || 'el preview principal'}`).toBe(CSP);
+    expect(csp).toMatch(/(^|;)\s*style-src 'self'\s*(;|$)/);
+    expect(csp).not.toMatch(/unsafe-inline|unsafe-hashes|'nonce-|'sha(256|384|512)-/i);
+  }
+});
+
+test('la CSP bloquea estilos en línea y deja los de CSSOM (control de N-17)', async ({ page }) => {
+  await registrarViolacionesCsp(page);
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Tu agenda clínica');
+  const resultado = await page.evaluate(() => {
+    // CSSOM (lo que usa React con style={...}): la CSP no lo regula.
+    const cssom = document.createElement('div');
+    document.body.appendChild(cssom);
+    cssom.style.setProperty('margin-left', '7px');
+    const conCssom = getComputedStyle(cssom).marginLeft;
+    // Un <style> y un atributo style puesto como texto: bloqueados por style-src 'self'.
+    const hoja = document.createElement('style');
+    hoja.textContent = '#prueba-csp { margin-left: 9px; }';
+    document.head.appendChild(hoja);
+    const bloque = document.createElement('div');
+    bloque.id = 'prueba-csp';
+    document.body.appendChild(bloque);
+    const atributo = document.createElement('div');
+    atributo.setAttribute('style', 'margin-left: 11px');
+    document.body.appendChild(atributo);
+    return {
+      conCssom,
+      conStyle: getComputedStyle(bloque).marginLeft,
+      conAtributo: getComputedStyle(atributo).marginLeft,
+    };
+  });
+  expect(resultado).toEqual({ conCssom: '7px', conStyle: '0px', conAtributo: '0px' });
+  await expect
+    .poll(async () => (await leerViolacionesCsp(page)).map((v) => v.split(' ')[0]).sort())
+    .toEqual(['style-src-attr', 'style-src-elem']);
 });

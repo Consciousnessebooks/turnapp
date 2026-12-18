@@ -3,6 +3,10 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
+import { useParams } from 'react-router';
+import type { TabPanel } from '../../app/rutas';
+import { renderEnRuta, sesionFalsa } from '../../test/renderConSesion';
+import { PanelProfesional } from './PanelProfesional';
 import { clienteDelPanel, fijarAhora, montarPanel, PROF, TURNOS } from '../../test/fixturesPanel';
 import { MSG_SIN_CLIENTE } from './ContenidoTab';
 import { MENSAJE_SIN_CONEXION } from './useCarga';
@@ -495,5 +499,73 @@ describe('Panel: título, navegación y sin conexión', () => {
     expect(alerta.textContent).toContain(ERROR_DATOS);
     expect(alerta.textContent).not.toContain('Cuando vuelvas a tener internet');
     expect(alerta.querySelector('svg')).toBeNull();
+  });
+});
+
+describe('Panel: ruta base (`base`)', () => {
+  function PanelConBase() {
+    const { tab } = useParams();
+    return (
+      <PanelProfesional
+        profesionalId={PROF}
+        tab={tab as TabPanel}
+        base="/vitrina/panel"
+        onSalir={() => Promise.resolve()}
+      />
+    );
+  }
+
+  function montarConBase(tab: TabPanel) {
+    fijarAhora();
+    const sesion = sesionFalsa(
+      { estado: 'con-rol', rol: { tipo: 'profesional', profesionalId: PROF } },
+      { cliente: clienteDelPanel().cliente },
+    );
+    return renderEnRuta(<PanelConBase />, '/vitrina/panel/:tab', sesion, `/vitrina/panel/${tab}`);
+  }
+
+  it('con `base` las pestañas, "Configuración" y "Volver al panel" quedan bajo esa ruta', async () => {
+    const { router } = montarConBase('hoy');
+    await esperarHoy();
+    const config = within(screen.getByRole('navigation', { name: 'Cuenta' })).getByRole('link', {
+      name: 'Configuración',
+    });
+    expect(config.getAttribute('href')).toBe('/vitrina/panel/configuracion');
+    for (const [nombreTab, ruta] of [
+      ['Agenda', 'agenda'],
+      ['Pacientes', 'pacientes'],
+      ['Alertas', 'alertas'],
+      ['Hoy', 'hoy'],
+    ] as const) {
+      await userEvent.click(screen.getByRole('tab', { name: nombreTab }));
+      expect(router.state.location.pathname).toBe(`/vitrina/panel/${ruta}`);
+    }
+    await esperarHoy();
+    await userEvent.click(
+      within(screen.getByRole('navigation', { name: 'Cuenta' })).getByRole('link', {
+        name: 'Configuración',
+      }),
+    );
+    expect(router.state.location.pathname).toBe('/vitrina/panel/configuracion');
+    const volver = screen.getByRole('link', { name: 'Volver al panel' });
+    expect(volver.getAttribute('href')).toBe('/vitrina/panel/hoy');
+    await userEvent.click(volver);
+    expect(router.state.location.pathname).toBe('/vitrina/panel/hoy');
+    await esperarHoy();
+    // Nunca cayó en una ruta fuera de la base (renderEnRuta muestra "destino:<ruta>").
+    expect(screen.queryByText(/^destino:/)).toBeNull();
+  });
+
+  it('sin `base` sigue usando /panel: "Volver al panel" apunta a /panel/hoy', () => {
+    fijarAhora();
+    montarPanel('configuracion', clienteDelPanel().cliente);
+    expect(screen.getByRole('link', { name: 'Volver al panel' }).getAttribute('href')).toBe(
+      '/panel/hoy',
+    );
+    expect(
+      within(screen.getByRole('navigation', { name: 'Cuenta' }))
+        .getByRole('link', { name: 'Configuración' })
+        .getAttribute('href'),
+    ).toBe('/panel/configuracion');
   });
 });

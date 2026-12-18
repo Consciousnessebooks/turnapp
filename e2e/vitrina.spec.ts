@@ -113,6 +113,76 @@ test.describe('vitrina (build con TURNAPP_VITRINA=1)', () => {
     await sinViolacionesGraves(page, 'panel/hoy de la vitrina');
   });
 
+  test('panel/pacientes: filtrar por "Viernes"', async ({ page }) => {
+    // Los días de los pacientes de la vitrina salen de "hoy" (src/dev/datosVitrina.ts): con el
+    // reloj en el viernes 18/12/2026, Acosta, Benítez y Echeverría atienden los viernes.
+    await page.clock.setFixedTime(new Date('2026-12-18T13:00:00Z'));
+    await page.goto('/vitrina/panel/pacientes');
+    await expect(page.getByRole('complementary', { name: 'Vista previa' })).toContainText(BANNER);
+    await expect(page.getByRole('heading', { level: 1, name: 'Pacientes' })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'pacientes' })).toHaveText(
+      '5 pacientes',
+    );
+    const dia = page.getByRole('combobox', { name: 'Día de la semana' });
+    await dia.selectOption({ label: 'Viernes' });
+    await expect(page.getByRole('status').filter({ hasText: 'pacientes' })).toHaveText(
+      '3 pacientes',
+    );
+    const lista = page.getByRole('main').getByRole('listitem');
+    await expect(lista).toHaveCount(3);
+    for (const apellido of ['Acosta', 'Benítez', 'Echeverría']) {
+      await expect(lista.filter({ hasText: apellido })).toContainText('viernes');
+    }
+    await sinDesborde(page);
+    await sinViolacionesGraves(page, 'pacientes filtrados por día en la vitrina');
+    await dia.selectOption({ label: 'Lunes' });
+    await expect(page.getByText('Ningún paciente coincide con la búsqueda')).toBeVisible();
+    await dia.selectOption({ label: 'Todos los días' });
+    await expect(lista).toHaveCount(5);
+  });
+
+  test('panel: pestañas, "Configuración" y "Volver al panel" no salen de /vitrina/', async ({
+    page,
+  }) => {
+    await abrir(page, '/vitrina/panel/hoy');
+    await expect(page.getByRole('heading', { level: 1, name: /Buen día/ })).toBeVisible();
+    for (const [nombre, tab, titulo] of [
+      ['Agenda', 'agenda', 'Agenda'],
+      ['Pacientes', 'pacientes', 'Pacientes'],
+      ['Alertas', 'alertas', 'Alertas'],
+      ['Hoy', 'hoy', /Buen día/],
+    ] as const) {
+      await page.getByRole('tab', { name: nombre }).click();
+      await expect(page).toHaveURL(`/vitrina/panel/${tab}`);
+      await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible();
+      await expect(page.getByRole('complementary', { name: 'Vista previa' })).toBeVisible();
+    }
+    await page
+      .getByRole('navigation', { name: 'Cuenta' })
+      .getByRole('link', { name: 'Configuración' })
+      .click();
+    await expect(page).toHaveURL('/vitrina/panel/configuracion');
+    await expect(page.getByRole('heading', { level: 1, name: 'Configuración' })).toBeVisible();
+    await page.getByRole('link', { name: 'Volver al panel' }).click();
+    await expect(page).toHaveURL('/vitrina/panel/hoy');
+    await expect(page.getByRole('heading', { level: 1, name: /Buen día/ })).toBeVisible();
+    await expect(page.getByRole('complementary', { name: 'Vista previa' })).toBeVisible();
+  });
+
+  test('admin: las pestañas no salen de /vitrina/', async ({ page }) => {
+    await abrir(page, '/vitrina/admin/profesionales');
+    for (const [nombre, tab] of [
+      ['Dashboard', 'dashboard'],
+      ['Plataforma', 'plataforma'],
+      ['Profesionales', 'profesionales'],
+    ] as const) {
+      await page.getByRole('tab', { name: nombre }).click();
+      await expect(page).toHaveURL(`/vitrina/admin/${tab}`);
+      await expect(page.getByRole('heading', { level: 1, name: nombre })).toBeVisible();
+      await expect(page.getByRole('complementary', { name: 'Vista previa' })).toBeVisible();
+    }
+  });
+
   test('admin: estados vacíos con el banner', async ({ page }) => {
     await abrir(page, '/vitrina/admin/profesionales');
     await expect(page.getByRole('heading', { level: 1, name: 'Profesionales' })).toBeVisible();

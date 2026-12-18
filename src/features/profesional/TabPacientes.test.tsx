@@ -6,7 +6,7 @@ import { clienteDelPanel, fijarAhora, montarPanel, PACIENTES } from '../../test/
 import { filtrarPacientes } from './TabPacientes';
 import type { PacientePanel } from '../../services/panel';
 
-// Pestaña Pacientes (§4.5): búsqueda sin acentos ni mayúsculas, filtro "Sesiones por mes", tres
+// Pestaña Pacientes (§4.5): búsqueda sin acentos ni mayúsculas, filtros "Sesiones por mes" y "Día de la semana", tres
 // órdenes, contador, dos vacíos distintos y badges.
 
 afterEach(() => {
@@ -28,6 +28,34 @@ const contador = () => screen.getByRole('status').textContent;
 const buscador = () => screen.getByRole('searchbox', { name: 'Buscar por apellido' });
 const filtroPlan = () => screen.getByRole('combobox', { name: 'Sesiones por mes' });
 const orden = () => screen.getByRole('combobox', { name: 'Ordenar' });
+const filtroDia = () => screen.getByRole('combobox', { name: 'Día de la semana' });
+
+// Dos pacientes más los martes (García ya es martes), para combinar día con búsqueda, plan y orden.
+const CON_MARTES = [
+  ...PACIENTES,
+  {
+    id: 'p6',
+    apellido: 'Benítez',
+    nombre: 'Laura',
+    frecuencia: 'semanal',
+    dia_semana: 2,
+    hora_turno: '16:00:00',
+    honorario: 20000,
+    activo: true,
+    nombre_tutor: null,
+  },
+  {
+    id: 'p7',
+    apellido: 'Gómez',
+    nombre: 'Raúl',
+    frecuencia: 'mensual',
+    dia_semana: 2,
+    hora_turno: '17:00:00',
+    honorario: 5000,
+    activo: true,
+    nombre_tutor: null,
+  },
+];
 
 describe('Pestaña Pacientes', () => {
   it('lista todos (activos y de baja) por apellido A–Z con acentos, con contador', async () => {
@@ -129,6 +157,83 @@ describe('Pestaña Pacientes', () => {
     expect(nombres()).toEqual(['García, Ana']);
   });
 
+  it('filtro "Día de la semana": "Todos los días" y lunes a domingo, en ese orden', async () => {
+    await abrirPacientes();
+    expect(filtroDia().getAttribute('id')).toBeTruthy();
+    expect((filtroDia() as HTMLSelectElement).value).toBe('todos');
+    const opciones = within(filtroDia()).getAllByRole('option');
+    expect(opciones.map((o) => o.textContent)).toEqual([
+      'Todos los días',
+      'Lunes',
+      'Martes',
+      'Miércoles',
+      'Jueves',
+      'Viernes',
+      'Sábado',
+      'Domingo',
+    ]);
+    expect(opciones.map((o) => o.getAttribute('value'))).toEqual([
+      'todos',
+      '1',
+      '2',
+      '3',
+      '4',
+      '5',
+      '6',
+      '0',
+    ]);
+  });
+
+  it.each([
+    ['Lunes', ['Pérez, Carlos']],
+    ['Martes', ['García, Ana']],
+    ['Miércoles', ['Álvarez, Sofía']],
+    ['Jueves', ['López, María José']],
+    ['Sábado', ['Núñez, Tomás']],
+  ])('filtrar por %s → %j', async (dia, esperado) => {
+    await abrirPacientes();
+    await userEvent.selectOptions(filtroDia(), dia);
+    expect(nombres()).toEqual(esperado);
+    expect(contador()).toBe('1 paciente');
+    await userEvent.selectOptions(filtroDia(), 'Todos los días');
+    expect(contador()).toBe('5 pacientes');
+  });
+
+  it.each(['Viernes', 'Domingo'])(
+    'día sin pacientes (%s): "Ningún paciente coincide con la búsqueda" y "0 pacientes"',
+    async (dia) => {
+      await abrirPacientes();
+      await userEvent.selectOptions(filtroDia(), dia);
+      expect(nombres()).toEqual([]);
+      expect(screen.getByText('Ningún paciente coincide con la búsqueda')).toBeTruthy();
+      expect(screen.queryByText('Todavía no cargaste pacientes')).toBeNull();
+      expect(contador()).toBe('0 pacientes');
+    },
+  );
+
+  it('día se combina con búsqueda, plan y orden', async () => {
+    await abrirPacientes(CON_MARTES);
+    await userEvent.selectOptions(filtroDia(), 'Martes');
+    expect(nombres()).toEqual(['Benítez, Laura', 'García, Ana', 'Gómez, Raúl']);
+    expect(contador()).toBe('3 pacientes');
+    await userEvent.selectOptions(orden(), 'Mayor honorario');
+    expect(nombres()).toEqual(['Benítez, Laura', 'García, Ana', 'Gómez, Raúl']);
+    await userEvent.selectOptions(orden(), 'Menor honorario');
+    expect(nombres()).toEqual(['Gómez, Raúl', 'García, Ana', 'Benítez, Laura']);
+    await userEvent.selectOptions(filtroPlan(), '4 por mes');
+    expect(nombres()).toEqual(['García, Ana', 'Benítez, Laura']);
+    await userEvent.type(buscador(), 'beni');
+    expect(nombres()).toEqual(['Benítez, Laura']);
+    // Mismo plan y búsqueda en otro día: nada.
+    await userEvent.selectOptions(filtroDia(), 'Lunes');
+    expect(screen.getByText('Ningún paciente coincide con la búsqueda')).toBeTruthy();
+    await userEvent.clear(buscador());
+    await userEvent.selectOptions(filtroPlan(), 'Todas');
+    expect(nombres()).toEqual(['Pérez, Carlos']);
+    await userEvent.selectOptions(filtroDia(), 'Todos los días');
+    expect(contador()).toBe('7 pacientes');
+  });
+
   it('los tres órdenes: A–Z, mayor y menor honorario', async () => {
     await abrirPacientes();
     expect(
@@ -196,6 +301,42 @@ describe('filtrarPacientes (puro)', () => {
   it('un paciente "Sin plan" solo aparece con "todos"', () => {
     expect(filtrarPacientes(base, '', 'semanal', 'apellido').map((x) => x.id)).toEqual(['a']);
     expect(filtrarPacientes(base, '', 'todos', 'apellido')).toHaveLength(3);
+  });
+
+  it("sin `dia` (por defecto 'todos') da lo mismo que pasar 'todos' explícito", () => {
+    const conDias: readonly PacientePanel[] = Object.freeze([
+      { ...p('a', 'Abril', 5000, 'semanal'), diaSemana: 0 },
+      { ...p('b', 'Bravo', 7000, 'mensual'), diaSemana: 5 },
+      p('c', 'Cruz', 9000, null),
+    ]);
+    for (const busqueda of ['', 'r', 'zzz']) {
+      for (const plan of ['todos', 'semanal', 'mensual']) {
+        for (const orden of ['apellido', 'mayor', 'menor'] as const) {
+          expect(
+            filtrarPacientes(conDias, busqueda, plan, orden).map((x) => x.id),
+            `${busqueda}/${plan}/${orden}`,
+          ).toEqual(filtrarPacientes(conDias, busqueda, plan, orden, 'todos').map((x) => x.id));
+        }
+      }
+    }
+    expect(filtrarPacientes(conDias, '', 'todos', 'apellido').map((x) => x.id)).toEqual([
+      'a',
+      'b',
+      'c',
+    ]);
+  });
+
+  it("`dia` como texto '0'..'6': domingo es '0' y un día sin pacientes da vacío", () => {
+    const conDias: readonly PacientePanel[] = Object.freeze([
+      { ...p('a', 'Abril', 5000, 'semanal'), diaSemana: 0 },
+      { ...p('b', 'Bravo', 7000, 'mensual'), diaSemana: 5 },
+      p('c', 'Cruz', 9000, null),
+    ]);
+    expect(filtrarPacientes(conDias, '', 'todos', 'apellido', '0').map((x) => x.id)).toEqual(['a']);
+    expect(filtrarPacientes(conDias, '', 'todos', 'apellido', '5').map((x) => x.id)).toEqual(['b']);
+    expect(filtrarPacientes(conDias, '', 'todos', 'apellido', '1').map((x) => x.id)).toEqual(['c']);
+    expect(filtrarPacientes(conDias, '', 'todos', 'apellido', '3')).toEqual([]);
+    expect(filtrarPacientes(conDias, '', 'mensual', 'apellido', '0')).toEqual([]);
   });
 
   it('búsqueda solo con espacios equivale a sin búsqueda', () => {

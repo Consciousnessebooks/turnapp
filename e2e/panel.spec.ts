@@ -280,7 +280,6 @@ test('sin conexión: la semana nueva muestra "Estás sin conexión" y carga sola
 test.describe('objetivos táctiles en 360 px', () => {
   test.use({ viewport: { width: 360, height: 800 } });
 
-  /** Controles visibles de menos de 44 × 44 px (WCAG 2.5.8 con el mínimo del proyecto). */
   /**
    * Mide los controles visibles con el umbral dado y devuelve cuántos midió y los que quedan por
    * debajo (WCAG 2.5.8 con el mínimo de 44 px del proyecto).

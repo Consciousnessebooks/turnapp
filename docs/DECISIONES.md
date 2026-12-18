@@ -103,6 +103,14 @@ _(agregá acá, la más nueva arriba)_
     - La RLS actual (`pac_all`, `turno_all` y `prof_update`, todas `ALL` sin `with_check` propio) no alcanza para un piloto con datos reales (auditor-seguridad, MEDIO). Hasta que se reconstruya, ningún paciente real.
     - `nombre_tutor` se baja solo para calcular `conTutor`: pasará a un booleano desde una vista o una RPC.
   - 1b-3c: el `<style>` en línea y los datos ficticios del admin legado.
+  - especialista-pwa-push (MEDIO):
+    - Antes de pasar a Cloudflare (Fase 1c), el CacheFirst de `/assets/` no tiene que guardar respuestas `text/html`: con `not_found_handling: "single-page-application"` un chunk inexistente devolvería `index.html` con 200. En Vercel no pasa.
+    - Sin red, `useCarga` puede pasar directo a "Estás sin conexión" sin pedir nada (hoy tarda unos 7 s por los reintentos). Se hace con la próxima vuelta del panel y se ajusta el e2e que fija 4 pedidos cortados.
+  - especialista-pwa-push (BAJO):
+    - e2e de panel sin red con el service worker activo;
+    - "Volver a intentar" de ErrorRuta sin red lleva a /inicio;
+    - el panel abre sin red solo si se visitó con red en esta versión del service worker;
+    - el chunk compartido `users-*.js` sigue en el precache.
 
 
 ### N-15 · 2026-12-17 · Fase 1b-3: partida en tres sub-PRs y router

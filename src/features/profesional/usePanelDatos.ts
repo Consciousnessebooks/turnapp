@@ -9,7 +9,10 @@ import {
 import { useCarga } from './useCarga';
 
 export interface DatosDelMes {
-  /** Día de hoy en Argentina ('AAAA-MM-DD'); si el panel se vuelve a dibujar después de medianoche, cambia y se recargan los datos. */
+  /**
+   * Día de hoy en Argentina ('AAAA-MM-DD'). Si el panel se vuelve a dibujar después de
+   * medianoche, cambia y se recargan los datos.
+   */
   hoy: string;
   pacientes: PacientePanel[];
   /** Turnos del mes de `hoy`, cancelados incluidos. */

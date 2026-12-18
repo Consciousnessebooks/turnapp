@@ -1,5 +1,11 @@
 import { defineConfig, devices } from '@playwright/test';
-import { PUERTO_PANEL, URL_PANEL } from './e2e/servidores.ts';
+import {
+  DIST_VITRINA,
+  PUERTO_PANEL,
+  PUERTO_VITRINA,
+  URL_PANEL,
+  URL_VITRINA,
+} from './e2e/servidores.ts';
 
 // Humo de la Fase 1a: build de producción servido con `vite preview`, sin
 // variables de Supabase (la app no crea cliente y el login muestra un error
@@ -48,10 +54,14 @@ export default defineConfig({
         VITE_SUPABASE_ANON_KEY: '',
         // Sin contacto comercial: "Quiero usar TURNAPP" no aparece (el caso con número va en unit).
         VITE_CONTACTO_WHATSAPP: '',
+        // Build de producción: sin vitrina aunque el entorno tenga estas variables (§4.11).
+        // e2e/vitrina.spec.ts revisa que dist/ no la contenga.
+        TURNAPP_VITRINA: '',
+        VERCEL_ENV: '',
       },
     },
     {
-      command: `npx vite build --outDir ${DIST_PANEL} --emptyOutDir && npx vite preview --outDir ${DIST_PANEL} --port ${PUERTO_PANEL} --strictPort --bypass-lock`,
+      command: `npx vite build --outDir ${DIST_PANEL} --emptyOutDir --bypass-lock && npx vite preview --outDir ${DIST_PANEL} --port ${PUERTO_PANEL} --strictPort --bypass-lock`,
       url: URL_PANEL,
       reuseExistingServer: false,
       timeout: 120_000,
@@ -60,6 +70,23 @@ export default defineConfig({
         // llega: e2e/vigilancia.ts los intercepta. La clave es ficticia y no es secreta.
         VITE_SUPABASE_URL: 'https://hszobstcatbyzijbdnpv.supabase.co',
         VITE_SUPABASE_ANON_KEY: 'sb_publishable_e2e_ficticia_sin_acceso',
+        VITE_CONTACTO_WHATSAPP: '',
+        TURNAPP_VITRINA: '',
+        VERCEL_ENV: '',
+      },
+    },
+    {
+      // Vitrina /vitrina/* (§4.11, N-18): mismo build de producción pero con TURNAPP_VITRINA=1,
+      // sin variables de Supabase (la vitrina usa su cliente ficticio), en otra carpeta y puerto.
+      command: `npx vite build --outDir ${DIST_VITRINA} --emptyOutDir --bypass-lock && npx vite preview --outDir ${DIST_VITRINA} --port ${String(PUERTO_VITRINA)} --strictPort --bypass-lock`,
+      url: URL_VITRINA,
+      reuseExistingServer: false,
+      timeout: 120_000,
+      env: {
+        TURNAPP_VITRINA: '1',
+        VERCEL_ENV: '',
+        VITE_SUPABASE_URL: '',
+        VITE_SUPABASE_ANON_KEY: '',
         VITE_CONTACTO_WHATSAPP: '',
       },
     },

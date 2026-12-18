@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import { clienteDelPanel, fijarAhora, montarPanel, PROF, TURNOS } from '../../test/fixturesPanel';
 import { MSG_SIN_CLIENTE } from './ContenidoTab';
+import { MENSAJE_SIN_CONEXION } from './useCarga';
 
 // Panel del profesional (§4.5, N-16) con un cliente falso por el contexto de sesión y el reloj
 // fijo en el martes 15/12/2026 10:30 de Buenos Aires.
@@ -366,5 +367,133 @@ describe('Pestaña Hoy: vacíos de los detalles', () => {
     await esperarHoy();
     await userEvent.click(screen.getByRole('button', { name: nombre('Total del mes: $ 8.500') }));
     expect(screen.getByRole('dialog').textContent).toContain('1 sesión en diciembre de 2026');
+  });
+});
+
+describe('Panel: título, navegación y sin conexión', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('las pestañas están dentro de <nav aria-label="Panel">, separado de la navegación "Cuenta"', async () => {
+    fijarAhora();
+    montarPanel('hoy', clienteDelPanel().cliente);
+    await esperarHoy();
+    const navPanel = screen.getByRole('navigation', { name: 'Panel' });
+    expect(within(navPanel).getByRole('tablist', { name: 'Secciones del panel' })).toBeTruthy();
+    expect(within(navPanel).getAllByRole('tab')).toHaveLength(4);
+    expect(within(navPanel).queryByRole('link', { name: 'Configuración' })).toBeNull();
+    expect(screen.getAllByRole('navigation').map((n) => n.getAttribute('aria-label'))).toEqual([
+      'Cuenta',
+      'Panel',
+    ]);
+  });
+
+  it('Configuración no tiene el <nav> de pestañas', () => {
+    fijarAhora();
+    montarPanel('configuracion', clienteDelPanel().cliente);
+    expect(screen.queryByRole('navigation', { name: 'Panel' })).toBeNull();
+  });
+
+  it.each([
+    ['hoy', 'Buen día'],
+    ['agenda', 'Agenda'],
+    ['pacientes', 'Pacientes'],
+  ] as const)('/panel/%s mientras carga: un solo h1 "%s" y el estado de carga', (tab, titulo) => {
+    fijarAhora();
+    montarPanel(tab, clienteDelPanel().cliente);
+    const h1 = screen.getAllByRole('heading', { level: 1 });
+    expect(h1.map((h) => h.textContent)).toEqual([titulo]);
+    expect(screen.getByRole('status').textContent).toBe('Cargando tus datos...');
+  });
+
+  it.each([
+    ['hoy', 'Buen día'],
+    ['agenda', 'Agenda'],
+    ['pacientes', 'Pacientes'],
+  ] as const)('/panel/%s con error: un solo h1 "%s" y la alerta', async (tab, titulo) => {
+    fijarAhora();
+    const falso = clienteDelPanel();
+    falso.responder('pacientes', { data: null, error: { message: 'x', code: '500' } });
+    montarPanel(tab, falso.cliente);
+    const alerta = await screen.findByRole('alert');
+    expect(alerta.textContent).toContain(ERROR_DATOS);
+    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual([
+      titulo,
+    ]);
+  });
+
+  it.each([
+    ['hoy', 'Buen día'],
+    ['agenda', 'Agenda'],
+    ['pacientes', 'Pacientes'],
+  ] as const)('/panel/%s sin cliente: h1 "%s" y el mensaje sin conexión', (tab, titulo) => {
+    fijarAhora();
+    montarPanel(tab, null);
+    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual([
+      titulo,
+    ]);
+    expect(screen.getByRole('alert').textContent).toContain(MSG_SIN_CLIENTE);
+  });
+
+  it('el saludo del h1 en carga sigue la hora argentina (23:30 → "Buenas noches")', () => {
+    fijarAhora('2026-12-16T02:30:00Z');
+    montarPanel('hoy', clienteDelPanel().cliente);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Buenas noches');
+  });
+
+  it('sin conexión: "Estás sin conexión", ícono decorativo, texto de ayuda y sin detalle técnico', async () => {
+    fijarAhora();
+    const red = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    const falso = clienteDelPanel();
+    falso.responder('pacientes', {
+      data: null,
+      error: { message: 'TypeError: Failed to fetch', code: '' },
+    });
+    montarPanel('hoy', falso.cliente);
+    const alerta = await screen.findByRole('alert');
+    expect(within(alerta).getByText(MENSAJE_SIN_CONEXION)).toBeTruthy();
+    expect(alerta.textContent).toContain(
+      'Cuando vuelvas a tener internet, cargamos tus datos solos. También podés tocar "Volver a intentar".',
+    );
+    expect(alerta.textContent).not.toContain(ERROR_DATOS);
+    expect(document.body.textContent).not.toMatch(/Failed to fetch|TypeError/);
+    const icono = alerta.querySelector('svg');
+    expect(icono?.getAttribute('aria-hidden')).toBe('true');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Buen día');
+
+    // Vuelve la red: carga sola, sin tocar el botón.
+    red.mockReturnValue(true);
+    act(() => {
+      window.dispatchEvent(new Event('online'));
+    });
+    await screen.findByRole('button', { name: 'Turnos hoy: 2' });
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(falso.consultas.filter((c) => c.tabla === 'pacientes')).toHaveLength(2);
+  });
+
+  it('sin conexión, "Volver a intentar" también pide de nuevo', async () => {
+    fijarAhora();
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    const falso = clienteDelPanel();
+    falso.responder('pacientes', { data: null, error: { message: 'Failed to fetch', code: '' } });
+    montarPanel('agenda', falso.cliente);
+    const alerta = await screen.findByRole('alert');
+    expect(within(alerta).getByText(MENSAJE_SIN_CONEXION)).toBeTruthy();
+    await userEvent.click(within(alerta).getByRole('button', { name: 'Volver a intentar' }));
+    await screen.findByRole('heading', { level: 2, name: 'martes 15 de diciembre · 2 turnos' });
+    expect(falso.consultas.filter((c) => c.tabla === 'pacientes')).toHaveLength(2);
+  });
+
+  it('error con conexión: sin el ícono ni el texto de "sin conexión"', async () => {
+    fijarAhora();
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+    const falso = clienteDelPanel();
+    falso.responder('pacientes', { data: null, error: { message: 'x', code: '500' } });
+    montarPanel('hoy', falso.cliente);
+    const alerta = await screen.findByRole('alert');
+    expect(alerta.textContent).toContain(ERROR_DATOS);
+    expect(alerta.textContent).not.toContain('Cuando vuelvas a tener internet');
+    expect(alerta.querySelector('svg')).toBeNull();
   });
 });

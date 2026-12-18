@@ -1,4 +1,4 @@
-import type { Page, Request } from '@playwright/test';
+import type { BrowserContext, Page, Request } from '@playwright/test';
 import { test, expect } from './vigilancia';
 import { URL_PANEL } from './servidores';
 import {
@@ -44,8 +44,9 @@ function registrarPedidos(page: Page): Request[] {
   return pedidos;
 }
 
-async function abrir(page: Page, ruta: string) {
-  await page.clock.setFixedTime(AHORA);
+async function abrir(page: Page, ruta: string, reloj: 'fijo' | 'instalado' = 'fijo') {
+  if (reloj === 'fijo') await page.clock.setFixedTime(AHORA);
+  else await page.clock.install({ time: AHORA });
   await page.addInitScript(
     ([clave, sesion]) => {
       localStorage.setItem(clave, sesion);
@@ -53,6 +54,53 @@ async function abrir(page: Page, ruta: string) {
     [CLAVE_SESION, sesionFalsa()] as const,
   );
   await page.goto(ruta);
+}
+
+const ERROR_SIN_RED = 'console.error: Failed to load resource: net::ERR_INTERNET_DISCONNECTED';
+
+/**
+ * Corta la red del contexto. Playwright atiende `page.route` antes que la emulación offline, así
+ * que el Supabase falso respondería igual: mientras dure el corte, los pedidos a Supabase se
+ * abortan como sin internet. Chromium anota cada pedido abortado en la consola
+ * (`ERROR_SIN_RED`); esos, y solo esos, los descuenta `volverLaRed` de la vigilancia, después de
+ * comprobar que son exactamente tantos como los pedidos que cortó el test. Cualquier otro error o
+ * warning sigue haciendo fallar el test.
+ */
+async function cortarRed(page: Page, context: BrowserContext, vigilancia: string[]) {
+  let sinRed = true;
+  let cortados = 0;
+  await page.route(/supabase\.(co|in)/, async (ruta) => {
+    if (!sinRed) {
+      await ruta.fallback();
+      return;
+    }
+    cortados += 1;
+    await ruta.abort('internetdisconnected');
+  });
+  await context.setOffline(true);
+  return {
+    cortados: () => cortados,
+    volverLaRed: async () => {
+      sinRed = false;
+      await context.setOffline(false);
+      await expect.poll(() => vigilancia.filter((p) => p === ERROR_SIN_RED).length).toBe(cortados);
+      expect(cortados, 'el test tiene que haber cortado algún pedido').toBeGreaterThan(0);
+      for (let i = vigilancia.length - 1; i >= 0; i--) {
+        if (vigilancia[i] === ERROR_SIN_RED) vigilancia.splice(i, 1);
+      }
+    },
+  };
+}
+
+/**
+ * postgrest-js reintenta los GET que fallan por red 3 veces (1 s, 2 s y 4 s) antes de devolver el
+ * error. Con el reloj instalado, se adelanta de a 1 s hasta que aparece la alerta.
+ */
+async function esperarAlertaAdelantandoReloj(page: Page, texto: string) {
+  await expect(async () => {
+    await page.clock.runFor(1000);
+    await expect(page.getByRole('alert')).toContainText(texto, { timeout: 100 });
+  }).toPass({ timeout: 15_000 });
 }
 
 async function sinDesborde(page: Page) {
@@ -150,8 +198,12 @@ test('Agenda: semana siguiente y anterior piden el rango nuevo de la semana', as
     'martes 15 de diciembre · 2 turnos',
   );
   await expect(
-    page.getByRole('button', { name: 'martes 15 de diciembre, hoy, con turnos' }),
+    page.getByRole('button', {
+      name: 'mar 15, martes 15 de diciembre, hoy, con turnos',
+      exact: true,
+    }),
   ).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('14 al 20 de diciembre', { exact: true })).toBeVisible();
 
   const siguiente = page.waitForRequest(
     (r) => r.url().includes('/rest/v1/turnos') && r.url().includes('fecha=gte.2026-12-21'),
@@ -164,6 +216,10 @@ test('Agenda: semana siguiente y anterior piden el rango nuevo de la semana', as
     'lunes 21 de diciembre · 0 turnos',
   );
   await expect(page.getByText('Sin turnos este día')).toBeVisible();
+  await expect(page.getByText('21 al 27 de diciembre', { exact: true })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Semana del' })).toHaveText(
+    'Semana del 21 al 27 de diciembre',
+  );
 
   const anterior = page.waitForRequest(
     (r) => r.url().includes('/rest/v1/turnos') && r.url().includes('fecha=gte.2026-12-07'),
@@ -171,11 +227,134 @@ test('Agenda: semana siguiente y anterior piden el rango nuevo de la semana', as
   await page.getByRole('button', { name: 'Semana anterior' }).click();
   await page.getByRole('button', { name: 'Semana anterior' }).click();
   await anterior;
-  await page.getByRole('button', { name: 'martes 8 de diciembre, con turnos' }).click();
+  await page
+    .getByRole('button', { name: 'mar 8, martes 8 de diciembre, con turnos', exact: true })
+    .click();
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(
     'martes 8 de diciembre · 1 turno',
   );
+  await expect(page.getByRole('status').filter({ hasText: 'diciembre' })).toHaveText(
+    'martes 8 de diciembre',
+  );
   expect(pedidos.every((p) => p.method() === 'GET' || p.method() === 'OPTIONS')).toBe(true);
+});
+
+test('sin conexión: la semana nueva muestra "Estás sin conexión" y carga sola al volver la red', async ({
+  page,
+  context,
+  vigilancia,
+}) => {
+  const pedidos = registrarPedidos(page);
+  await abrir(page, '/panel/agenda', 'instalado');
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(
+    'martes 15 de diciembre · 2 turnos',
+  );
+  const corte = await cortarRed(page, context, vigilancia);
+  expect(await page.evaluate(() => navigator.onLine)).toBe(false);
+  await page.getByRole('button', { name: 'Semana siguiente' }).click();
+  await esperarAlertaAdelantandoReloj(page, 'Estás sin conexión');
+  // El pedido original y los 3 reintentos de postgrest-js.
+  expect(corte.cortados()).toBe(4);
+  const alerta = page.getByRole('alert');
+  await expect(alerta).toContainText('Cuando vuelvas a tener internet, cargamos tus datos solos.');
+  await expect(alerta.getByRole('button', { name: 'Volver a intentar' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Agenda' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('lunes 21 de diciembre');
+  await expect(page.getByRole('main')).not.toContainText(/fetch|TypeError|ERR_/);
+  await sinDesborde(page);
+
+  const recuperacion = page.waitForResponse(
+    (r) => r.url().includes('/rest/v1/turnos') && r.url().includes('fecha=gte.2026-12-21'),
+  );
+  await corte.volverLaRed();
+  // Sin tocar "Volver a intentar": el evento online dispara el pedido.
+  expect((await recuperacion).status()).toBe(200);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(
+    'lunes 21 de diciembre · 0 turnos',
+  );
+  await expect(page.getByText('Sin turnos este día')).toBeVisible();
+  expect(pedidos.every((p) => p.method() === 'GET' || p.method() === 'OPTIONS')).toBe(true);
+});
+
+test.describe('objetivos táctiles en 360 px', () => {
+  test.use({ viewport: { width: 360, height: 800 } });
+
+  /** Controles visibles de menos de 44 × 44 px (WCAG 2.5.8 con el mínimo del proyecto). */
+  /**
+   * Mide los controles visibles con el umbral dado y devuelve cuántos midió y los que quedan por
+   * debajo (WCAG 2.5.8 con el mínimo de 44 px del proyecto).
+   */
+  async function medirObjetivos(page: Page, minimo = 44) {
+    return page.evaluate((min) => {
+      const visibles = [
+        ...document.querySelectorAll(
+          'a[href], button, input, select, textarea, summary, [role="tab"], [role="button"], [tabindex]:not([tabindex="-1"])',
+        ),
+      ].filter((el) => {
+        const caja = el.getBoundingClientRect();
+        return caja.width > 0 && caja.height > 0 && getComputedStyle(el).visibility !== 'hidden';
+      });
+      const chicos = visibles
+        .filter((el) => {
+          const caja = el.getBoundingClientRect();
+          return caja.width < min - 0.01 || caja.height < min - 0.01;
+        })
+        .map((el) => {
+          const caja = el.getBoundingClientRect();
+          const nombre =
+            el.getAttribute('aria-label') ?? (el.textContent || '').trim().slice(0, 30);
+          return `${el.tagName.toLowerCase()} "${nombre}" ${caja.width.toFixed(1)}×${caja.height.toFixed(1)}`;
+        });
+      return { medidos: visibles.length, chicos };
+    }, minimo);
+  }
+
+  async function chicos(page: Page) {
+    const { medidos, chicos: lista } = await medirObjetivos(page);
+    // Cabecera (Configuración, Salir), 4 pestañas, 2 flechas y 7 días como mínimo.
+    expect(medidos, 'controles medidos').toBeGreaterThanOrEqual(15);
+    return lista;
+  }
+
+  test('Agenda: ningún objetivo táctil mide menos de 44 px', async ({ page }) => {
+    await abrir(page, '/panel/agenda');
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText(
+      'martes 15 de diciembre · 2 turnos',
+    );
+    expect(await page.evaluate(() => window.innerWidth)).toBe(360);
+    // Que la medición vea los controles de la Agenda (no una página vacía).
+    const tira = page.getByRole('group', { name: 'Días de la semana' }).getByRole('button');
+    await expect(tira).toHaveCount(7);
+    expect(await chicos(page)).toEqual([]);
+    // Control de la medición: con un umbral imposible, todo queda por debajo.
+    const control = await medirObjetivos(page, 10_000);
+    expect(control.chicos).toHaveLength(control.medidos);
+
+    // También con otra semana y otro día elegidos.
+    await page.getByRole('button', { name: 'Semana siguiente' }).click();
+    await expect(page.getByText('Sin turnos este día')).toBeVisible();
+    expect(await chicos(page)).toEqual([]);
+  });
+
+  test('Agenda con error: "Volver a intentar" tampoco mide menos de 44 px', async ({
+    page,
+    context,
+    vigilancia,
+  }) => {
+    await abrir(page, '/panel/agenda', 'instalado');
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText(
+      'martes 15 de diciembre · 2 turnos',
+    );
+    const corte = await cortarRed(page, context, vigilancia);
+    await page.getByRole('button', { name: 'Semana siguiente' }).click();
+    await esperarAlertaAdelantandoReloj(page, 'Estás sin conexión');
+    expect(await chicos(page)).toEqual([]);
+    const recuperacion = page.waitForResponse((r) => r.url().includes('fecha=gte.2026-12-21'));
+    await corte.volverLaRed();
+    await recuperacion;
+    await expect(page.getByText('Sin turnos este día')).toBeVisible();
+  });
 });
 
 test('Pacientes: busca sin acentos, filtra por "Sesiones por mes" y muestra Tutor y De baja', async ({

@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MENSAJE_SIN_CONEXION } from './useCarga';
 import { clienteDelPanel, fijarAhora, montarPanel, PROF, TURNOS } from '../../test/fixturesPanel';
 import { diferida, type Consulta, type RespuestaConsulta } from '../../test/clienteSupabaseFalso';
 
@@ -11,6 +12,7 @@ import { diferida, type Consulta, type RespuestaConsulta } from '../../test/clie
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 const ERROR_DATOS = 'No pudimos cargar tus datos. Revisá la conexión y volvé a intentar.';
@@ -171,7 +173,11 @@ describe('Pestaña Agenda', () => {
     await screen.findByRole('heading', { level: 2, name: 'martes 15 de diciembre · 2 turnos' });
 
     await userEvent.click(screen.getByRole('button', { name: 'Semana siguiente' }));
-    expect(screen.getAllByRole('status').map((s) => s.textContent)).toContain('Cargando turnos...');
+    // Exactamente dos regiones vivas: el anuncio de la semana nueva y la carga de sus turnos.
+    expect(screen.getAllByRole('status').map((s) => s.textContent)).toEqual([
+      'Semana del 21 al 27 de diciembre',
+      'Cargando turnos...',
+    ]);
     await userEvent.click(screen.getByRole('button', { name: 'Semana anterior' }));
     await screen.findByRole('heading', { level: 2, name: 'lunes 14 de diciembre · 0 turnos' });
 
@@ -236,5 +242,87 @@ describe('Pestaña Agenda', () => {
     expect(diasDeLaTira()[6]?.getAttribute('aria-label')).toBe(
       'dom 20, domingo 20 de diciembre, hoy',
     );
+  });
+
+  it('muestra la semana como texto: mismo mes, cruce de mes y cruce de año con los dos años', async () => {
+    await abrirAgenda();
+    expect(screen.getByText('14 al 20 de diciembre')).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Semana siguiente' }));
+    expect(screen.getByText('21 al 27 de diciembre')).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Semana siguiente' }));
+    expect(screen.getByText('28 de diciembre de 2026 al 3 de enero de 2027')).toBeTruthy();
+    for (let i = 0; i < 5; i++) {
+      await userEvent.click(screen.getByRole('button', { name: 'Semana anterior' }));
+    }
+    expect(screen.getByText('23 al 29 de noviembre')).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Semana siguiente' }));
+    expect(screen.getByText('30 de noviembre al 6 de diciembre')).toBeTruthy();
+  });
+
+  /** Región viva oculta (role="status") que anuncia los cambios de semana y de día. */
+  const anuncio = () => screen.getAllByRole('status')[0]?.textContent;
+
+  it('anuncio accesible: vacío al abrir; dice la semana nueva al cambiar y la fecha al elegir día', async () => {
+    await abrirAgenda();
+    // Con la semana ya cargada, la única región viva es el anuncio, y al abrir no dice nada.
+    expect(screen.getAllByRole('status')).toHaveLength(1);
+    expect(anuncio()).toBe('');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Semana siguiente' }));
+    expect(anuncio()).toBe('Semana del 21 al 27 de diciembre');
+    await screen.findByText('Sin turnos este día');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Semana siguiente' }));
+    expect(anuncio()).toBe('Semana del 28 de diciembre de 2026 al 3 de enero de 2027');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Semana anterior' }));
+    expect(anuncio()).toBe('Semana del 21 al 27 de diciembre');
+
+    await userEvent.click(screen.getByRole('button', { name: 'jue 24, jueves 24 de diciembre' }));
+    expect(anuncio()).toBe('jueves 24 de diciembre');
+    // El anuncio no lleva cantidades que todavía pueden estar cargando.
+    expect(anuncio()).not.toMatch(/turno/);
+  });
+
+  it('el anuncio está oculto a la vista pero no con display:none ni aria-hidden', async () => {
+    await abrirAgenda();
+    const region = screen.getAllByRole('status')[0];
+    expect(region?.getAttribute('aria-hidden')).toBeNull();
+    expect(region?.hasAttribute('hidden')).toBe(false);
+    expect(region?.className).toMatch(/oculto/);
+  });
+
+  it('la tira de días queda fuera de la fila de flechas y del texto de la semana', async () => {
+    await abrirAgenda();
+    const anterior = screen.getByRole('button', { name: 'Semana anterior' });
+    expect(anterior.parentElement?.contains(tira())).toBe(false);
+    expect(anterior.parentElement?.textContent).toContain('14 al 20 de diciembre');
+  });
+
+  it('sin conexión al pedir la semana: "Estás sin conexión" y al volver la red carga sola', async () => {
+    fijarAhora();
+    const red = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+    const falso = clienteDelPanel();
+    montarPanel('agenda', falso.cliente);
+    await screen.findByRole('heading', { level: 2, name: 'martes 15 de diciembre · 2 turnos' });
+    // Se corta la red: la semana siguiente falla.
+    red.mockReturnValue(false);
+    falso.responder('turnos', { data: null, error: { message: 'Failed to fetch', code: '' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Semana siguiente' }));
+    const alerta = await screen.findByRole('alert');
+    expect(within(alerta).getByText(MENSAJE_SIN_CONEXION)).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/Failed to fetch/);
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('lunes 21 de diciembre');
+    expect(screen.getByRole('heading', { level: 1, name: 'Agenda' })).toBeTruthy();
+    const pedidos = rangosDeTurnos(falso.consultas).length;
+
+    red.mockReturnValue(true);
+    act(() => {
+      window.dispatchEvent(new Event('online'));
+    });
+    expect(await screen.findByText('Sin turnos este día')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(rangosDeTurnos(falso.consultas)).toHaveLength(pedidos + 1);
+    expect(rangosDeTurnos(falso.consultas).at(-1)).toEqual(semana('2026-12-21', '2026-12-27'));
   });
 });

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { diferida } from '../../test/clienteSupabaseFalso';
 import { ErrorDatosPanel } from '../../services/panel';
-import { useCarga } from './useCarga';
+import { MENSAJE_SIN_CONEXION, useCarga } from './useCarga';
 
 afterEach(cleanup);
 
@@ -181,5 +181,134 @@ describe('useCarga', () => {
       await d.promesa;
     });
     expect(error).not.toHaveBeenCalled();
+  });
+});
+
+describe('useCarga sin conexión', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const conConexion = (valor: boolean) =>
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(valor);
+  const volverLaRed = () => {
+    act(() => {
+      window.dispatchEvent(new Event('online'));
+    });
+  };
+
+  it('el mensaje es exactamente "Estás sin conexión"', () => {
+    expect(MENSAJE_SIN_CONEXION).toBe('Estás sin conexión');
+  });
+
+  it.each([
+    ['TypeError de red', new TypeError('Failed to fetch')],
+    ['ErrorDatosPanel', new ErrorDatosPanel()],
+    ['Error con detalle técnico', new Error('JWT expired user=abc@x.com')],
+  ])('offline + %s → "Estás sin conexión", sinConexion true y sin detalle', async (_c, error) => {
+    conConexion(false);
+    const { result } = renderHook(() => useCarga('a', () => Promise.reject(error)));
+    await waitFor(() => {
+      expect(result.current.estado).toBe('error');
+    });
+    expect(result.current).toEqual({
+      estado: 'error',
+      mensaje: MENSAJE_SIN_CONEXION,
+      sinConexion: true,
+      reintentar: result.current.reintentar,
+    });
+  });
+
+  it('con conexión, un error no se marca como sin conexión', async () => {
+    conConexion(true);
+    const { result } = renderHook(() =>
+      useCarga('a', () => Promise.reject(new TypeError('Failed to fetch'))),
+    );
+    await waitFor(() => {
+      expect(result.current.estado).toBe('error');
+    });
+    expect(result.current).toMatchObject({ mensaje: GENERICO, sinConexion: false });
+  });
+
+  it('al volver la red (evento online) reintenta solo una vez y muestra los datos', async () => {
+    const red = conConexion(false);
+    const respuestas = [Promise.reject(new TypeError('Failed to fetch')), Promise.resolve('ok')];
+    respuestas[0]?.catch(() => undefined);
+    const cargar = vi.fn(() => respuestas.shift() ?? Promise.resolve('de más'));
+    const { result } = renderHook(() => useCarga('a', cargar));
+    await waitFor(() => {
+      expect(result.current).toMatchObject({ estado: 'error', sinConexion: true });
+    });
+    expect(cargar).toHaveBeenCalledTimes(1);
+    red.mockReturnValue(true);
+    volverLaRed();
+    expect(result.current.estado).toBe('cargando');
+    await waitFor(() => {
+      expect(result.current).toMatchObject({ estado: 'ok', datos: 'ok' });
+    });
+    expect(cargar).toHaveBeenCalledTimes(2);
+    // Con datos, otro "online" no vuelve a pedir.
+    volverLaRed();
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(cargar).toHaveBeenCalledTimes(2);
+    expect(result.current).toMatchObject({ estado: 'ok', datos: 'ok' });
+  });
+
+  it('si al volver la red el reintento falla otra vez, el próximo "online" vuelve a intentar', async () => {
+    const red = conConexion(false);
+    const fallo = () => {
+      const p = Promise.reject(new TypeError('Failed to fetch'));
+      p.catch(() => undefined);
+      return p;
+    };
+    const respuestas = [fallo(), fallo(), Promise.resolve('tercera')];
+    const cargar = vi.fn(() => respuestas.shift() ?? Promise.resolve('de más'));
+    const { result } = renderHook(() => useCarga('a', cargar));
+    await waitFor(() => {
+      expect(result.current.estado).toBe('error');
+    });
+    volverLaRed();
+    await waitFor(() => {
+      expect(result.current).toMatchObject({ estado: 'error', sinConexion: true });
+    });
+    expect(cargar).toHaveBeenCalledTimes(2);
+    red.mockReturnValue(true);
+    volverLaRed();
+    await waitFor(() => {
+      expect(result.current).toMatchObject({ estado: 'ok', datos: 'tercera' });
+    });
+    expect(cargar).toHaveBeenCalledTimes(3);
+  });
+
+  it('mientras carga o con datos, "online" no dispara pedidos', async () => {
+    const d = diferida<string>();
+    const cargar = vi.fn(() => d.promesa);
+    const { result } = renderHook(() => useCarga('a', cargar));
+    volverLaRed();
+    expect(cargar).toHaveBeenCalledTimes(1);
+    expect(result.current.estado).toBe('cargando');
+    await act(async () => {
+      d.resolver('x');
+      await d.promesa;
+    });
+    volverLaRed();
+    expect(cargar).toHaveBeenCalledTimes(1);
+  });
+
+  it('desmontado con error: "online" no vuelve a pedir y se quita el listener', async () => {
+    conConexion(false);
+    const quitar = vi.spyOn(window, 'removeEventListener');
+    const cargar = vi.fn(() => Promise.reject(new TypeError('Failed to fetch')));
+    const { result, unmount } = renderHook(() => useCarga('a', cargar));
+    await waitFor(() => {
+      expect(result.current.estado).toBe('error');
+    });
+    unmount();
+    expect(quitar).toHaveBeenCalledWith('online', expect.any(Function));
+    window.dispatchEvent(new Event('online'));
+    await Promise.resolve();
+    expect(cargar).toHaveBeenCalledTimes(1);
   });
 });

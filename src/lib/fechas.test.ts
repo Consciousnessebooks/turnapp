@@ -13,6 +13,7 @@ import {
   rangoDelMes,
   saludoPorHora,
   sumarDias,
+  textoDeSemana,
 } from './fechas';
 
 // Fechas del panel (§3.6): "hoy" y la hora salen de America/Argentina/Buenos_Aires (UTC-3, sin
@@ -169,5 +170,42 @@ describe('textos de fecha (sin abreviar para pacientes)', () => {
       'sábado',
     ]);
     for (const fuera of [-1, 7, 8, 1.5, Number.NaN, 100]) expect(nombreDeDia(fuera)).toBe('');
+  });
+});
+
+describe('textoDeSemana (lunes a domingo, sin abreviar)', () => {
+  it.each([
+    ['mismo mes', '2026-12-14', '14 al 20 de diciembre'],
+    ['mismo mes, empieza el 1', '2027-02-01', '1 al 7 de febrero'],
+    ['febrero de 2027 termina el domingo 28', '2027-02-22', '22 al 28 de febrero'],
+    ['cruce de mes', '2026-11-30', '30 de noviembre al 6 de diciembre'],
+    ['cruce de mes con el 29/02/2028', '2028-02-28', '28 de febrero al 5 de marzo'],
+    ['cruce de mes de 30 días', '2027-06-28', '28 de junio al 4 de julio'],
+    ['cruce de año: los dos años', '2026-12-28', '28 de diciembre de 2026 al 3 de enero de 2027'],
+    ['31 de diciembre en domingo: no cruza el año', '2028-12-25', '25 al 31 de diciembre'],
+    ['primera semana entera de enero', '2027-01-04', '4 al 10 de enero'],
+  ])('%s: %s → "%s"', (_caso, lunes, esperado) => {
+    expect(diaDeSemana(lunes)).toBe(1);
+    expect(textoDeSemana(lunes)).toBe(esperado);
+  });
+
+  it('60 semanas seguidas: sin abreviar, año solo si cambia, mes solo si cambia', () => {
+    for (let i = 0; i < 60; i++) {
+      const lunes = sumarDias('2026-11-02', i * 7);
+      const domingo = sumarDias(lunes, 6);
+      const texto = textoDeSemana(lunes);
+      expect(texto).not.toMatch(/[.,]/);
+      expect(texto).toMatch(/^\d{1,2}( de [a-z]+( de \d{4})?)? al \d{1,2} de [a-z]+( de \d{4})?$/);
+      expect(texto.startsWith(`${String(numeroDeDia(lunes))} `)).toBe(true);
+      const cambiaAnio = lunes.slice(0, 4) !== domingo.slice(0, 4);
+      const cambiaMes = lunes.slice(0, 7) !== domingo.slice(0, 7);
+      expect(
+        texto.endsWith(
+          cambiaAnio ? mesYAnio(domingo) : (mesYAnio(domingo).split(' de ')[0] ?? '?'),
+        ),
+      ).toBe(true);
+      expect(/\d{4}/.test(texto)).toBe(cambiaAnio);
+      expect(texto.split(' de ').length - 1).toBe(cambiaAnio ? 4 : cambiaMes ? 2 : 1);
+    }
   });
 });

@@ -1,9 +1,9 @@
 # PROGRESO — TURNAPP
-Actualizado: 2026-12-18 (hora Argentina) — 1b-3c-2: vitrina hecha, sigue el portal
+Actualizado: 2026-12-18 (hora Argentina) — 1b-3c-2 lista para revisión de Martín
 Fase actual: 1b-3c-2 — Vitrina y portal con datos de la vitrina (N-17)
 Rama de trabajo: claude/stoic-ride-yk4por (base: 5765ef2)
-PR abierto: ninguno
-Último commit verificado: 2fd1300 — npm ci, lint, typecheck, 980 unit, build (precache 11 entradas, 534,36 KiB), size 88,05/120 · 143,37/150 · 159,2/200 kB, e2e 228/228, audit high 0, gitleaks árbol y rango 5765ef2..HEAD limpios, secretos OK, exit 0 (.verificacion/2fd1300/)
+PR abierto: 1b-3c-2 (ver la lista de PRs; se completa el número al abrirlo)
+Último commit verificado: 3863f40 — npm ci, lint, typecheck, 980 unit, build (precache 11 entradas, 534,36 KiB), size 88,05/120 · 143,37/150 · 159,2/200 kB, e2e 228/228, audit high 0, gitleaks árbol y rango 5765ef2..HEAD limpios, secretos OK, exit 0 (.verificacion/3863f40/)
 ## Arranque (terminado 2026-11-16)
 - [x] 1. CLAUDE.md cargado; los 7 subagentes aparecen en la herramienta de agentes
 - [x] 2. `bash .claude/hooks/probar-guardia.sh` → "TODAS LAS PRUEBAS PASARON (118 casos)", exit 0. `git push origin main` real → "BLOQUEADO por .claude/hooks/guardia.sh: push a main prohibido"
@@ -37,10 +37,10 @@ PR abierto: ninguno
 - [x] 2. Pantallas del portal (§4.6) con datos de la vitrina; `/p` real sigue sin acceso hasta la Fase 5 — 51b7bb9: prettier, lint, typecheck 0; 916 unit; build 0 sin "vitrina" en `dist/`; Playwright 360, 1280 y zoom 200 % sin errores de consola ni CSP, axe sin serious/critical (frontend-ux)
 - [x] 3. `screenshots` del manifest — 574fdd0: lint, typecheck 0; 917 unit; build 0, precache 11 entradas 534,36 KiB (las capturas no entran)
 - [x] 4. Tests de qa-testing — 2fd1300: 63 unit y 18 e2e nuevos (conVitrina, portal, fechas en zona, vitrina con y sin build de previews; dist de producción sin rastros de src/dev)
-- [ ] 5. Puerta de revisión
+- [x] 5. Puerta de revisión — 6 APROBADO en 2fd1300 (revisor-codigo, auditor-seguridad, frontend-ux, especialista-pwa-push, qa-testing, producto-negocio); ajustes en 3863f40 (N-18)
 - [ ] 6. PR, CI verde y merge
 ## Próximo paso
-Paso 5 de la 1b-3c-2: puerta de revisión (5 revisores más producto-negocio por fin de la 1b).
+Paso 6 de la 1b-3c-2: PR abierto, esperar CI y el merge de Martín. Después: Fase 1c según §9.
 ## Esperando a Martín
 - Nada por ahora. M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
 ## Decisiones pendientes de Martín

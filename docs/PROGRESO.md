@@ -3,7 +3,7 @@ Actualizado: 2026-12-17 (hora Argentina) — 1b-3b mergeada (#11) y verificada e
 Fase actual: 1b-3c-1 — Admin propio y CSP estricta (N-17)
 Rama de trabajo: claude/stoic-ride-yk4por (base: f778952)
 PR abierto: ninguno
-Último commit verificado: 7dead68 — npm ci, lint, typecheck (3 tsconfig), 836 unit, build, size 87,97/120 · 143,29/150 · 158,83/200 kB, e2e 140/140, audit high 0, gitleaks rango y árbol limpios, secretos OK, exit 0 (.verificacion/7dead68/)
+Último commit verificado: 2bbeb36 — npm ci, lint, typecheck, 897 unit, build, size 88,04/120 · 143,36/150 · 159,08/200 kB, e2e 200/200, audit high 0, gitleaks rango y árbol limpios, secretos OK, exit 0 (.verificacion/2bbeb36/)
 ## Arranque (terminado 2026-11-16)
 - [x] 1. CLAUDE.md cargado; los 7 subagentes aparecen en la herramienta de agentes
 - [x] 2. `bash .claude/hooks/probar-guardia.sh` → "TODAS LAS PRUEBAS PASARON (118 casos)", exit 0. `git push origin main` real → "BLOQUEADO por .claude/hooks/guardia.sh: push a main prohibido"
@@ -34,12 +34,12 @@ PR abierto: ninguno
 - [x] 1. Admin `/admin/:tab` en src/features/admin con estados vacíos; src/legado borrado (e9614fb). Humo con sesión simulada en 360, 1280 y 200 %: redirecciones, flechas, Salir, sin scroll horizontal, 0 errores de la app
 - [x] 2. CSP sin `style-src 'unsafe-inline'` (a7838dc): e2e 138/140, las 2 fallas esperan el chunk viejo
 - [x] 3. `inert` con Modal y `motivo` en Btn (1a3771e): unit de ui 282/282
-- [ ] 4. Tests de qa-testing (admin, inert, motivo, CSP, precache) y captura con zoom al 200 %
+- [x] 4. Tests de qa-testing (1e82928..cbbc26e; fix de Modal 5f24089; axe 4.14.1) y capturas al 200 % en docs/capturas/1b-3c/. Verificación completa en 2bbeb36
 - [ ] 5. Puerta de revisión
 - [ ] 6. PR, CI verde y merge
 - 1b-3c-2 (después): vitrina `/vitrina/*` solo en previews, portal con datos de la vitrina, `screenshots` del manifest
 ## Próximo paso
-Paso 4 de la 1b-3c-1: tests de qa-testing.
+Paso 5 de la 1b-3c-1: puerta de revisión.
 ## Esperando a Martín
 - Nada por ahora. M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
 ## Decisiones pendientes de Martín

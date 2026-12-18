@@ -2,8 +2,8 @@
 Actualizado: 2026-12-18 (hora Argentina) — 1b-3c-2 lista para revisión de Martín
 Fase actual: 1b-3c-2 — Vitrina y portal con datos de la vitrina (N-17)
 Rama de trabajo: claude/stoic-ride-yk4por (base: 5765ef2)
-PR abierto: 1b-3c-2 (ver la lista de PRs; se completa el número al abrirlo)
-Último commit verificado: 3863f40 — npm ci, lint, typecheck, 980 unit, build (precache 11 entradas, 534,36 KiB), size 88,05/120 · 143,37/150 · 159,2/200 kB, e2e 228/228, audit high 0, gitleaks árbol y rango 5765ef2..HEAD limpios, secretos OK, exit 0 (.verificacion/3863f40/)
+PR abierto: #13 (1b-3c-2), con el filtro por día que pidió Martín
+Último commit verificado: 6068cc6 — npm ci, lint, typecheck, 995 unit, build (precache 11 entradas, 534,36 KiB), size 88,05/120 · 143,36/150 · 159,33/200 kB, e2e 234/234, audit high 0, gitleaks árbol y rango limpios, secretos OK, exit 0 (.verificacion/6068cc6/)
 ## Arranque (terminado 2026-11-16)
 - [x] 1. CLAUDE.md cargado; los 7 subagentes aparecen en la herramienta de agentes
 - [x] 2. `bash .claude/hooks/probar-guardia.sh` → "TODAS LAS PRUEBAS PASARON (118 casos)", exit 0. `git push origin main` real → "BLOQUEADO por .claude/hooks/guardia.sh: push a main prohibido"

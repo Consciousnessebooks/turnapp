@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ErrorDatosPanel } from '../../services/panel';
 
 export type Carga<T> =
   { estado: 'cargando' } | { estado: 'ok'; datos: T } | { estado: 'error'; mensaje: string };
@@ -37,10 +38,7 @@ export function useCarga<T>(
       (error: unknown) => {
         if (!vigente) return;
         // Solo se muestra el mensaje de errores pensados para la UI (sin detalle técnico).
-        const mensaje =
-          error instanceof Error && error.name === 'ErrorDatosPanel'
-            ? error.message
-            : MENSAJE_GENERICO;
+        const mensaje = error instanceof ErrorDatosPanel ? error.message : MENSAJE_GENERICO;
         setResultado({ clave, intento, carga: { estado: 'error', mensaje } });
       },
     );

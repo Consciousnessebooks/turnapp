@@ -24,6 +24,8 @@
 
 .marca {
   display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
 }
@@ -249,6 +251,7 @@
 }
 
 .selector {
+  max-width: 100%;
   min-height: var(--target-min);
   padding: 0 0.75rem;
   border: 1px solid var(--text-3);

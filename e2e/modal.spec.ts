@@ -106,3 +106,16 @@ for (const forma of FORMAS_DE_CERRAR) {
     await expect(page.getByRole('dialog', { name: /Pacientes activos/ })).toBeVisible();
   });
 }
+
+test('los cuatro diálogos de Hoy pasan axe sin serious/critical', async ({ page }) => {
+  await abrirDialogo(page);
+  await page.keyboard.press('Escape');
+  for (const nombre of [/^Turnos hoy/, /^Pacientes activos/, /^Total del mes/, /^Cancelados/]) {
+    await page.getByRole('button', { name: nombre }).click();
+    const dialogo = page.getByRole('dialog');
+    await expect(dialogo).toBeVisible();
+    await sinViolacionesGraves(page, `diálogo ${nombre.source}`);
+    await page.keyboard.press('Escape');
+    await expect(dialogo).toHaveCount(0);
+  }
+});

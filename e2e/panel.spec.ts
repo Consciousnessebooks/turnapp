@@ -2,6 +2,7 @@ import type { BrowserContext, Page, Request } from '@playwright/test';
 import { test, expect } from './vigilancia';
 import { URL_PANEL } from './servidores';
 import { sinDesborde } from './desborde';
+import { sinViolacionesGraves } from './axe';
 import {
   AHORA,
   CLAVE_SESION,
@@ -105,7 +106,7 @@ async function esperarAlertaAdelantandoReloj(page: Page, texto: string) {
 }
 
 for (const { tab, titulo, texto } of SECCIONES) {
-  test(`/panel/${tab}: abre con sesión y datos ficticios, sin desborde ni errores`, async ({
+  test(`/panel/${tab}: abre con sesión y datos ficticios, sin desborde, errores ni violaciones graves de axe`, async ({
     page,
   }) => {
     await abrir(page, `/panel/${tab}`);
@@ -113,6 +114,7 @@ for (const { tab, titulo, texto } of SECCIONES) {
     await expect(page.getByRole('main')).toContainText(texto);
     await expect(page).toHaveTitle('Panel · TURNAPP');
     await sinDesborde(page);
+    await sinViolacionesGraves(page, `/panel/${tab}`);
   });
 }
 

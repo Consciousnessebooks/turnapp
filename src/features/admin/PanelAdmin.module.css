@@ -1,0 +1,117 @@
+/* Panel del Super Admin (§4.7): fondo violeta oscuro, cabecera y pestañas fijas, contenido de
+   860px. Con poca altura o poco ancho (zoom 200 %) dejan de ser fijas (WCAG 1.4.10). */
+.pagina {
+  --focus-color: var(--admin-accent-2);
+  min-height: 100vh;
+  background: var(--admin-bg);
+  color: var(--on-dark-text);
+}
+
+.fijo {
+  position: sticky;
+  z-index: 100;
+  top: 0;
+}
+
+@media (max-height: 30rem), (max-width: 20rem) {
+  .fijo {
+    position: static;
+  }
+}
+
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 1.25rem;
+  border-bottom: 1px solid var(--admin-border);
+  background: var(--admin-header);
+}
+
+.marca {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.5rem;
+}
+
+.nombreApp {
+  font-size: 0.9375rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.rol {
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-badge);
+  background: rgb(139 92 246 / 15%);
+  color: var(--admin-accent-2);
+  font-size: var(--fs-label);
+  font-weight: 700;
+}
+
+.salir {
+  display: inline-flex;
+  min-width: var(--target-min);
+  min-height: var(--target-min);
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--admin-accent);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--admin-accent-2);
+  font-family: inherit;
+  font-size: var(--fs-label);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.salir:focus-visible,
+.tabPanel:focus-visible {
+  outline: 2px solid var(--focus-color);
+  outline-offset: 2px;
+}
+
+.contenido {
+  max-width: 53.75rem;
+  margin: 0 auto;
+  padding: 1.25rem 1rem 5rem;
+}
+
+.titulo {
+  margin-bottom: 1rem;
+  font-size: var(--fs-title);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 2rem 1rem;
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: var(--radius-card);
+  background: rgb(255 255 255 / 4%);
+  text-align: center;
+}
+
+.vacioIcono {
+  color: var(--admin-accent-2);
+}
+
+.vacioTitulo {
+  font-weight: 700;
+}
+
+.vacioTexto {
+  max-width: 28rem;
+  color: var(--on-dark-text-2);
+  font-size: var(--fs-body);
+}

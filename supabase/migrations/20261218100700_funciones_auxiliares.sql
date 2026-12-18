@@ -112,22 +112,30 @@ create trigger pacientes_limite_plan before insert or update of activo on public
 
 -- Solo inserción (§6.3, §3.14): ningún rol, ni el dueño, modifica filas ni vacía la tabla.
 -- El borrado queda para la retención (§6.5) y la eliminación definitiva del paciente, que corren como dueño.
+-- Única excepción: el UPDATE del `on delete set null` de la FK nombrada en el argumento del trigger,
+-- que solo pone esa columna en null y no toca ninguna otra (borrar un acceso o un usuario de Auth).
 create function interno.rechazar_modificacion()
 returns trigger
 language plpgsql
 set search_path = ''
 as $$
 begin
+  if tg_level = 'ROW' and tg_op = 'UPDATE' and tg_nargs = 1
+     and (pg_catalog.to_jsonb(old) ->> tg_argv[0]) is not null
+     and (pg_catalog.to_jsonb(new) ->> tg_argv[0]) is null
+     and (pg_catalog.to_jsonb(new) - tg_argv[0]) = (pg_catalog.to_jsonb(old) - tg_argv[0]) then
+    return new;
+  end if;
   raise exception using errcode = '42501', message = 'solo_insercion';
 end
 $$;
 revoke execute on function interno.rechazar_modificacion() from public, anon, authenticated;
 
 create trigger admin_log_solo_insercion before update on public.admin_log
-  for each row execute function interno.rechazar_modificacion();
+  for each row execute function interno.rechazar_modificacion('admin_user_id');
 create trigger admin_log_sin_truncate before truncate on public.admin_log
   for each statement execute function interno.rechazar_modificacion();
 create trigger turnos_eventos_solo_insercion before update on public.turnos_eventos
-  for each row execute function interno.rechazar_modificacion();
+  for each row execute function interno.rechazar_modificacion('acceso_id');
 create trigger turnos_eventos_sin_truncate before truncate on public.turnos_eventos
   for each statement execute function interno.rechazar_modificacion();

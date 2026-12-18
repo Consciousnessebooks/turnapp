@@ -74,7 +74,21 @@
   flex-shrink: 0;
 }
 
-/* Explicación de un botón deshabilitado (prop `motivo`): debajo del botón, texto de apoyo. */
+/* Explicación de un botón deshabilitado (prop `motivo`): botón y texto en una columna, así el
+   texto queda debajo aunque el contenedor sea una fila flex. Solo para fondo claro (panel y
+   portal): --text-3 sobre fondo oscuro no llega a 4,5:1. */
+.conMotivo {
+  display: inline-flex;
+  max-width: 100%;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.conMotivoFull {
+  display: flex;
+  width: 100%;
+}
+
 .motivo {
   display: block;
   margin-top: 0.375rem;

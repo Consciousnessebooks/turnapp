@@ -46,7 +46,7 @@ export function SeccionAdmin({ tab }: { tab: TabAdmin }) {
       <h1 className={styles.titulo}>{titulo}</h1>
       <div className={styles.vacio}>
         <Icono size={32} aria-hidden="true" className={styles.vacioIcono} />
-        <p className={styles.vacioTitulo}>{vacio}</p>
+        <h2 className={styles.vacioTitulo}>{vacio}</h2>
         <p className={styles.vacioTexto}>{texto}</p>
       </div>
     </>

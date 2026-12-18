@@ -21,8 +21,9 @@ export interface BtnProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   iconEnd?: ReactNode;
   /**
    * Por qué el botón está deshabilitado ("Faltan menos de 24 horas…"). Con `disabled` se muestra
-   * debajo del botón y se asocia con `aria-describedby`. En el portal es obligatorio: un botón
-   * deshabilitado sin explicación no se muestra (§4.10).
+   * debajo del botón (los dos en una columna, también dentro de una fila flex) y se asocia con
+   * `aria-describedby`. En el portal un botón deshabilitado no debe mostrarse sin explicación
+   * (§4.10): en desarrollo y en Vitest se avisa con un error en la consola.
    */
   motivo?: string;
 }
@@ -78,11 +79,11 @@ export function Btn({
 
   if (!conMotivo) return boton;
   return (
-    <>
+    <span className={[styles.conMotivo, full ? styles.conMotivoFull : ''].join(' ')}>
       {boton}
       <span id={idMotivo} className={[styles.motivo, portal ? styles.motivoPortal : ''].join(' ')}>
         {motivo}
       </span>
-    </>
+    </span>
   );
 }

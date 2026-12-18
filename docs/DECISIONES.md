@@ -88,12 +88,24 @@ _(agregá acá, la más nueva arriba)_
 - **`inert`:** cada Modal vuelve inerte a todo hijo de `body` que no sea su propio fondo.
   - Un conteo por elemento permite modales apilados y cierres en cualquier orden.
   - El efecto va antes del foco atrapado: al abrir, el foco previo se lee en el mismo ciclo; al cerrar, se quita `inert` antes de devolver el foco. Probado en Chromium: el `activeElement` no cambia en el mismo ciclo en que se pone `inert`.
-- **`motivo` en Btn:** con `disabled` y `motivo`, el texto se muestra debajo del botón (16 px en el portal) y se asocia con `aria-describedby`. En desarrollo, un Btn del portal deshabilitado sin `motivo` escribe un error en la consola, que hace fallar los e2e.
+- **`motivo` en Btn:** con `disabled` y `motivo`, el texto se muestra debajo del botón (16 px en el portal) y se asocia con `aria-describedby`. En desarrollo y en Vitest, un Btn del portal deshabilitado sin `motivo` escribe un error en la consola. Los e2e corren contra el build de producción, así que ahí no hay red de seguridad: la cubren los unit.
 - **Dependencia nueva `@axe-core/playwright` 4.14.1 (devDependency, fija):** para el control de axe sin serious/critical de §8.2. Verificado con `npm view` el 2026-12-18: es la `latest`, licencia MPL-2.0 y su única dependencia es `axe-core ~4.14.1`. `npm audit --audit-level=high` sigue en 0. No entra al bundle.
 - **Revisión de qa-testing en la 1b-3c-1, corregido (5f24089):**
   - MEDIO: dos modales montados en el mismo commit quedaban inertes los dos. Ahora el fondo lleva `data-modal-fondo` y un Modal no toca el fondo de uno montado después.
   - BAJO: al cerrar, el Modal le quitaba `inert` a un elemento que ya era inerte por otra razón.
 - **Pendientes de qa-testing (BAJO):** el diálogo de Hoy tiene dos botones "Cerrar" (la X y el del pie), que se revisan con frontend-ux; "Salir" del admin sin e2e hasta tener sesión real (Fase 2); `/ingresar` usa 143,36 de 150 kB.
+- **Puerta de revisión de la 1b-3c-1:** revisor-codigo, qa-testing, auditor-seguridad, frontend-ux y especialista-pwa-push, todos APROBADO.
+  - Corregido:
+    - `motivo` va en un contenedor en columna, así sigue debajo del botón dentro de una fila flex (frontend-ux y revisor-codigo, MEDIO). Usa `--text-3`, así que es solo para fondo claro.
+    - JSDoc de Btn alineado con lo que hace.
+    - El Modal respeta `data-sin-inerte`, para que las regiones de anuncio montadas por portal fuera de `#root` sigan vivas con un diálogo abierto (revisor-codigo, MEDIO).
+    - Título del estado vacío del admin como `h2`.
+    - Íconos de las pestañas del admin como en el prototipo: Dashboard `Home`, Plataforma `Settings`.
+    - Comentario huérfano en `.prettierignore`.
+  - Cambio a propósito respecto del prototipo: la pestaña admin activa usa `--on-dark-text` porque la inactiva pasó a `--admin-tab-inactive` (#a78bfa, que en el prototipo era el color de la activa). El orden de las pestañas sigue §4.7.
+  - Aceptado: el diálogo de Hoy conserva dos botones "Cerrar" (la X y el del pie, como en el prototipo). Tienen el mismo nombre y la misma función, así que cumplen 2.4.4 y 3.2.4 (frontend-ux).
+  - Pendiente con disparador (especialista-pwa-push, MEDIO): `globIgnores` es una lista negra con nombres que elige Rolldown. `ui-*` sale del barrel `src/components/ui/index.ts` y no es estable. **Antes de cargar `/p` o `/inicio` con `React.lazy`** (Fase 5 o presupuesto de tamaño), el precache tiene que pasar a una lista blanca derivada del grafo real (`build.manifest`) o a nombres fijados con un prefijo inequívoco (`diferido-*`). Se suma un e2e que borre la caché de runtime antes de cortar la red.
+  - Pendiente (frontend-ux y revisor-codigo, BAJO): Toast y PushPill se montan por portal con `data-sin-inerte` cuando tengan uso real (Fases 4 y 6). Mientras haya un Modal abierto, el banner "Hay una versión nueva" (dentro de `#root`) no se anuncia hasta cerrarlo.
 
 ### N-16 · 2026-12-17 · Fase 1b-3b: panel del profesional de solo lectura
 - **Alcance:** el panel pasa a `src/features/profesional` (Hoy, Agenda, Pacientes, Alertas y Configuración) con pestañas por ruta (`/panel/:tab`; Configuración desde la cabecera, sin pestaña, como pide §4.5). En esta sub-fase el panel **solo lee**: las acciones del prototipo (cancelar, bloquear, recordatorios, "Push", alta y edición) solo cambiaban el estado en memoria o simulaban avisos, así que se sacan en vez de migrarlas. Llegan con datos reales en la Fase 4 (agenda y alta) y la 6 (avisos). Alertas y Configuración muestran estados vacíos en lugar de datos de ejemplo (regla 10).

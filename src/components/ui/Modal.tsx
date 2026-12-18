@@ -68,6 +68,9 @@ function volverInerteElResto(propio: HTMLElement | null): () => void {
     (el) =>
       el !== propio &&
       !esModalDeArriba(el, propio) &&
+      // Regiones de anuncio (toasts, avisos) montadas por portal fuera de #root: siguen vivas
+      // para el lector de pantalla mientras hay un diálogo abierto.
+      !el.hasAttribute('data-sin-inerte') &&
       // Ya inerte por otra razón (no por un Modal): no se toca, así al cerrar no se lo quita.
       !(el.hasAttribute('inert') && !pedidosDeInerte.has(el)),
   );

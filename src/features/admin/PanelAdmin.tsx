@@ -1,4 +1,4 @@
-import { Activity, BarChart3, LogOut, Users } from 'lucide-react';
+import { Home, LogOut, Settings, Users } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { Logo } from '../../components/ui/Logo';
 import { TabPanel, Tabs, type TabItem } from '../../components/ui';
@@ -8,8 +8,8 @@ import styles from './PanelAdmin.module.css';
 
 const PESTANIAS: readonly TabItem<TabAdmin>[] = [
   { id: 'profesionales', label: 'Profesionales', icon: Users },
-  { id: 'dashboard', label: 'Dashboard', icon: BarChart3 },
-  { id: 'plataforma', label: 'Plataforma', icon: Activity },
+  { id: 'dashboard', label: 'Dashboard', icon: Home },
+  { id: 'plataforma', label: 'Plataforma', icon: Settings },
 ];
 
 const ID_TABS = 'admin';

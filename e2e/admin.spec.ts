@@ -51,6 +51,9 @@ async function enPestania(page: Page, i: number) {
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
   await expect(page.getByRole('tab', { name: titulo })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('tabpanel')).toContainText(vacio);
+  await expect(
+    page.getByRole('tabpanel').getByRole('heading', { level: 2, name: vacio }),
+  ).toBeVisible();
 }
 
 for (const [i, { tab, titulo }] of PESTANIAS.entries()) {
@@ -141,6 +144,26 @@ test('a Supabase solo va la lectura del rol en super_admin, filtrada por el usua
     expect(pedido.method()).toBe('GET');
     expect(url.pathname).toBe('/rest/v1/super_admin');
     expect(url.searchParams.get('user_id')).toBe(`eq.${USUARIO}`);
+  }
+});
+
+test.describe('con densidad 2 (pantallas de teléfono y notebook reales)', () => {
+  test.use({ deviceScaleFactor: 2 });
+
+  for (const [i, { tab }] of PESTANIAS.entries()) {
+    test(`/admin/${tab} sin desborde; captura para revisión`, async ({ page }, info) => {
+      await abrir(page, `/admin/${tab}`);
+      await enPestania(page, i);
+      expect(await page.evaluate(() => window.devicePixelRatio)).toBe(2);
+      await sinDesborde(page);
+      const ancho = page.viewportSize()?.width ?? 0;
+      expect([360, 1280]).toContain(ancho);
+      // docs/capturas/1b-3c/ se copia de acá.
+      await page.screenshot({
+        path: info.outputPath(`admin-${tab}-${String(ancho)}.png`),
+        fullPage: true,
+      });
+    });
   }
 });
 

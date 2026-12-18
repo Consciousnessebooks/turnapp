@@ -64,7 +64,10 @@ describe('SeccionAdmin', () => {
     const h1s = container.querySelectorAll('h1');
     expect(h1s).toHaveLength(1);
     expect(h1s[0]?.textContent).toBe(ESPERADO[tab].titulo);
-    expect(screen.getByText(ESPERADO[tab].vacio)).toBeTruthy();
+    // El título del estado vacío es un h2 debajo del h1 de la pestaña (jerarquía sin saltos).
+    const h2 = screen.getByRole('heading', { level: 2, name: ESPERADO[tab].vacio });
+    expect(container.querySelectorAll('h2')).toHaveLength(1);
+    expect(h1s[0]?.compareDocumentPosition(h2)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(screen.getByText(ESPERADO[tab].texto)).toBeTruthy();
     // El ícono es decorativo.
     for (const svg of container.querySelectorAll('svg')) {
@@ -106,6 +109,12 @@ describe('PanelAdmin', () => {
         .map((t) => t.textContent),
     ).toEqual(['Profesionales', 'Dashboard', 'Plataforma']);
     expect(screen.getByRole('main')).toBeTruthy();
+    // Cada pestaña lleva un solo ícono, decorativo: el nombre es el texto.
+    for (const pestania of within(lista).getAllByRole('tab')) {
+      const svgs = pestania.querySelectorAll('svg');
+      expect(svgs).toHaveLength(1);
+      expect(svgs[0]?.getAttribute('aria-hidden')).toBe('true');
+    }
   });
 
   it('el texto de toda la página no tiene datos de ejemplo', () => {

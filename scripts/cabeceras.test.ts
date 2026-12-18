@@ -150,6 +150,32 @@ describe('public/_headers y vercel.json', () => {
       expect(directivas.get('script-src')).toEqual(["'self'"]);
     });
 
+    it("style-src es exactamente 'self': sin 'unsafe-inline' (N-17)", () => {
+      expect(directivas.get('style-src')).toEqual(["'self'"]);
+      // Tampoco por las directivas más finas ni por default-src.
+      expect(directivas.has('style-src-elem')).toBe(false);
+      expect(directivas.has('style-src-attr')).toBe(false);
+      expect(directivas.get('default-src')).toEqual(["'self'"]);
+    });
+
+    it("ninguna cabecera de _headers ni de vercel.json tiene 'unsafe-inline', 'unsafe-hashes' ni nonces", () => {
+      const todas = [
+        ...reglas.flatMap((r) => Object.values(r.cabeceras)),
+        ...VERCEL.headers.flatMap((b) => b.headers.map((h) => h.value)),
+      ];
+      const csps = [
+        ...reglas.map((r) => r.cabeceras['Content-Security-Policy']),
+        ...VERCEL.headers.map(
+          (b) => b.headers.find((h) => h.key === 'Content-Security-Policy')?.value,
+        ),
+      ].filter((v): v is string => v !== undefined);
+      // Control: la CSP está en los dos archivos.
+      expect(csps.length).toBeGreaterThanOrEqual(2);
+      for (const valor of todas) {
+        expect(valor).not.toMatch(/unsafe-inline|unsafe-hashes|'nonce-|'sha(256|384|512)-/i);
+      }
+    });
+
     it("frame-ancestors es 'none' y object-src 'none'", () => {
       expect(directivas.get('frame-ancestors')).toEqual(["'none'"]);
       expect(directivas.get('object-src')).toEqual(["'none'"]);

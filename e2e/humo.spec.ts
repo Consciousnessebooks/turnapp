@@ -94,8 +94,47 @@ test('/ingresar: Enter en la contraseña también envía', async ({ page }) => {
   await page.goto('/ingresar');
   await page.getByLabel('Email').fill('prueba@example.com');
   await page.getByLabel('Contraseña').fill('clave-de-prueba');
+  // Mientras SesionProvider carga el cliente (chunk supabase-*), el botón dice "Un momento..." y
+  // el envío se ignora a propósito. El clic de los otros tests espera solo a que el botón se
+  // habilite; Enter no espera nada, así que se espera acá (falla de CI en db016f0).
+  await expect(page.getByRole('button', { name: 'Ingresar', exact: true })).toBeEnabled();
   await page.getByLabel('Contraseña').press('Enter');
   await expect(page.getByRole('alert')).toHaveText(MSG_SIN_CONEXION);
+});
+
+test('/ingresar: con el cliente todavía cargando, Enter no envía; al terminar, sí', async ({
+  page,
+}) => {
+  // Se retiene el chunk de supabase-js hasta que el test lo suelta: "cargando" sin depender de
+  // tiempos.
+  let soltar: () => void = () => undefined;
+  const retenido = new Promise<void>((r) => {
+    soltar = r;
+  });
+  let pedido = false;
+  await page.route(/\/assets\/supabase-[\w-]+\.js$/, async (ruta) => {
+    pedido = true;
+    await retenido;
+    await ruta.continue();
+  });
+  await page.goto('/ingresar');
+  await expect.poll(() => pedido).toBe(true);
+  const boton = page.getByRole('button', { name: 'Un momento...', exact: true });
+  await expect(boton).toBeDisabled();
+  await page.getByLabel('Email').fill('prueba@example.com');
+  await page.getByLabel('Contraseña').fill('clave-de-prueba');
+  await page.getByLabel('Contraseña').press('Enter');
+  // No hubo envío: ni error, ni "Verificando...", y sigue esperando al cliente.
+  await expect(page.getByRole('alert')).toBeEmpty();
+  await expect(boton).toBeDisabled();
+
+  soltar();
+  const ingresar = page.getByRole('button', { name: 'Ingresar', exact: true });
+  await expect(ingresar).toBeEnabled();
+  await expect(page.getByRole('alert')).toBeEmpty();
+  await page.getByLabel('Contraseña').press('Enter');
+  await expect(page.getByRole('alert')).toHaveText(MSG_SIN_CONEXION);
+  await expect(page.getByLabel('Email')).toHaveValue('prueba@example.com');
 });
 
 test('/ingresar: validación propia en español, foco en el campo y sin envío', async ({ page }) => {

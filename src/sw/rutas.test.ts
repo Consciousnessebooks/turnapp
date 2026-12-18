@@ -96,10 +96,13 @@ describe('esAssetConHash', () => {
     expect(esAssetConHash(u('https://x.supabase.co/assets/x.js'), ORIGEN)).toBe(false);
   });
 
-  it('los chunks diferidos del panel y del admin se cachean al pedirse (fuera del precache, N-15)', () => {
+  it('los chunks diferidos del panel, del admin y el compartido ui-* se cachean al pedirse (fuera del precache, N-15, N-17)', () => {
     expect(esAssetConHash(local('/assets/PanelProfesional-df3jcsSI.js'), ORIGEN)).toBe(true);
     expect(esAssetConHash(local('/assets/PanelProfesional-CVk-G-7V.css'), ORIGEN)).toBe(true);
-    expect(esAssetConHash(local('/assets/PanelLegado-DAVvCBbZ.js'), ORIGEN)).toBe(true);
+    expect(esAssetConHash(local('/assets/PanelAdmin-CasZHqep.js'), ORIGEN)).toBe(true);
+    expect(esAssetConHash(local('/assets/PanelAdmin-BVO4da_-.css'), ORIGEN)).toBe(true);
+    expect(esAssetConHash(local('/assets/ui-BG_UKhOg.js'), ORIGEN)).toBe(true);
+    expect(esAssetConHash(local('/assets/ui-BT0H-i3I.css'), ORIGEN)).toBe(true);
   });
 });
 

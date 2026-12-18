@@ -23,6 +23,16 @@ export function esTabPanel(valor: string | undefined): valor is TabPanel {
   return (TABS_PANEL as readonly string[]).includes(valor ?? '');
 }
 
+/** Tabs del Super Admin (§4.7). La primera es la de entrada a `/admin`. */
+export const TABS_ADMIN = ['profesionales', 'dashboard', 'plataforma'] as const;
+export type TabAdmin = (typeof TABS_ADMIN)[number];
+
+export function esTabAdmin(valor: string | undefined): valor is TabAdmin {
+  return (TABS_ADMIN as readonly string[]).includes(valor ?? '');
+}
+
+export const ADMIN_INICIO = `${RUTAS.admin}/${TABS_ADMIN[0]}`;
+
 export function rutaDeRol(rol: Exclude<Rol, { tipo: 'sin-acceso' }>): string {
   return rol.tipo === 'admin' ? RUTAS.admin : RUTAS.panelHoy;
 }

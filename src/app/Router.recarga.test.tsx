@@ -9,15 +9,16 @@ import { crearClienteFalso } from '../test/clienteSupabaseFalso';
 // Sin service worker real.
 vi.mock('virtual:pwa-register', () => ({ registerSW: () => () => Promise.resolve() }));
 
-// El único `lazy` de la app es el de PanelLegado (src/app/Router.tsx): se lo hace rechazar como lo
-// hace el navegador cuando el chunk da 404. vi.mock con la fábrica de un módulo simulado envuelve
-// el error con su propio mensaje, por eso se intercepta `lazy` y no el import del monolito.
+// Los `lazy` de la app son PanelProfesional y PanelAdmin (src/app/Router.tsx): todos se hacen
+// rechazar como lo hace el navegador cuando el chunk da 404, y el test entra como profesional, así
+// que falla el del panel. vi.mock con la fábrica de un módulo simulado envuelve el error con su
+// propio mensaje, por eso se intercepta `lazy` y no el import del módulo.
 vi.mock('react', async (importOriginal) => {
   const react = await importOriginal<typeof import('react')>();
   const lazy: typeof react.lazy = () =>
     react.lazy(() =>
       Promise.reject(
-        new TypeError('Failed to fetch dynamically imported module: /assets/PanelLegado-x.js'),
+        new TypeError('Failed to fetch dynamically imported module: /assets/PanelProfesional-x.js'),
       ),
     );
   return { ...react, default: react, lazy };
@@ -66,8 +67,11 @@ afterEach(() => {
   sessionStorage.clear();
 });
 
-/** Una "carga de página": módulos nuevos (router y lazy nuevos) y un profesional con sesión. */
-async function cargarApp() {
+/**
+ * Una "carga de página": módulos nuevos (router y lazy nuevos) y un usuario con sesión. Como
+ * profesional cae el chunk del panel; como Super Admin (en `/admin/profesionales`), el del admin.
+ */
+async function cargarApp(rol: 'profesional' | 'admin' = 'profesional') {
   vi.resetModules();
   const [{ router }, { SesionProvider }, { RouterProvider }] = await Promise.all([
     import('./Router'),
@@ -75,7 +79,8 @@ async function cargarApp() {
     import('react-router'),
   ]);
   const falso = crearClienteFalso();
-  falso.responder('profesionales', { data: { id: 'prof-1' }, error: null });
+  if (rol === 'admin') falso.responder('super_admin', { data: { user_id: 'user-1' }, error: null });
+  else falso.responder('profesionales', { data: { id: 'prof-1' }, error: null });
   const resultado = render(
     <SesionProvider cliente={falso.cliente}>
       <RouterProvider router={router} />
@@ -117,5 +122,17 @@ describe('Router real con un chunk que falla siempre', () => {
       vi.setSystemTime(Date.now() + 5000);
     }
     expect(recargar).toHaveBeenCalledTimes(1);
+  });
+
+  it('Super Admin en /admin/profesionales con el chunk del admin caído: una sola recarga', async () => {
+    window.history.replaceState({}, '', '/admin/profesionales');
+    window.location.pathname = '/admin/profesionales';
+    const primera = await cargarApp('admin');
+    expect(recargar).toHaveBeenCalledTimes(1);
+    primera.unmount();
+    vi.setSystemTime(Date.now() + 1000);
+    await cargarApp('admin');
+    expect(recargar).toHaveBeenCalledTimes(1);
+    expect(document.body.textContent).not.toMatch(/Unexpected Application Error|PanelAdmin/i);
   });
 });

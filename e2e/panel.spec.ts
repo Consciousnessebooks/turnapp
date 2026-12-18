@@ -1,6 +1,8 @@
 import type { BrowserContext, Page, Request } from '@playwright/test';
 import { test, expect } from './vigilancia';
 import { URL_PANEL } from './servidores';
+import { sinDesborde } from './desborde';
+import { sinViolacionesGraves } from './axe';
 import {
   AHORA,
   CLAVE_SESION,
@@ -103,40 +105,8 @@ async function esperarAlertaAdelantandoReloj(page: Page, texto: string) {
   }).toPass({ timeout: 15_000 });
 }
 
-async function sinDesborde(page: Page) {
-  const medidas = await page.evaluate(() => {
-    const limite = document.documentElement.clientWidth;
-    const afuera = [
-      ...document.querySelectorAll(
-        'h1, h2, p, a, button, input, select, label, li, span, [role="tab"], [role="tablist"], header, nav',
-      ),
-    ]
-      .filter((el) => {
-        const caja = el.getBoundingClientRect();
-        return caja.width > 0 && caja.height > 0 && (caja.left < -0.5 || caja.right > limite + 0.5);
-      })
-      .map(
-        (el) =>
-          `${el.tagName.toLowerCase()}${el.getAttribute('role') ? `[${el.getAttribute('role') ?? ''}]` : ''}: ${(el.textContent || '').trim().slice(0, 40)} (${String(Math.round(el.getBoundingClientRect().left))}–${String(Math.round(el.getBoundingClientRect().right))})`,
-      );
-    return {
-      scrollWidth: document.documentElement.scrollWidth,
-      bodyScrollWidth: document.body.scrollWidth,
-      clientWidth: limite,
-      afuera,
-    };
-  });
-  expect(medidas.afuera, 'elementos fuera de pantalla').toEqual([]);
-  expect(medidas.scrollWidth, 'scroll horizontal del documento').toBeLessThanOrEqual(
-    medidas.clientWidth,
-  );
-  expect(medidas.bodyScrollWidth, 'scroll horizontal del body').toBeLessThanOrEqual(
-    medidas.clientWidth,
-  );
-}
-
 for (const { tab, titulo, texto } of SECCIONES) {
-  test(`/panel/${tab}: abre con sesión y datos ficticios, sin desborde ni errores`, async ({
+  test(`/panel/${tab}: abre con sesión y datos ficticios, sin desborde, errores ni violaciones graves de axe`, async ({
     page,
   }) => {
     await abrir(page, `/panel/${tab}`);
@@ -144,6 +114,7 @@ for (const { tab, titulo, texto } of SECCIONES) {
     await expect(page.getByRole('main')).toContainText(texto);
     await expect(page).toHaveTitle('Panel · TURNAPP');
     await sinDesborde(page);
+    await sinViolacionesGraves(page, `/panel/${tab}`);
   });
 }
 

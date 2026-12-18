@@ -13,7 +13,7 @@ import {
   PortalSinAcceso,
 } from './PaginasProvisorias';
 import { RequiereRol } from './RequiereRol';
-import { RUTAS, esTabPanel } from './rutas';
+import { ADMIN_INICIO, RUTAS, esTabAdmin, esTabPanel } from './rutas';
 import { useSesion } from './sesion/contexto';
 import { useTitulo } from './useTitulo';
 
@@ -22,8 +22,10 @@ const PanelProfesional = lazy(async () => {
   const modulo = await import('../features/profesional/PanelProfesional');
   return { default: modulo.PanelProfesional };
 });
-// Admin del prototipo, todavía sin extraer (1b-3c).
-const PanelLegado = lazy(() => import('../legado/PanelLegado.jsx'));
+const PanelAdmin = lazy(async () => {
+  const modulo = await import('../features/admin/PanelAdmin');
+  return { default: modulo.PanelAdmin };
+});
 
 function Raiz() {
   return (
@@ -62,11 +64,13 @@ function Panel() {
 function Admin() {
   useTitulo('Super Admin · TURNAPP');
   const salir = useSalir();
+  const { tab } = useParams();
+  if (!esTabAdmin(tab)) return <Navigate to={ADMIN_INICIO} replace />;
   return (
     <RequiereRol tipo="admin">
       {() => (
         <Suspense fallback={null}>
-          <PanelLegado onSalir={salir} />
+          <PanelAdmin tab={tab} onSalir={salir} />
         </Suspense>
       )}
     </RequiereRol>
@@ -86,7 +90,8 @@ export const router = createBrowserRouter([
       { path: RUTAS.nuevaClave, element: <NuevaClave /> },
       { path: RUTAS.panel, element: <Navigate to={RUTAS.panelHoy} replace /> },
       { path: `${RUTAS.panel}/:tab`, element: <Panel /> },
-      { path: `${RUTAS.admin}/*`, element: <Admin /> },
+      { path: RUTAS.admin, element: <Navigate to={ADMIN_INICIO} replace /> },
+      { path: `${RUTAS.admin}/:tab`, element: <Admin /> },
       { path: RUTAS.portal, element: <PortalSinAcceso /> },
       { path: RUTAS.terminos, element: <PaginaLegal tipo="terminos" /> },
       { path: RUTAS.privacidad, element: <PaginaLegal tipo="privacidad" /> },

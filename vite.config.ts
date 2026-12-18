@@ -42,8 +42,10 @@ export default defineConfig({
         // /assets/ con hash en src/sw/sw.ts), así el panel ya visitado abre sin conexión. Si nunca
         // se bajaron en esta versión, sin red ErrorRuta muestra "No pudimos abrir esta pantalla":
         // alcanza, porque el panel sin red tampoco tiene datos que mostrar.
+        // `ui-*` es el chunk que Rollup arma con los componentes que comparten solo el panel y el
+        // admin (pestañas, modal); ninguna pantalla del paciente lo usa.
         // e2e/pwa.spec.ts falla si alguno vuelve a entrar al precache.
-        globIgnores: ['assets/PanelProfesional-*', 'assets/PanelLegado-*'],
+        globIgnores: ['assets/PanelProfesional-*', 'assets/PanelAdmin-*', 'assets/ui-*'],
         // El plugin agrega siempre manifest.webmanifest (no pasa por manifestTransforms): lo saca
         // el propio service worker con `sinManifest` (src/sw/rutas.ts).
       },

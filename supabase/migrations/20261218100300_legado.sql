@@ -37,6 +37,12 @@ begin
       execute pg_catalog.format('alter table public.%I set schema legado', v_nombre);
     end if;
   end loop;
+
+  -- Si la secuencia de pacientes.numero es OWNED BY, ya viajó con su tabla. Si no (la introspección no lo
+  -- captura y el fixture la crea suelta), se mueve aparte; el default guarda su OID y sigue andando.
+  if pg_catalog.to_regclass('public.pacientes_numero_seq') is not null then
+    alter sequence public.pacientes_numero_seq set schema legado;
+  end if;
 end
 $$;
 

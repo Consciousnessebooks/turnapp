@@ -49,6 +49,9 @@ test.describe('build de producción', () => {
     expect(conMarcas('dist')).toEqual([]);
     // Control: las mismas marcas sí se encuentran en el build con vitrina.
     expect(conMarcas(DIST_VITRINA).length).toBeGreaterThan(0);
+    // El chunk de la vitrina existe en ese build pero nunca entra al precache (globIgnores).
+    expect(archivos(DIST_VITRINA).some((r) => /assets[\\/]Vitrina-[\w-]+\.js$/.test(r))).toBe(true);
+    expect(readFileSync(`${DIST_VITRINA}/sw.js`, 'utf8')).not.toMatch(/assets\/Vitrina-/);
   });
 
   for (const ruta of ['/vitrina', '/vitrina/portal', '/vitrina/panel/hoy']) {
@@ -74,7 +77,7 @@ test.describe('vitrina (build con TURNAPP_VITRINA=1)', () => {
   async function abrir(page: Page, ruta: string) {
     await page.clock.setFixedTime(AHORA);
     await page.goto(ruta);
-    await expect(page.getByRole('note')).toContainText(BANNER);
+    await expect(page.getByRole('complementary', { name: 'Vista previa' })).toContainText(BANNER);
   }
 
   test('índice: un link por pantalla, banner y título', async ({ page }) => {

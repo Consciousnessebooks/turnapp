@@ -14,12 +14,12 @@ export default function Vitrina() {
   useTitulo('Vista previa · TURNAPP');
   return (
     <>
-      <p className={styles.banner} role="note">
+      <aside className={styles.banner} aria-label="Vista previa">
         Vista previa con datos de ejemplo
         <Link to="/vitrina" className={styles.bannerLink}>
           Ver todas las pantallas
         </Link>
-      </p>
+      </aside>
       <Routes>
         <Route index element={<IndiceVitrina />} />
         <Route path="panel/:tab" element={<PanelDeVitrina />} />

@@ -53,5 +53,7 @@ export function clienteVitrina(): SupabaseClient {
   const cliente = {
     from: (tabla: string) => new ConsultaVitrina(TABLAS[tabla]?.() ?? []),
   };
+  // Doble cast a propósito: es un simulador parcial (solo `from` con select/eq/gte/lte) que vive
+  // en src/dev y nunca llega al build de producción (N-18); tiparlo entero sería reescribir supabase-js.
   return cliente as unknown as SupabaseClient;
 }

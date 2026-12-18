@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
-import { fechaLarga, inicioDeSemana, sumarDias } from '../../lib/fechas';
+import { fechaLarga, inicioDeSemana, sumarDias, textoDeSemana } from '../../lib/fechas';
 import { cargarTurnos, type PacientePanel } from '../../services/panel';
 import { EstadoVacio } from './EstadoVacio';
 import { FilaTurno } from './FilaTurno';
@@ -22,6 +22,8 @@ const turnosEnTexto = (n: number) => (n === 1 ? '1 turno' : `${String(n)} turnos
 /** Pestaña Agenda (§4.5): semanas, tira de días y turnos del día elegido. */
 export function TabAgenda({ cliente, profesionalId, hoy, pacientes }: Props) {
   const [elegido, setElegido] = useState(hoy);
+  // Anuncio para lectores de pantalla al cambiar de semana o de día (vacío al abrir).
+  const [anuncio, setAnuncio] = useState('');
   const lunes = inicioDeSemana(elegido);
   const domingo = sumarDias(lunes, 6);
   const semana = useCarga(`${profesionalId}|${lunes}`, () =>
@@ -43,29 +45,40 @@ export function TabAgenda({ cliente, profesionalId, hoy, pacientes }: Props) {
           className={styles.flecha}
           aria-label="Semana anterior"
           onClick={() => {
-            setElegido(sumarDias(lunes, -7));
+            const nuevo = sumarDias(lunes, -7);
+            setElegido(nuevo);
+            setAnuncio(`Semana del ${textoDeSemana(nuevo)}`);
           }}
         >
           <ChevronLeft size={18} aria-hidden="true" />
         </button>
-        <TiraDeDias
-          lunes={lunes}
-          hoy={hoy}
-          elegido={elegido}
-          conTurnos={conTurnos}
-          onElegir={setElegido}
-        />
+        <p className={styles.textoSemana}>{textoDeSemana(lunes)}</p>
         <button
           type="button"
           className={styles.flecha}
           aria-label="Semana siguiente"
           onClick={() => {
-            setElegido(sumarDias(lunes, 7));
+            const nuevo = sumarDias(lunes, 7);
+            setElegido(nuevo);
+            setAnuncio(`Semana del ${textoDeSemana(nuevo)}`);
           }}
         >
           <ChevronRight size={18} aria-hidden="true" />
         </button>
       </div>
+      <TiraDeDias
+        lunes={lunes}
+        hoy={hoy}
+        elegido={elegido}
+        conTurnos={conTurnos}
+        onElegir={(fecha) => {
+          setElegido(fecha);
+          setAnuncio(fechaLarga(fecha));
+        }}
+      />
+      <p className={styles.oculto} role="status">
+        {anuncio}
+      </p>
 
       <h2 className={styles.subtituloDia}>
         <span className={styles.capital}>{fechaLarga(elegido)}</span>
@@ -76,7 +89,11 @@ export function TabAgenda({ cliente, profesionalId, hoy, pacientes }: Props) {
           Cargando turnos...
         </p>
       ) : semana.estado === 'error' ? (
-        <ErrorCarga mensaje={semana.mensaje} onReintentar={semana.reintentar} />
+        <ErrorCarga
+          mensaje={semana.mensaje}
+          sinConexion={semana.sinConexion}
+          onReintentar={semana.reintentar}
+        />
       ) : delDia.length === 0 ? (
         <EstadoVacio icono={Calendar} titulo="Sin turnos este día" />
       ) : (

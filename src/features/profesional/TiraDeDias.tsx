@@ -9,7 +9,10 @@ interface Props {
   onElegir: (fecha: string) => void;
 }
 
-/** Siete botones de lunes a domingo (§4.5): día abreviado, número y punto si hay turnos. */
+/**
+ * Siete botones de lunes a domingo (§4.5): día abreviado, número y punto si hay turnos. El nombre
+ * accesible empieza por el texto visible ("mié 16", WCAG 2.5.3) y sigue con la fecha larga.
+ */
 export function TiraDeDias({ lunes, hoy, elegido, conTurnos, onElegir }: Props) {
   const dias = Array.from({ length: 7 }, (_, i) => sumarDias(lunes, i));
   return (
@@ -20,7 +23,12 @@ export function TiraDeDias({ lunes, hoy, elegido, conTurnos, onElegir }: Props) 
           fecha === hoy ? styles.hoy : '',
           fecha === elegido ? styles.elegido : '',
         ];
-        const extra = [fecha === hoy ? 'hoy' : '', conTurnos.has(fecha) ? 'con turnos' : '']
+        const nombre = [
+          `${diaCorto(fecha)} ${String(numeroDeDia(fecha))}`,
+          fechaLarga(fecha),
+          fecha === hoy ? 'hoy' : '',
+          conTurnos.has(fecha) ? 'con turnos' : '',
+        ]
           .filter(Boolean)
           .join(', ');
         return (
@@ -29,14 +37,14 @@ export function TiraDeDias({ lunes, hoy, elegido, conTurnos, onElegir }: Props) 
             type="button"
             className={clases.filter(Boolean).join(' ')}
             aria-pressed={fecha === elegido}
-            aria-label={extra ? `${fechaLarga(fecha)}, ${extra}` : fechaLarga(fecha)}
+            aria-label={nombre}
             onClick={() => {
               onElegir(fecha);
             }}
           >
             <span className={styles.abreviado} aria-hidden="true">
               {diaCorto(fecha)}
-            </span>
+            </span>{' '}
             <span className={styles.numero} aria-hidden="true">
               {numeroDeDia(fecha)}
             </span>

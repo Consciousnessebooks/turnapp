@@ -48,13 +48,13 @@ describe('Pestaña Agenda', () => {
     await abrirAgenda();
     const dias = diasDeLaTira();
     expect(dias.map((d) => d.getAttribute('aria-label'))).toEqual([
-      'lunes 14 de diciembre',
-      'martes 15 de diciembre, hoy, con turnos',
-      'miércoles 16 de diciembre',
-      'jueves 17 de diciembre',
-      'viernes 18 de diciembre',
-      'sábado 19 de diciembre',
-      'domingo 20 de diciembre',
+      'lun 14, lunes 14 de diciembre',
+      'mar 15, martes 15 de diciembre, hoy, con turnos',
+      'mié 16, miércoles 16 de diciembre',
+      'jue 17, jueves 17 de diciembre',
+      'vie 18, viernes 18 de diciembre',
+      'sáb 19, sábado 19 de diciembre',
+      'dom 20, domingo 20 de diciembre',
     ]);
     expect(dias.map((d) => d.getAttribute('aria-pressed'))).toEqual([
       'false',
@@ -84,19 +84,21 @@ describe('Pestaña Agenda', () => {
   it('elegir otro día sin turnos: "Sin turnos este día" y aria-pressed se mueve', async () => {
     const { falso } = await abrirAgenda();
     const pedidos = rangosDeTurnos(falso.consultas).length;
-    await userEvent.click(screen.getByRole('button', { name: 'miércoles 16 de diciembre' }));
+    await userEvent.click(
+      screen.getByRole('button', { name: 'mié 16, miércoles 16 de diciembre' }),
+    );
     expect(screen.getByRole('heading', { level: 2 }).textContent).toBe(
       'miércoles 16 de diciembre · 0 turnos',
     );
     expect(screen.getByText('Sin turnos este día')).toBeTruthy();
     expect(
       screen
-        .getByRole('button', { name: 'miércoles 16 de diciembre' })
+        .getByRole('button', { name: 'mié 16, miércoles 16 de diciembre' })
         .getAttribute('aria-pressed'),
     ).toBe('true');
     expect(
       screen
-        .getByRole('button', { name: 'martes 15 de diciembre, hoy, con turnos' })
+        .getByRole('button', { name: 'mar 15, martes 15 de diciembre, hoy, con turnos' })
         .getAttribute('aria-pressed'),
     ).toBe('false');
     // Mismo lunes: no vuelve a pedir la semana.
@@ -121,9 +123,9 @@ describe('Pestaña Agenda', () => {
       expect(rangosDeTurnos(falso.consultas).at(-1)).toEqual(semana('2026-12-07', '2026-12-13'));
     });
     // Martes 8: García 10:00.
-    await screen.findByRole('button', { name: 'martes 8 de diciembre, con turnos' });
+    await screen.findByRole('button', { name: 'mar 8, martes 8 de diciembre, con turnos' });
     await userEvent.click(
-      screen.getByRole('button', { name: 'martes 8 de diciembre, con turnos' }),
+      screen.getByRole('button', { name: 'mar 8, martes 8 de diciembre, con turnos' }),
     );
     expect(screen.getByRole('heading', { level: 2 }).textContent).toBe(
       'martes 8 de diciembre · 1 turno',
@@ -150,7 +152,7 @@ describe('Pestaña Agenda', () => {
       expect(rangosDeTurnos(falso.consultas).at(-1)).toEqual(semana('2026-12-28', '2027-01-03'));
     });
     expect(
-      await screen.findByRole('button', { name: 'sábado 2 de enero, con turnos' }),
+      await screen.findByRole('button', { name: 'sáb 2, sábado 2 de enero, con turnos' }),
     ).toBeTruthy();
   });
 
@@ -169,7 +171,7 @@ describe('Pestaña Agenda', () => {
     await screen.findByRole('heading', { level: 2, name: 'martes 15 de diciembre · 2 turnos' });
 
     await userEvent.click(screen.getByRole('button', { name: 'Semana siguiente' }));
-    expect(screen.getByRole('status').textContent).toBe('Cargando turnos...');
+    expect(screen.getAllByRole('status').map((s) => s.textContent)).toContain('Cargando turnos...');
     await userEvent.click(screen.getByRole('button', { name: 'Semana anterior' }));
     await screen.findByRole('heading', { level: 2, name: 'lunes 14 de diciembre · 0 turnos' });
 
@@ -231,6 +233,8 @@ describe('Pestaña Agenda', () => {
       expect(rangosDeTurnos(falso.consultas).at(-1)).toEqual(semana('2026-12-14', '2026-12-20'));
     });
     expect(diasDeLaTira()[6]?.getAttribute('aria-pressed')).toBe('true');
-    expect(diasDeLaTira()[6]?.getAttribute('aria-label')).toBe('domingo 20 de diciembre, hoy');
+    expect(diasDeLaTira()[6]?.getAttribute('aria-label')).toBe(
+      'dom 20, domingo 20 de diciembre, hoy',
+    );
   });
 });

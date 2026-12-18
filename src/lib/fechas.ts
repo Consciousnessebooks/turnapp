@@ -103,3 +103,31 @@ const NOMBRES_DIA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'vier
 export function nombreDeDia(dia: number): string {
   return NOMBRES_DIA[dia] ?? '';
 }
+
+const DIA_MES = new Intl.DateTimeFormat('es-AR', {
+  timeZone: 'UTC',
+  day: 'numeric',
+  month: 'long',
+});
+const DIA_MES_ANIO = new Intl.DateTimeFormat('es-AR', {
+  timeZone: 'UTC',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
+
+/**
+ * Semana que empieza en `lunes`, sin abreviar: "14 al 20 de diciembre",
+ * "28 de diciembre de 2026 al 3 de enero de 2027" si cambia el año.
+ */
+export function textoDeSemana(lunes: string): string {
+  const desde = aUTC(lunes);
+  const hasta = aUTC(sumarDias(lunes, 6));
+  if (desde.getUTCFullYear() !== hasta.getUTCFullYear()) {
+    return `${DIA_MES_ANIO.format(desde)} al ${DIA_MES_ANIO.format(hasta)}`;
+  }
+  if (desde.getUTCMonth() !== hasta.getUTCMonth()) {
+    return `${DIA_MES.format(desde)} al ${DIA_MES.format(hasta)}`;
+  }
+  return `${String(desde.getUTCDate())} al ${DIA_MES.format(hasta)}`;
+}

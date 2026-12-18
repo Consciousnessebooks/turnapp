@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(23);
+select plan(24);
 
 -- 1. RLS habilitada en toda tabla de public, interno y legado.
 select is_empty(
@@ -195,6 +195,20 @@ select set_eq(
   array['profesionales', 'horarios_atencion', 'pacientes', 'paciente_notas', 'aceptaciones_legales',
         'suscripciones_push', 'alertas'],
   'authenticated solo escribe en las tablas previstas (agenda, accesos, cola y registros por funciones)'
+);
+
+-- 10. Realtime: ninguna tabla publicada fuera de la lista blanca de DECISIONES.md (hoy vacía; la única candidata
+-- futura es public.alertas con RLS). También falla si la publicación toma todas las tablas.
+select is_empty(
+  $$ select p.pubname || ':' || pt.schemaname || '.' || pt.tablename
+     from pg_catalog.pg_publication p
+     join pg_catalog.pg_publication_tables pt on pt.pubname = p.pubname
+     where p.pubname = 'supabase_realtime'
+   union all
+   select p.pubname || ': FOR ALL TABLES'
+     from pg_catalog.pg_publication p
+     where p.pubname = 'supabase_realtime' and p.puballtables $$,
+  'supabase_realtime no publica tablas fuera de la lista blanca (vacía)'
 );
 
 select * from finish();

@@ -14,6 +14,7 @@ export function PanelDeVitrina() {
       <PanelProfesional
         profesionalId={PROFESIONAL_VITRINA}
         tab={tab}
+        base="/vitrina/panel"
         onSalir={async () => {
           await navegar('/vitrina');
         }}

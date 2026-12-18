@@ -10,6 +10,7 @@ export function AdminDeVitrina() {
   return (
     <PanelAdmin
       tab={tab}
+      base="/vitrina/admin"
       onSalir={async () => {
         await navegar('/vitrina');
       }}

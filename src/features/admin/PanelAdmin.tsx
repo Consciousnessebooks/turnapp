@@ -17,10 +17,12 @@ const ID_TABS = 'admin';
 interface Props {
   tab: TabAdmin;
   onSalir: () => Promise<void>;
+  /** Ruta base de las pestañas; la vitrina pasa `/vitrina/admin` para no salir de ella. */
+  base?: string;
 }
 
 /** Panel del Super Admin (§4.7): fondo violeta oscuro, pestañas por ruta, solo números agregados. */
-export function PanelAdmin({ tab, onSalir }: Props) {
+export function PanelAdmin({ tab, onSalir, base = RUTAS.admin }: Props) {
   const navegar = useNavigate();
 
   return (
@@ -47,7 +49,7 @@ export function PanelAdmin({ tab, onSalir }: Props) {
             items={PESTANIAS}
             value={tab}
             onChange={(id) => {
-              void navegar(`${RUTAS.admin}/${id}`);
+              void navegar(`${base}/${id}`);
             }}
             ariaLabel="Secciones del Super Admin"
             idBase={ID_TABS}

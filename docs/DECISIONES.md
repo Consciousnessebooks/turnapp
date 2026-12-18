@@ -71,6 +71,12 @@ Martín sube el kit a `main` antes de la primera sesión (guía). Por eso `CLAUD
 ## Registro de decisiones nuevas (Claude Code)
 _(agregá acá, la más nueva arriba)_
 
+### N-18 · 2026-12-18 · Vitrina solo en previews: cómo se decide en el build
+- Constante de build `__VITRINA__` (vite `define`), calculada por `scripts/vitrina.ts`: `VERCEL_ENV=production` → siempre false; `VERCEL_ENV=preview`, `TURNAPP_VITRINA=1` o `vite` en modo desarrollo → true; cualquier otro caso → false. Con false, Vite elimina el `import('../dev/Vitrina')` y el chunk no existe en `dist/` (comprobado: build normal sin ninguna coincidencia de "vitrina" en `dist/`; build con `TURNAPP_VITRINA=1` genera `assets/Vitrina-*.js`). El chunk queda fuera del precache (`globIgnores`).
+- Fuente: https://vercel.com/docs/environment-variables/system-environment-variables (actualizada 2026-11-17, leída 2026-12-18): `VERCEL_ENV` está disponible en build y en ejecución, con valores production, preview y development.
+- NO VERIFICADO: si la opción "Automatically expose System Environment Variables" viene activada por defecto en el proyecto de Vercel — la documentación no lo dice. Si estuviera apagada, la preview sale sin vitrina (falla del lado seguro, nunca en producción); se confirma mirando una preview de este PR.
+- La vitrina usa un cliente simulado (`src/dev/clienteVitrina.ts`) con la misma forma que las consultas reales de los services y una sesión de profesional simulada: las pantallas son las mismas que en producción, solo cambian los datos. Los datos ficticios (`src/dev/datosVitrina.ts`) se calculan relativos a hoy para que "Hoy" y "Agenda" siempre tengan turnos.
+
 ### N-17 · 2026-12-17 · Fase 1b-3c partida en dos: admin y CSP primero, vitrina y portal después
 - **Partición:** la 1b-3c (N-15) se divide para que cada PR quede cerca de ~1500 líneas.
   - **1b-3c-1:** admin propio, CSP estricta, `inert` y `motivo`.

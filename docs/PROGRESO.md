@@ -1,5 +1,5 @@
 # PROGRESO — TURNAPP
-Actualizado: 2026-12-18 (hora Argentina) — 1b-3c-1 mergeada (#12) y verificada en producción; empieza la 1b-3c-2
+Actualizado: 2026-12-18 (hora Argentina) — 1b-3c-2: vitrina hecha, sigue el portal
 Fase actual: 1b-3c-2 — Vitrina y portal con datos de la vitrina (N-17)
 Rama de trabajo: claude/stoic-ride-yk4por (base: 5765ef2)
 PR abierto: ninguno
@@ -33,14 +33,14 @@ PR abierto: ninguno
 ## Fase 1b-3c-1 (mergeada 2026-12-18, #12 → 5765ef2)
 - Admin propio sin datos de ejemplo, src/legado borrado, CSP `style-src 'self'`, `inert` en Modal, `motivo` en Btn; 5 revisores APROBADO; CI verde en dd6e75b (run 50209683177; la falla de db016f0 era una carrera del test de Enter, corregida). Producción: CSP sin 'unsafe-inline'; chunk PanelAdmin 200; Playwright 360 y 1280 en /, /ingresar, /inicio, /cualquier-cosa, /panel/hoy y /admin (→ /ingresar sin variables, N-10) y /legal/terminos: 200, textos esperados, sin scroll horizontal, 0 errores de consola ni de CSP
 ## Checklist de la fase
-- [ ] 1. Vitrina `/vitrina/*` en src/dev, solo en previews (condición de build) y test que busca `vitrina` en `dist/` de producción
+- [x] 1. Vitrina `/vitrina/*` en src/dev, solo en previews (condición de build, N-18); 511049f: lint, typecheck y build 0; build normal sin "vitrina" en `dist/`, con `TURNAPP_VITRINA=1` sí; Chromium 360 y 1280 en las 8 rutas sin errores de consola (el test que busca en `dist/` lo escribe qa en el paso 4)
 - [ ] 2. Pantallas del portal (§4.6) con datos de la vitrina; `/p` real sigue sin acceso hasta la Fase 5
 - [ ] 3. `screenshots` del manifest
 - [ ] 4. Tests de qa-testing
 - [ ] 5. Puerta de revisión
 - [ ] 6. PR, CI verde y merge
 ## Próximo paso
-Paso 1 de la 1b-3c-2: vitrina solo en previews.
+Paso 2 de la 1b-3c-2: portal del paciente en la vitrina (frontend-ux trabajando).
 ## Esperando a Martín
 - Nada por ahora. M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
 ## Decisiones pendientes de Martín

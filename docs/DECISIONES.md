@@ -71,6 +71,18 @@ Martín sube el kit a `main` antes de la primera sesión (guía). Por eso `CLAUD
 ## Registro de decisiones nuevas (Claude Code)
 _(agregá acá, la más nueva arriba)_
 
+### N-19 · 2026-12-18 · Fase 2a: esquema nuevo en modo expandir
+- **Estrategia "Reconstruir" (N-11) sin borrar nada:** las tablas, vistas y funciones viejas pasan al esquema `legado` con `set schema` (no expuesto por la API, todo revocado). `pagos`, `codigos_referido` y `lista_espera` también quedan en `legado`. El borrado va en un PR de contracción posterior con `-- APROBADO-POR-MARTIN`. Hay rollback probado en `supabase/rollback/20261218100300_legado.sql` (réplica de producción → migraciones → rollback → migraciones, todo exit 0, datos viejos intactos).
+- **Super Admin:** la fila de Martín se copia a la tabla nueva. Los profesionales y pacientes de prueba no se copian, porque son todos de prueba (decisión de Martín).
+- **`suscripciones_push` (se aparta de §7.4):** `profesional_id` siempre NOT NULL, para la FK de tenant; el dueño es el paciente cuando `paciente_id` no es null. Reemplaza el `num_nonnulls = 1` literal y permite que la RLS por consultorio cubra la tabla entera.
+- **Escritura de agenda:** `authenticated` solo lee series, turnos, bloqueos y conflictos. Crear, mover y cancelar va por funciones con bloqueo en la 2b, para que las reglas (anticipación, cobertura, choques) no dependan del cliente.
+- **Fuera de la 2a:** `metricas_web` (etapa final) y `v_admin_dashboard` (pasa a funciones `admin_*` agregadas en la 2c).
+- **Trigger de límite de plan:** rechaza primero, con 42501, las filas de otro consultorio. Si no, un trigger BEFORE (que corre antes del WITH CHECK de la RLS) le revelaba a A el `limite_plan` de B.
+- **Panel del profesional:** `src/services/panel.ts` sigue leyendo las columnas viejas (`pacientes.frecuencia`, `turnos.fecha`...). Se adapta en la 2b, junto con la regla que pasa una serie (`recurrencias`) a "Sesiones por mes", porque la base va antes que el frontend y las migraciones llegan a producción recién en la 2d. Hoy no se rompe nada: producción no tiene variables de Supabase (N-10).
+- **Fixtures:** `supabase/tests/fixtures` pasa a `supabase/fixtures`, porque `supabase test db` ejecutaba el fixture como si fuera un test.
+- **CLI de Supabase:** `supabase@3.2.0` (MIT, publicado 2026-11-16) se fija como devDependency exacta (regla 11).
+- **NO VERIFICADO: introspección actualizada de producción.** `POST .../database/query/read-only` responde 401 "Invalid access token" (2026-12-18, varios intentos, `select 1`): el token de solo lectura del entorno venció o se revocó. Mientras tanto vale el fixture de la Fase 0 (2026-11-16). Antes de aplicar en producción (2d) hay que renovar el token o hacer M-04.
+
 ### N-18 · 2026-12-18 · Vitrina solo en previews: cómo se decide en el build
 - Constante de build `__VITRINA__` (vite `define`), calculada por `scripts/vitrina.ts`: `VERCEL_ENV=production` → siempre false; `VERCEL_ENV=preview`, `TURNAPP_VITRINA=1` o `vite` en modo desarrollo → true; cualquier otro caso → false. Con false, Vite elimina el `import('../dev/Vitrina')` y el chunk no existe en `dist/` (comprobado: build normal sin ninguna coincidencia de "vitrina" en `dist/`; build con `TURNAPP_VITRINA=1` genera `assets/Vitrina-*.js`). El chunk queda fuera del precache (`globIgnores`).
 - Fuente: https://vercel.com/docs/environment-variables/system-environment-variables (actualizada 2026-11-17, leída 2026-12-18): `VERCEL_ENV` está disponible en build y en ejecución, con valores production, preview y development.

@@ -3,6 +3,7 @@ import { useTitulo } from '../app/useTitulo';
 import { AdminDeVitrina } from './AdminDeVitrina';
 import { IndiceVitrina } from './IndiceVitrina';
 import { PanelDeVitrina } from './PanelDeVitrina';
+import { PortalDeVitrina } from './PortalDeVitrina';
 import styles from './Vitrina.module.css';
 
 /**
@@ -23,6 +24,7 @@ export default function Vitrina() {
         <Route index element={<IndiceVitrina />} />
         <Route path="panel/:tab" element={<PanelDeVitrina />} />
         <Route path="admin/:tab" element={<AdminDeVitrina />} />
+        <Route path="portal" element={<PortalDeVitrina />} />
         <Route path="*" element={<Navigate to="/vitrina" replace />} />
       </Routes>
     </>

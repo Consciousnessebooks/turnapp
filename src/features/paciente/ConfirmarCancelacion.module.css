@@ -1,0 +1,39 @@
+/* Panel del Modal de confirmación: se monta en body, fuera del portal, así que repite el tamaño
+   de letra del portal (16px, o 20px con "Letra más grande"). */
+.panel {
+  font-size: var(--fs-portal);
+}
+
+.grande {
+  --fs-portal: 1.25rem;
+  --target-portal: 3.5rem;
+}
+
+.texto {
+  margin-bottom: 1.25em;
+  color: var(--text-2);
+  font-size: 1em;
+  text-align: center;
+}
+
+.error {
+  margin-bottom: 1em;
+  color: var(--danger-text);
+  font-size: 1em;
+  font-weight: 600;
+  text-align: center;
+}
+
+.botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+}
+
+.botones > * {
+  flex: 1 1 9em;
+}
+
+.icono {
+  color: var(--danger);
+}

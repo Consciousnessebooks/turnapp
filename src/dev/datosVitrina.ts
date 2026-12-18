@@ -1,6 +1,6 @@
 // Datos ficticios de la vitrina (regla 10: solo src/dev, fuera del build de producción).
 // Nombres inventados; las fechas se arman alrededor de hoy para que Hoy y Agenda tengan turnos.
-import { diaDeSemana, fechaEnZona, rangoDelMes, sumarDias } from '../lib/fechas';
+import { diaDeSemana, fechaEnZona, horaEnZona, rangoDelMes, sumarDias } from '../lib/fechas';
 
 export const PROFESIONAL_VITRINA = 'vitrina';
 
@@ -101,4 +101,39 @@ export function turnosVitrina() {
         estado: p.id === 'v2' && fecha === hoy ? 'cancelado_paciente' : 'confirmado',
       })),
   );
+}
+
+/**
+ * Portal de Acosta Lucía (/vitrina/portal): un turno dentro de las próximas 24 horas (caso
+ * "Escribirle por WhatsApp"), uno cancelado, uno que ya pasó y los semanales que siguen.
+ */
+export function portalVitrina() {
+  const hoy = fechaEnZona();
+  const pronto = new Date(Date.now() + 5 * 3_600_000);
+  const semanal = (dias: number, estado: 'confirmado' | 'cancelado' = 'confirmado') => ({
+    id: `p-${String(dias)}`,
+    fecha: sumarDias(hoy, dias),
+    hora: '09:00',
+    estado,
+  });
+  return {
+    paciente: { nombre: 'Lucía Acosta', telefono: '+54 9 11 5555-0101' },
+    consultorio: { nombre: 'Consultorio Palermo', direccion: 'Calle Ficticia 1234, CABA' },
+    precioSesion: 8500,
+    anticipacionHoras: 24,
+    celularProfesional: '+54 9 11 5555-0000',
+    turnos: [
+      semanal(-7),
+      {
+        id: 'p-pronto',
+        fecha: fechaEnZona(pronto),
+        hora: `${String(horaEnZona(pronto)).padStart(2, '0')}:00`,
+        estado: 'confirmado' as const,
+      },
+      semanal(3, 'cancelado'),
+      semanal(7),
+      semanal(14),
+      semanal(21),
+    ],
+  };
 }

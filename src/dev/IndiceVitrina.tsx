@@ -8,6 +8,7 @@ const PANTALLAS: readonly { ruta: string; nombre: string }[] = [
   { ruta: '/vitrina/panel/alertas', nombre: 'Panel del profesional: Alertas' },
   { ruta: '/vitrina/panel/configuracion', nombre: 'Panel del profesional: Configuración' },
   { ruta: '/vitrina/admin/profesionales', nombre: 'Super Admin' },
+  { ruta: '/vitrina/portal', nombre: 'Portal del paciente' },
 ];
 
 /** Índice de la vitrina: un link por pantalla. */

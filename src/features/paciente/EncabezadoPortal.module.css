@@ -1,0 +1,108 @@
+/* Header del portal (§4.6). Tamaños en em: escalan con "Letra más grande" (PortalPaciente).
+   Texto blanco sobre --portal-header (#0e7490 → #155e75, >= 5,3:1); las cajas al 8 % de blanco
+   dejan el peor caso en 4,6:1. */
+.header {
+  background: var(--portal-header);
+  color: #ffffff;
+}
+
+.interior {
+  max-width: 27.5em;
+  margin: 0 auto;
+  padding: 1.25em 1em 1.25em;
+}
+
+.fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em;
+  margin-bottom: 0.5em;
+}
+
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 0.375em;
+  font-size: 1em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375em;
+  min-height: var(--target-portal);
+  padding: 0.5em 0.875em;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: var(--radius-btn);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 1em;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.boton[aria-pressed='true'] {
+  background: #ffffff;
+  color: var(--primary-text);
+}
+
+.consultorio {
+  font-size: 1em;
+  font-weight: 600;
+}
+
+.direccion {
+  font-size: 1em;
+}
+
+.nombre {
+  margin-top: 0.5em;
+  font-size: 1.375em;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.telefono {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em;
+  margin-top: 0.25em;
+  font-size: 1em;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6.5em, 1fr));
+  gap: 0.5em;
+  margin-top: 1em;
+  padding: 0;
+  list-style: none;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.625em 0.5em;
+  border-radius: 0.625em;
+  background: rgba(255, 255, 255, 0.08);
+  text-align: center;
+}
+
+.statValor {
+  font-size: 1.25em;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.statEtiqueta {
+  font-size: 1em;
+}

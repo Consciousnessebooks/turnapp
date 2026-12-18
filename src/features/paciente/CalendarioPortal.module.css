@@ -1,0 +1,49 @@
+/* Calendario del portal (prototipo: 7 columnas, día con turno con fondo --primary-bg y borde
+   --primary de 2px, hoy con fondo --divider). */
+.tabla {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0.125em;
+}
+
+.encabezado {
+  padding: 0.375em 0;
+  color: var(--text-2);
+  font-size: 1em;
+  font-weight: 700;
+  text-align: center;
+}
+
+.dia {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75em;
+  border: 2px solid transparent;
+  border-radius: 0.5em;
+  color: var(--text-2);
+  font-size: 1em;
+  font-weight: 500;
+}
+
+.hoy {
+  border-color: var(--border);
+  background: var(--divider);
+}
+
+.conTurno {
+  border-color: var(--primary);
+  background: var(--primary-bg);
+  color: var(--primary-text);
+  font-weight: 800;
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

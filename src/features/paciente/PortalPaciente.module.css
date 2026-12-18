@@ -1,0 +1,45 @@
+/* Portal del paciente (§4.6). Texto >= 16px y objetivos >= 48px (regla 2 del portal). Todo lo de
+   adentro está en em: "Letra más grande" solo cambia el tamaño base de este contenedor. */
+.portal {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: var(--fs-portal);
+  line-height: 1.45;
+}
+
+.grande {
+  --fs-portal: 1.25rem;
+  --target-portal: 3.5rem;
+}
+
+.cuerpo {
+  max-width: 27.5em;
+  margin: 0 auto;
+  padding: 1em 1em 1.5em;
+}
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375em;
+  padding: 0;
+  list-style: none;
+}
+
+.vacio {
+  padding: 1.5em 1em;
+  border: 1px dashed var(--border);
+  border-radius: 0.75em;
+  background: var(--card);
+  color: var(--text-2);
+  font-size: 1em;
+  text-align: center;
+}
+
+.leyenda {
+  margin: 1em 0;
+  color: var(--text-3);
+  font-size: 1em;
+  text-align: center;
+}

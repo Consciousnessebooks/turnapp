@@ -126,6 +126,12 @@ describe('useCarga', () => {
   it.each([
     ['Error con detalle técnico', new Error('JWT expired at 2026-12-17 user=abc@x.com')],
     ['TypeError de red', new TypeError('Failed to fetch https://hszobstcatbyzijbdnpv.supabase.co')],
+    [
+      'Error que solo copia el name de ErrorDatosPanel',
+      Object.assign(new Error('permission denied for table pacientes'), {
+        name: 'ErrorDatosPanel',
+      }),
+    ],
     ['un string', 'permission denied for table pacientes'],
     ['un objeto de PostgREST', { message: 'relation does not exist', code: '42P01' }],
     ['undefined', undefined],

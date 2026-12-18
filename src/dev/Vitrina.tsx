@@ -1,0 +1,30 @@
+import { Link, Navigate, Route, Routes } from 'react-router';
+import { useTitulo } from '../app/useTitulo';
+import { AdminDeVitrina } from './AdminDeVitrina';
+import { IndiceVitrina } from './IndiceVitrina';
+import { PanelDeVitrina } from './PanelDeVitrina';
+import styles from './Vitrina.module.css';
+
+/**
+ * Vitrina `/vitrina/*` (§4.11 y §5.6): las pantallas con datos ficticios y guardado simulado para
+ * que Martín las valide en la preview. Solo existe en builds con `__VITRINA__` (scripts/vitrina.ts).
+ */
+export default function Vitrina() {
+  useTitulo('Vista previa · TURNAPP');
+  return (
+    <>
+      <p className={styles.banner} role="note">
+        Vista previa con datos de ejemplo
+        <Link to="/vitrina" className={styles.bannerLink}>
+          Ver todas las pantallas
+        </Link>
+      </p>
+      <Routes>
+        <Route index element={<IndiceVitrina />} />
+        <Route path="panel/:tab" element={<PanelDeVitrina />} />
+        <Route path="admin/:tab" element={<AdminDeVitrina />} />
+        <Route path="*" element={<Navigate to="/vitrina" replace />} />
+      </Routes>
+    </>
+  );
+}

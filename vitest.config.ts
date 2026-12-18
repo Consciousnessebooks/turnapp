@@ -17,6 +17,8 @@ const pwaRegisterDePrueba = {
 
 export default defineConfig({
   plugins: [pwaRegisterDePrueba],
+  // En los unit la vitrina existe, así se prueba su ruta (el build de producción la saca).
+  define: { __VITRINA__: 'true' },
   test: {
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'scripts/**/*.test.ts'],
     environment: 'node',

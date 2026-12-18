@@ -4,6 +4,7 @@ import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { cabecerasGlobales, leerCabeceras } from './scripts/cabeceras.ts';
 import { MANIFEST } from './scripts/manifest.ts';
+import { conVitrina } from './scripts/vitrina.ts';
 
 // `vite preview` sirve los mismos headers de seguridad que producción (public/_headers), así
 // los e2e fallan ante una violación de CSP. En `vite dev` no se aplican: Vite inyecta scripts.
@@ -11,7 +12,9 @@ const cabeceras = cabecerasGlobales(
   leerCabeceras(readFileSync(new URL('./public/_headers', import.meta.url), 'utf8')),
 );
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  // Vitrina solo en previews (§4.11): con `false`, src/dev no entra a dist/.
+  define: { __VITRINA__: JSON.stringify(conVitrina(process.env, mode)) },
   plugins: [
     react(),
     // Service worker propio (src/sw/sw.ts) y manifest único (ESPECIFICACION §7.2). El registro
@@ -45,7 +48,12 @@ export default defineConfig({
         // `ui-*` es el chunk que Rollup arma con los componentes que comparten solo el panel y el
         // admin (pestañas, modal); ninguna pantalla del paciente lo usa.
         // e2e/pwa.spec.ts falla si alguno vuelve a entrar al precache.
-        globIgnores: ['assets/PanelProfesional-*', 'assets/PanelAdmin-*', 'assets/ui-*'],
+        globIgnores: [
+          'assets/PanelProfesional-*',
+          'assets/PanelAdmin-*',
+          'assets/ui-*',
+          'assets/Vitrina-*',
+        ],
         // El plugin agrega siempre manifest.webmanifest (no pasa por manifestTransforms): lo saca
         // el propio service worker con `sinManifest` (src/sw/rutas.ts).
       },
@@ -53,4 +61,4 @@ export default defineConfig({
     }),
   ],
   preview: { headers: cabeceras },
-});
+}));

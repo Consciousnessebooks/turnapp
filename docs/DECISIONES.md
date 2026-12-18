@@ -84,6 +84,25 @@ _(agregá acá, la más nueva arriba)_
   - Al volver de Alertas se vuelven a pedir los datos del mes. Un test fija este comportamiento; se revisa cuando Alertas tenga datos reales (Fase 4).
   - El buscador también encuentra por nombre aunque la etiqueta dice "por apellido", que es el texto de §4.5. Se deja así porque ayuda.
   - En Chromium, el nombre accesible del StatCard tiene un espacio antes de los dos puntos.
+- **Revisión de la 1b-3b, corregido:**
+  - revisor-codigo (CRÍTICO): faltaban íconos en el admin del monolito. Se agregaron en 4d4438a, más un test de render del admin y `no-undef` para src/legado en ESLint (9907559).
+  - frontend-ux (4 ALTO y 4 MEDIO/BAJO), corregidos en 5d9b9a5 y 5e2e67b:
+    - nombre accesible de la tira de días (WCAG 2.5.3);
+    - foco visible del día elegido;
+    - días de 44 px o más, con la semana como texto;
+    - reflow al 200 % en filas, badges y pestañas;
+    - cabecera en una fila;
+    - estado "Estás sin conexión" con reintento al volver la red;
+    - título en carga y en error;
+    - pestañas dentro de `<nav>`;
+    - anuncios de semana y día.
+- **Pendientes de la revisión de la 1b-3b:**
+  - Fase 4: skeleton de carga.
+  - Fase 2:
+    - Sin red, supabase-js (postgrest-js) hace 3 reintentos y el panel tarda unos 7 s en mostrar "Estás sin conexión". Se revisa junto con la configuración del cliente; un e2e fija hoy 4 pedidos cortados.
+    - La RLS actual (`pac_all`, `turno_all` y `prof_update`, todas `ALL` sin `with_check` propio) no alcanza para un piloto con datos reales (auditor-seguridad, MEDIO). Hasta que se reconstruya, ningún paciente real.
+    - `nombre_tutor` se baja solo para calcular `conTutor`: pasará a un booleano desde una vista o una RPC.
+  - 1b-3c: el `<style>` en línea y los datos ficticios del admin legado.
 
 
 ### N-15 · 2026-12-17 · Fase 1b-3: partida en tres sub-PRs y router

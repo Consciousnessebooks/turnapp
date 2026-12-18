@@ -306,3 +306,44 @@ test('/offline.html se ve sin errores de consola ni violaciones de CSP', async (
   expect(problemas).toEqual([]);
   expect(await leerViolacionesCsp(page)).toEqual([]);
 });
+
+test('sin conexión y sin la caché de runtime, /, /inicio y /p salen solo del precache', async ({
+  page,
+  context,
+}) => {
+  await registrarViolacionesCsp(page);
+  await cargarControlada(page);
+  // Lo que se guardó al navegar (CacheFirst de /assets/) se borra: solo queda el precache.
+  // (Puede no existir todavía: lo que se pide al cargar ya sale del precache.)
+  await page.evaluate(() => caches.delete('turnapp-assets-v1'));
+  expect(await page.evaluate(() => caches.has('turnapp-assets-v1'))).toBe(false);
+
+  const fallidos: string[] = [];
+  const deAssets: string[] = [];
+  page.on('requestfailed', (pedido) => {
+    fallidos.push(`${pedido.url()} (${pedido.failure()?.errorText ?? ''})`);
+  });
+  page.on('request', (pedido) => {
+    const { pathname } = new URL(pedido.url());
+    if (pathname.startsWith('/assets/')) deAssets.push(pathname);
+  });
+  const problemas = vigilarConsola(page);
+  await context.setOffline(true);
+
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Tu agenda clínica');
+  await page.goto('/inicio?fuente=pwa');
+  await expect(page.getByRole('heading', { level: 1, name: '¿Sos paciente?' })).toBeVisible();
+  await page.goto('/p');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Este link ya no funciona' }),
+  ).toBeVisible();
+
+  // Control: las pantallas sí pidieron archivos de /assets/ (los respondió el precache).
+  expect(deAssets.length).toBeGreaterThan(0);
+  expect(fallidos, 'pedidos fallidos sin conexión').toEqual([]);
+  expect(problemas, 'errores o warnings en la consola').toEqual([]);
+  expect(await leerViolacionesCsp(page)).toEqual([]);
+  // Ningún chunk del panel, del admin ni ui-* hizo falta.
+  expect(deAssets.filter((r) => /\/(PanelProfesional|PanelAdmin|ui)-/.test(r))).toEqual([]);
+});

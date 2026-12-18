@@ -75,7 +75,7 @@ export function TabPacientes({ pacientes }: { pacientes: readonly PacientePanel[
             setPlan(e.target.value);
           }}
         >
-          <option value="todos">Todas las sesiones por mes</option>
+          <option value="todos">Todas</option>
           {OPCIONES_PLAN.map((o) => (
             <option key={o.valor} value={o.valor}>
               {o.etiqueta}

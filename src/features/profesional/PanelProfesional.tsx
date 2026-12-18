@@ -60,15 +60,17 @@ export function PanelProfesional({ profesionalId, tab, onSalir }: Props) {
           </nav>
         </header>
         {tab === 'configuracion' ? null : (
-          <Tabs
-            items={PESTANIAS}
-            value={tab}
-            onChange={(id) => {
-              void navegar(`${RUTAS.panel}/${id}`);
-            }}
-            ariaLabel="Secciones del panel"
-            idBase={ID_TABS}
-          />
+          <nav aria-label="Panel">
+            <Tabs
+              items={PESTANIAS}
+              value={tab}
+              onChange={(id) => {
+                void navegar(`${RUTAS.panel}/${id}`);
+              }}
+              ariaLabel="Secciones del panel"
+              idBase={ID_TABS}
+            />
+          </nav>
         )}
       </div>
 

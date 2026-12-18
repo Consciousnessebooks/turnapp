@@ -1,5 +1,9 @@
+/* Reflow (WCAG 1.4.10): la fila pasa a varias líneas (monto abajo) y los nombres solo se cortan
+   dentro de una palabra si la palabra no entra entera. Con muy poco ancho (zoom 200 %) se oculta
+   el ícono decorativo; el plan sigue en el borde izquierdo y en el badge. */
 .fila {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
   padding: 0.75rem 1rem;
@@ -39,7 +43,7 @@
 
 .cuerpo {
   display: flex;
-  flex: 1;
+  flex: 1 1 8rem;
   min-width: 0;
   flex-direction: column;
   gap: 0.1875rem;
@@ -49,7 +53,7 @@
   color: var(--ink);
   font-size: var(--fs-body);
   font-weight: 700;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .detalle {
@@ -80,4 +84,10 @@
 
 .capital {
   text-transform: capitalize;
+}
+
+@media (max-width: 20rem) {
+  .icono {
+    display: none;
+  }
 }

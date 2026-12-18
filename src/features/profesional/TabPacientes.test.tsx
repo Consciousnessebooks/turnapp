@@ -103,7 +103,7 @@ describe('Pestaña Pacientes', () => {
       .getAllByRole('option')
       .map((o) => o.textContent);
     expect(opciones).toEqual([
-      'Todas las sesiones por mes',
+      'Todas',
       '4 por mes',
       '2 por mes',
       '1 por mes',
@@ -115,7 +115,7 @@ describe('Pestaña Pacientes', () => {
     expect(contador()).toBe('1 paciente');
     await userEvent.selectOptions(filtroPlan(), 'Cada 12 semanas');
     expect(screen.getByText('Ningún paciente coincide con la búsqueda')).toBeTruthy();
-    await userEvent.selectOptions(filtroPlan(), 'Todas las sesiones por mes');
+    await userEvent.selectOptions(filtroPlan(), 'Todas');
     expect(contador()).toBe('5 pacientes');
   });
 

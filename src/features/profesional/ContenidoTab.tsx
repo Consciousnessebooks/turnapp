@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { ConTitulo, type PestaniaConDatos } from './ConTitulo';
 import { ErrorCarga } from './ErrorCarga';
 import { TabAgenda } from './TabAgenda';
 import { TabHoy } from './TabHoy';
@@ -10,7 +11,7 @@ export const MSG_SIN_CLIENTE =
   'No pudimos conectarnos con TURNAPP. Revisá la conexión y volvé a intentar.';
 
 interface Props {
-  tab: 'hoy' | 'agenda' | 'pacientes';
+  tab: PestaniaConDatos;
   cliente: SupabaseClient | null;
   profesionalId: string;
 }
@@ -21,23 +22,35 @@ export function ContenidoTab({ tab, cliente, profesionalId }: Props) {
 
   if (!cliente) {
     return (
-      <ErrorCarga
-        mensaje={MSG_SIN_CLIENTE}
-        onReintentar={() => {
-          window.location.reload();
-        }}
-      />
+      <ConTitulo tab={tab}>
+        <ErrorCarga
+          mensaje={MSG_SIN_CLIENTE}
+          onReintentar={() => {
+            window.location.reload();
+          }}
+        />
+      </ConTitulo>
     );
   }
   if (datos.estado === 'cargando') {
     return (
-      <p className={styles.bajada} role="status">
-        Cargando tus datos...
-      </p>
+      <ConTitulo tab={tab}>
+        <p className={styles.bajada} role="status">
+          Cargando tus datos...
+        </p>
+      </ConTitulo>
     );
   }
   if (datos.estado === 'error') {
-    return <ErrorCarga mensaje={datos.mensaje} onReintentar={datos.reintentar} />;
+    return (
+      <ConTitulo tab={tab}>
+        <ErrorCarga
+          mensaje={datos.mensaje}
+          sinConexion={datos.sinConexion}
+          onReintentar={datos.reintentar}
+        />
+      </ConTitulo>
+    );
   }
   if (tab === 'agenda') {
     return (

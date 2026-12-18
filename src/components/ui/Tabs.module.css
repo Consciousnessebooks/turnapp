@@ -1,9 +1,11 @@
 /* Pestañas (ESPECIFICACION §4.5 y §4.7). Cambios de accesibilidad respecto del prototipo:
    texto mínimo 12px (antes 11px); inactiva clara --text-3 (antes #94a3b8, 2,56:1); activa
    clara --primary-text (texto) con subrayado --primary; inactiva admin --admin-tab-inactive
-   (antes #4c1d95) y activa admin --on-dark-text para diferenciarlas. */
+   (antes #4c1d95) y activa admin --on-dark-text para diferenciarlas. Reflow (WCAG 1.4.10): con
+   poco ancho las pestañas pasan a dos filas en vez de cortar palabras. */
 .lista {
   display: flex;
+  flex-wrap: wrap;
 }
 
 .light {
@@ -20,8 +22,8 @@
 .tab {
   position: relative;
   display: flex;
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 0;
+  min-width: max-content;
   min-height: var(--target-min);
   align-items: center;
   justify-content: center;
@@ -33,7 +35,6 @@
   font-weight: 700;
   line-height: 1.2;
   cursor: pointer;
-  overflow-wrap: anywhere;
 }
 
 .light .tab {

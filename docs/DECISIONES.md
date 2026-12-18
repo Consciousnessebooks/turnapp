@@ -79,6 +79,12 @@ _(agregá acá, la más nueva arriba)_
 - **Cliente en el contexto de sesión:** `useSesion().cliente` expone el cliente que ya cargó `SesionProvider` (opcional en el tipo para no tocar los dobles de los tests).
 - **Íconos de plan:** el reloj y el ícono de paciente usan el tono `-text` del plan (`textoDeBadge`) por `stroke`, no el color brillante, para pasar holgado 3:1 sobre el fondo teñido.
 - **Monolito:** `src/legado/PanelLegado.jsx` queda solo con el admin (148 líneas); el portal de vista previa del prototipo se borra y vuelve con el portal real en la 1b-3c.
+- **Tamaño del PR por encima de ~1500 líneas (excepción):** la 1b-3b cambia unas 5000 líneas, que se reparten así: 2382 de tests y fixtures, 887 borradas del monolito, 36 de docs y unas 1680 de código y estilos del panel. Partirla dejaba un panel sin tests o un monolito duplicado entre dos PRs. Se revisa como un solo PR y los revisores reciben el desglose.
+- **Pendientes que dejó qa-testing (BAJO):**
+  - Al volver de Alertas se vuelven a pedir los datos del mes. Un test fija este comportamiento; se revisa cuando Alertas tenga datos reales (Fase 4).
+  - El buscador también encuentra por nombre aunque la etiqueta dice "por apellido", que es el texto de §4.5. Se deja así porque ayuda.
+  - En Chromium, el nombre accesible del StatCard tiene un espacio antes de los dos puntos.
+
 
 ### N-15 · 2026-12-17 · Fase 1b-3: partida en tres sub-PRs y router
 - **Partición (regla 3, PR < ~1500 líneas):** el monolito tiene 1200 líneas y cada pantalla pasa a TypeScript con CSS Modules, así que un solo PR superaría el límite de nuevo. Se divide en:

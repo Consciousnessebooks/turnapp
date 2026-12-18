@@ -3,7 +3,7 @@ Actualizado: 2026-12-17 (hora Argentina) — 1b-3a mergeada (#9) y verificada en
 Fase actual: 1b-3b — Panel profesional
 Rama de trabajo: claude/stoic-ride-yk4por (base: f2dfe43)
 PR abierto: ninguno
-Último commit verificado: 4ec0e74 — npm ci, lint, typecheck (3 tsconfig), 616 unit, build, size 87,88/120 · 143,19/150 · 155,84/200 kB, e2e 98/98, audit high 0, gitleaks rango y árbol limpios, secretos OK, exit 0 (.verificacion/4ec0e74/)
+Último commit verificado: cf95bf4 — npm ci, lint, typecheck (3 tsconfig), 795 unit, build, size 87,98/120 · 143,29/150 · 157,97/200 kB, e2e 134/134, audit high 0, gitleaks rango y árbol limpios, secretos OK, exit 0 (.verificacion/cf95bf4/)
 ## Arranque (terminado 2026-11-16)
 - [x] 1. CLAUDE.md cargado; los 7 subagentes aparecen en la herramienta de agentes
 - [x] 2. `bash .claude/hooks/probar-guardia.sh` → "TODAS LAS PRUEBAS PASARON (118 casos)", exit 0. `git push origin main` real → "BLOQUEADO por .claude/hooks/guardia.sh: push a main prohibido"
@@ -34,11 +34,11 @@ PR abierto: ninguno
 - [x] 3. Panel en src/features/profesional: cabecera, pestañas por ruta, Hoy, Agenda, Pacientes, Alertas y Configuración con estados vacíos, sin datos de ejemplo
 - [x] 4. Router usa el panel nuevo; PanelLegado queda solo con el admin (commit del panel y N-16 875e723). Humo manual con red simulada en 360 y 1280: 5 pestañas, sin scroll horizontal, 0 errores de consola
 - [x] 5. Precache sin el chunk del monolito (especialista-pwa-push, 5792392): 12 entradas, 534 KiB
-- [ ] 6. Tests de qa-testing y verificación completa
+- [x] 6. Tests de qa-testing (795 unit, 134 e2e con red simulada; e7d22ec, bfcb44d) y su ALTO de zoom corregido (cf95bf4); verificación completa en cf95bf4
 - [ ] 7. Puerta de revisión
 - [ ] 8. PR, CI verde y merge
 ## Próximo paso
-Paso 6 de la 1b-3b: tests de qa-testing (unitarios y e2e del panel con red simulada).
+Paso 7 de la 1b-3b: puerta de revisión sobre cf95bf4.
 ## Esperando a Martín
 - Nada por ahora. M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
 ## Decisiones pendientes de Martín

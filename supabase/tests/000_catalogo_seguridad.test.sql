@@ -1,0 +1,201 @@
+-- Test de catálogo de seguridad (ESPECIFICACION §6.3, §8; CLAUDE.md "Prohibido" y convenciones SQL).
+-- Corre primero: si falla, ninguna otra prueba de la base vale. No depende de seed.sql ni crea datos.
+-- Esquemas propios: public (expuesto por la Data API), interno (auxiliares) y legado (expandir de N-11).
+begin;
+create extension if not exists pgtap with schema extensions;
+
+select plan(23);
+
+-- 1. RLS habilitada en toda tabla de public, interno y legado.
+select is_empty(
+  $$ select n.nspname || '.' || c.relname
+     from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+     where n.nspname in ('public', 'interno', 'legado') and c.relkind in ('r', 'p') and not c.relrowsecurity $$,
+  'toda tabla de public, interno y legado tiene RLS habilitada'
+);
+
+-- 2. Ninguna política permisiva sin condición (using/with check true) ni que autorice con user_metadata.
+select is_empty(
+  $$ select schemaname || '.' || tablename || ':' || policyname
+     from pg_catalog.pg_policies
+     where schemaname in ('public', 'interno', 'legado')
+       and (pg_catalog.btrim(coalesce(qual, '')) in ('true', '(true)')
+            or pg_catalog.btrim(coalesce(with_check, '')) in ('true', '(true)')) $$,
+  'ninguna política usa using (true) ni with check (true)'
+);
+select is_empty(
+  $$ select schemaname || '.' || tablename || ':' || policyname
+     from pg_catalog.pg_policies
+     where schemaname in ('public', 'interno')
+       and (coalesce(qual, '') ~* 'user_metadata|raw_user_meta' or coalesce(with_check, '') ~* 'user_metadata|raw_user_meta') $$,
+  'ninguna política autoriza con user_metadata'
+);
+select is_empty(
+  $$ select n.nspname || '.' || p.proname
+     from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+     where n.nspname in ('public', 'interno') and p.prosrc ~* 'user_metadata|raw_user_meta' $$,
+  'ninguna función de public o interno lee user_metadata'
+);
+select is_empty(
+  $$ select schemaname || '.' || tablename || ':' || policyname
+     from pg_catalog.pg_policies
+     where schemaname in ('public', 'interno') and roles && array['anon', 'public']::name[] $$,
+  'ninguna política alcanza a anon ni a PUBLIC'
+);
+
+-- 3. Vistas con security_invoker; sin vistas materializadas en esquemas propios.
+select is_empty(
+  $$ select n.nspname || '.' || c.relname
+     from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+     where n.nspname in ('public', 'interno') and c.relkind = 'v'
+       and not coalesce(c.reloptions @> array['security_invoker=true'], false)
+       and not coalesce(c.reloptions @> array['security_invoker=on'], false) $$,
+  'toda vista de public e interno tiene security_invoker'
+);
+select is_empty(
+  $$ select n.nspname || '.' || c.relname
+     from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+     where n.nspname in ('public', 'interno') and c.relkind = 'm' $$,
+  'no hay vistas materializadas en public ni interno (no admiten RLS)'
+);
+
+-- 4. Toda función security definer propia con search_path vacío.
+select is_empty(
+  $$ select n.nspname || '.' || p.proname
+     from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+     where n.nspname in ('public', 'interno') and p.prosecdef
+       and not coalesce('search_path=""' = any(p.proconfig), false) $$,
+  'toda función security definer de public e interno fija search_path = '''''
+);
+select is_empty(
+  $$ select n.nspname || '.' || p.proname
+     from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+     where n.nspname in ('public', 'interno')
+       and not exists (select 1 from pg_catalog.pg_depend d where d.objid = p.oid and d.deptype = 'e')
+       and not coalesce(exists (select 1 from unnest(p.proconfig) s where s like 'search_path=%'), false) $$,
+  'toda función propia (definer o invoker) fija search_path'
+);
+
+-- 5. anon sin privilegios en tablas, vistas, columnas ni secuencias de los esquemas propios.
+select is_empty(
+  $$ select n.nspname || '.' || c.relname
+     from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+     where n.nspname in ('public', 'interno', 'legado') and c.relkind in ('r', 'p', 'v', 'm', 'f')
+       and (pg_catalog.has_table_privilege('anon', c.oid, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER')
+            or pg_catalog.has_any_column_privilege('anon', c.oid, 'SELECT, INSERT, UPDATE, REFERENCES')) $$,
+  'anon no tiene ningún privilegio de tabla ni de columna'
+);
+select is_empty(
+  $$ select n.nspname || '.' || c.relname
+     from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+     where n.nspname in ('public', 'interno', 'legado') and c.relkind = 'S'
+       and (pg_catalog.has_sequence_privilege('anon', c.oid, 'USAGE, SELECT, UPDATE')
+            or pg_catalog.has_sequence_privilege('authenticated', c.oid, 'USAGE, SELECT, UPDATE')) $$,
+  'anon y authenticated no usan secuencias'
+);
+select is_empty(
+  $$ select n.nspname || '.' || c.relname
+     from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+     where n.nspname in ('public', 'interno', 'legado') and c.relkind in ('r', 'p', 'v', 'm', 'f')
+       and exists (select 1 from pg_catalog.aclexplode(c.relacl) a where a.grantee = 0) $$,
+  'PUBLIC no tiene privilegios en tablas ni vistas'
+);
+
+-- 6. EXECUTE revocado a PUBLIC y anon salvo portal_* y ping.
+select is_empty(
+  $$ select n.nspname || '.' || p.proname
+     from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+     where n.nspname in ('public', 'interno', 'legado')
+       and not exists (select 1 from pg_catalog.pg_depend d where d.objid = p.oid and d.deptype = 'e')
+       and not (n.nspname = 'public' and (p.proname like 'portal\_%' or p.proname = 'ping'))
+       and (p.proacl is null
+            or exists (select 1 from pg_catalog.aclexplode(p.proacl) a where a.grantee = 0 and a.privilege_type = 'EXECUTE')) $$,
+  'ninguna función propia (salvo portal_* y ping) es ejecutable por PUBLIC'
+);
+select is_empty(
+  $$ select n.nspname || '.' || p.proname
+     from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+     where n.nspname in ('public', 'interno', 'legado')
+       and not exists (select 1 from pg_catalog.pg_depend d where d.objid = p.oid and d.deptype = 'e')
+       and not (n.nspname = 'public' and (p.proname like 'portal\_%' or p.proname = 'ping'))
+       and pg_catalog.has_function_privilege('anon', p.oid, 'EXECUTE') $$,
+  'ninguna función propia (salvo portal_* y ping) es ejecutable por anon'
+);
+select set_eq(
+  $$ select p.proname::text
+     from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'interno' and pg_catalog.has_function_privilege('authenticated', p.oid, 'EXECUTE') $$,
+  array['profesional_actual_id', 'es_super_admin'],
+  'authenticated solo ejecuta los auxiliares de RLS de interno (no los de triggers)'
+);
+
+-- 7. admin_log y turnos_eventos de solo inserción.
+select is_empty(
+  $$ select t.relname || ':' || r.rolname
+     from pg_catalog.pg_class t
+     cross join pg_catalog.pg_roles r
+     where t.oid in ('public.admin_log'::regclass, 'public.turnos_eventos'::regclass)
+       and r.rolname in ('anon', 'authenticated', 'service_role', 'authenticator')
+       and (pg_catalog.has_table_privilege(r.oid, t.oid, 'UPDATE, DELETE, TRUNCATE')
+            or pg_catalog.has_any_column_privilege(r.oid, t.oid, 'UPDATE')) $$,
+  'admin_log y turnos_eventos: ningún rol de la API puede modificar, borrar ni vaciar'
+);
+select set_eq(
+  $$ select tg.tgname::text from pg_catalog.pg_trigger tg
+     where tg.tgrelid in ('public.admin_log'::regclass, 'public.turnos_eventos'::regclass) and not tg.tgisinternal $$,
+  array['admin_log_solo_insercion', 'admin_log_sin_truncate', 'turnos_eventos_solo_insercion', 'turnos_eventos_sin_truncate'],
+  'admin_log y turnos_eventos tienen las guardas de update y truncate'
+);
+insert into public.admin_log (accion, entidad) values ('prueba_catalogo', 'test');
+select throws_ok(
+  $$ update public.admin_log set accion = 'cambiada' where accion = 'prueba_catalogo' $$,
+  '42501', 'solo_insercion',
+  'ni el dueño de la tabla puede modificar admin_log'
+);
+select throws_ok(
+  $$ truncate public.admin_log $$,
+  '42501', 'solo_insercion',
+  'ni el dueño de la tabla puede vaciar admin_log'
+);
+
+-- 8. legado ni interno expuestos: sin USAGE ni privilegios para los roles de la API.
+select is_empty(
+  $$ select r.rolname || ' usa ' || s.esquema
+     from pg_catalog.pg_roles r
+     cross join (values ('legado'), ('interno')) as s (esquema)
+     where r.rolname in ('anon', 'authenticated', 'service_role', 'authenticator')
+       and pg_catalog.has_schema_privilege(r.oid, s.esquema, 'USAGE')
+       and not (s.esquema = 'interno' and r.rolname in ('authenticated', 'service_role')) $$,
+  'legado sin USAGE para ningún rol de la API; interno sin USAGE para anon'
+);
+select is_empty(
+  $$ select c.relname || ':' || r.rolname
+     from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+     cross join pg_catalog.pg_roles r
+     where n.nspname = 'legado' and c.relkind in ('r', 'p', 'v', 'm', 'S')
+       and r.rolname in ('anon', 'authenticated', 'service_role')
+       and exists (select 1 from pg_catalog.aclexplode(c.relacl) a where a.grantee in (0, r.oid)) $$,
+  'legado sin grants a PUBLIC, anon, authenticated ni service_role'
+);
+select is_empty(
+  $$ select r.rolname
+     from pg_catalog.pg_roles r
+     where r.rolname in ('anon', 'authenticated', 'service_role')
+       and pg_catalog.has_schema_privilege(r.oid, 'interno', 'CREATE') $$,
+  'ningún rol de la API puede crear objetos en interno'
+);
+
+-- 9. Ninguna tabla nueva queda sin ser revisada: authenticated escribe solo donde la matriz lo espera.
+select set_eq(
+  $$ select c.relname::text
+     from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'public' and c.relkind in ('r', 'p')
+       and (pg_catalog.has_table_privilege('authenticated', c.oid, 'INSERT, UPDATE, DELETE, TRUNCATE')
+            or pg_catalog.has_any_column_privilege('authenticated', c.oid, 'INSERT, UPDATE')) $$,
+  array['profesionales', 'horarios_atencion', 'pacientes', 'paciente_notas', 'aceptaciones_legales',
+        'suscripciones_push', 'alertas'],
+  'authenticated solo escribe en las tablas previstas (agenda, accesos, cola y registros por funciones)'
+);
+
+select * from finish();
+rollback;

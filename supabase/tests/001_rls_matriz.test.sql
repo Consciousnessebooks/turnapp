@@ -5,7 +5,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(67);
+select plan(75);
 
 -- ---------- Datos (como dueño, sin RLS) ----------
 insert into auth.users (id, email, aud, role) values
@@ -48,6 +48,16 @@ insert into public.alertas (id, profesional_id, tipo, titulo) values
   ('f0000000-0000-4000-8000-000000000001', null, 'plataforma', 'Alerta de plataforma QA'),
   ('f0000000-0000-4000-8000-0000000000a1', 'b0000000-0000-4000-8000-00000000000a', 'conflicto', 'Alerta de A'),
   ('f0000000-0000-4000-8000-0000000000b1', 'b0000000-0000-4000-8000-00000000000b', 'conflicto', 'Alerta de B');
+-- Suscripciones de avisos: dispositivo de A, dispositivo de B y una del paciente de B (por su acceso).
+insert into public.suscripciones_push (id, endpoint, p256dh, auth, profesional_id, paciente_id, acceso_id) values
+  ('90000000-0000-4000-8000-0000000000a1', 'https://push.qa.test/a1', repeat('A', 87), repeat('B', 22),
+   'b0000000-0000-4000-8000-00000000000a', null, null),
+  ('90000000-0000-4000-8000-0000000000b1', 'https://push.qa.test/b1', repeat('C', 87), repeat('D', 22),
+   'b0000000-0000-4000-8000-00000000000b', null, null);
+insert into public.suscripciones_push (id, endpoint, p256dh, auth, profesional_id, paciente_id, acceso_id)
+select '90000000-0000-4000-8000-0000000000b2', 'https://push.qa.test/b2', repeat('E', 87), repeat('F', 22),
+       pa.profesional_id, pa.paciente_id, pa.id
+from public.paciente_accesos pa where pa.token_hash = extensions.digest('token-b', 'sha256');
 insert into public.feriados (fecha, nombre, tipo) values ('2099-07-09', 'Feriado QA', 'inamovible')
   on conflict (fecha) do nothing;
 
@@ -97,6 +107,8 @@ select throws_ok(
 );
 select throws_ok($$ update public.alertas set leida = pg_catalog.now() $$, '42501', null, 'anon no modifica alertas');
 select throws_ok($$ delete from public.paciente_notas $$, '42501', null, 'anon no borra notas');
+-- El paciente no tiene rol propio en la base: llega como anon y solo opera por portal_*.
+select throws_ok($$ delete from public.suscripciones_push $$, '42501', null, 'anon (y el paciente) no borra suscripciones de avisos');
 select throws_ok($$ select interno.profesional_actual_id() $$, '42501', null, 'anon no ejecuta auxiliares de interno');
 reset role;
 
@@ -163,6 +175,20 @@ select results_eq(
   $$ with x as (delete from public.paciente_notas returning 1) select count(*) from x $$,
   $$ values (0::bigint) $$, 'A no borra notas de B'
 );
+select results_eq(
+  $$ with x as (delete from public.suscripciones_push where profesional_id = 'b0000000-0000-4000-8000-00000000000b' returning 1)
+     select count(*) from x $$,
+  $$ values (0::bigint) $$, 'A no borra suscripciones de avisos de B (0 filas)'
+);
+select results_eq(
+  $$ with x as (delete from public.suscripciones_push where id <> '90000000-0000-4000-8000-0000000000a1' returning 1)
+     select count(*) from x $$,
+  $$ values (0::bigint) $$, 'A no borra ninguna suscripción ajena, ni de dispositivos ni de pacientes'
+);
+select results_eq(
+  $$ with x as (delete from public.suscripciones_push returning id) select id from x $$,
+  $$ values ('90000000-0000-4000-8000-0000000000a1'::uuid) $$, 'A borra la suscripción de su dispositivo ("Salir")'
+);
 select throws_ok(
   $$ insert into public.pacientes (profesional_id, apellido, nombre) values ('b0000000-0000-4000-8000-00000000000b', 'X', 'Y') $$,
   '42501', null, 'A no crea pacientes para B'
@@ -193,6 +219,14 @@ set local request.jwt.claims to '{"sub":"a0000000-0000-4000-8000-00000000000b","
 select throws_ok(
   $$ insert into public.pacientes (profesional_id, apellido, nombre) values ('b0000000-0000-4000-8000-00000000000b', 'Nuevo', 'Activo') $$,
   'P0001', 'limite_plan', 'B en el límite no da de alta un paciente activo'
+);
+select results_eq(
+  $$ with x as (delete from public.suscripciones_push where paciente_id is not null returning 1) select count(*) from x $$,
+  $$ values (0::bigint) $$, 'B no borra la suscripción de su paciente (solo se va con el acceso)'
+);
+select results_eq(
+  $$ with x as (delete from public.suscripciones_push returning id) select id from x $$,
+  $$ values ('90000000-0000-4000-8000-0000000000b1'::uuid) $$, 'B borra solo la de su dispositivo'
 );
 select throws_ok(
   $$ update public.pacientes set activo = true where id = 'c0000000-0000-4000-8000-0000000000b3' $$,
@@ -236,6 +270,10 @@ select results_eq(
   $$ with x as (update public.profesionales set honorario = 1 returning 1) select count(*) from x $$,
   $$ values (0::bigint) $$, 'suspendido no edita su perfil'
 );
+select results_eq(
+  $$ with x as (delete from public.suscripciones_push returning 1) select count(*) from x $$,
+  $$ values (0::bigint) $$, 'suspendido no borra suscripciones de avisos'
+);
 reset role;
 
 -- ---------- Super Admin ----------
@@ -259,6 +297,10 @@ set local role authenticated;
 set local request.jwt.claims to '{"sub":"a0000000-0000-4000-8000-00000000000a","role":"authenticated","aal":"aal2"}';
 select is(interno.es_super_admin(), false, 'aal2 sin fila en super_admin no da el rol');
 reset role;
+
+-- Estado final visto como dueño: solo sobrevive la suscripción del paciente de B.
+select results_eq($$ select id from public.suscripciones_push $$,
+  $$ values ('90000000-0000-4000-8000-0000000000b2'::uuid) $$, 'los borrados por RLS no tocaron la suscripción del paciente');
 
 select * from finish();
 rollback;

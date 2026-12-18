@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import { Search, Users } from 'lucide-react';
+import { nombreDeDia } from '../../lib/fechas';
 import { OPCIONES_PLAN } from '../../lib/planes';
 import { nombreCompleto, type PacientePanel } from '../../services/panel';
 import { EstadoVacio } from './EstadoVacio';
@@ -7,6 +8,10 @@ import { TarjetaPaciente } from './TarjetaPaciente';
 import styles from './Panel.module.css';
 
 type Orden = 'apellido' | 'mayor' | 'menor';
+
+/** Días en el orden de la semana laboral (0 = domingo, al final). */
+const DIAS_FILTRO = [1, 2, 3, 4, 5, 6, 0] as const;
+const conMayuscula = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1);
 
 const normalizar = (texto: string) =>
   texto
@@ -19,11 +24,13 @@ export function filtrarPacientes(
   busqueda: string,
   plan: string,
   orden: Orden,
+  dia = 'todos',
 ): PacientePanel[] {
   const buscado = normalizar(busqueda.trim());
   const lista = pacientes.filter(
     (p) =>
       (plan === 'todos' || p.frecuencia === plan) &&
+      (dia === 'todos' || p.diaSemana === Number(dia)) &&
       (!buscado || normalizar(nombreCompleto(p.apellido, p.nombre)).includes(buscado)),
   );
   if (orden === 'mayor') return lista.sort((a, b) => b.honorario - a.honorario);
@@ -33,13 +40,14 @@ export function filtrarPacientes(
 
 const pacientesEnTexto = (n: number) => (n === 1 ? '1 paciente' : `${String(n)} pacientes`);
 
-/** Pestaña Pacientes (§4.5): búsqueda, filtro "Sesiones por mes", orden y tarjetas. */
+/** Pestaña Pacientes (§4.5): búsqueda, filtros "Sesiones por mes" y "Día", orden y tarjetas. */
 export function TabPacientes({ pacientes }: { pacientes: readonly PacientePanel[] }) {
   const [busqueda, setBusqueda] = useState('');
   const [plan, setPlan] = useState('todos');
+  const [dia, setDia] = useState('todos');
   const [orden, setOrden] = useState<Orden>('apellido');
   const id = useId();
-  const lista = filtrarPacientes(pacientes, busqueda, plan, orden);
+  const lista = filtrarPacientes(pacientes, busqueda, plan, orden, dia);
 
   return (
     <>
@@ -82,6 +90,24 @@ export function TabPacientes({ pacientes }: { pacientes: readonly PacientePanel[
             </option>
           ))}
         </select>
+        <label htmlFor={`${id}-dia`} className={styles.oculto}>
+          Día de la semana
+        </label>
+        <select
+          id={`${id}-dia`}
+          className={styles.selector}
+          value={dia}
+          onChange={(e) => {
+            setDia(e.target.value);
+          }}
+        >
+          <option value="todos">Todos los días</option>
+          {DIAS_FILTRO.map((d) => (
+            <option key={d} value={String(d)}>
+              {conMayuscula(nombreDeDia(d))}
+            </option>
+          ))}
+        </select>
         <label htmlFor={`${id}-orden`} className={styles.oculto}>
           Ordenar
         </label>
@@ -108,7 +134,7 @@ export function TabPacientes({ pacientes }: { pacientes: readonly PacientePanel[
           titulo={
             pacientes.length === 0
               ? 'Todavía no cargaste pacientes'
-              : 'Ningún paciente coincide con la búsqueda'
+              : 'Ningún paciente coincide con los filtros'
           }
         />
       ) : (

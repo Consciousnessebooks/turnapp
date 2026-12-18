@@ -270,6 +270,7 @@
 }
 
 .selector {
+  flex: 1 1 6.5rem;
   max-width: 100%;
   min-height: var(--target-min);
   padding: 0 0.75rem;

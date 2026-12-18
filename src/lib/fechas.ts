@@ -131,3 +131,41 @@ export function textoDeSemana(lunes: string): string {
   }
   return `${String(desde.getUTCDate())} al ${DIA_MES.format(hasta)}`;
 }
+
+const PARTES_INSTANTE = new Intl.DateTimeFormat('en-US', {
+  timeZone: ZONA,
+  hourCycle: 'h23',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+});
+
+/** Diferencia (ms) entre la hora de pared en Argentina y UTC para un instante. */
+function desfaseEnZona(instante: Date): number {
+  const p = new Map(PARTES_INSTANTE.formatToParts(instante).map((x) => [x.type, Number(x.value)]));
+  const comoUTC = Date.UTC(
+    p.get('year') ?? 1970,
+    (p.get('month') ?? 1) - 1,
+    p.get('day') ?? 1,
+    (p.get('hour') ?? 0) % 24,
+    p.get('minute') ?? 0,
+    p.get('second') ?? 0,
+  );
+  return comoUTC - (instante.getTime() - instante.getMilliseconds());
+}
+
+/** Instante real de una fecha ('AAAA-MM-DD') y hora ('HH:MM' o 'HH:MM:SS') de Argentina. */
+export function instanteEnZona(fecha: string, hora: string): Date {
+  const [anio, mes, dia] = fecha.split('-').map(Number);
+  const [hh, mm] = hora.split(':').map(Number);
+  const pared = Date.UTC(anio ?? 1970, (mes ?? 1) - 1, dia ?? 1, hh ?? 0, mm ?? 0);
+  return new Date(pared - desfaseEnZona(new Date(pared)));
+}
+
+/** "10:00" a partir de "10:00:00" o "10:00". */
+export function horaCorta(hora: string): string {
+  return hora.slice(0, 5);
+}

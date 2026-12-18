@@ -345,7 +345,7 @@ test('Pacientes: busca sin acentos, filtra por "Sesiones por mes" y muestra Tuto
   await page.getByRole('combobox', { name: 'Sesiones por mes' }).selectOption({
     label: 'Cada 12 semanas',
   });
-  await expect(page.getByText('Ningún paciente coincide con la búsqueda')).toBeVisible();
+  await expect(page.getByText('Ningún paciente coincide con los filtros')).toBeVisible();
   await sinDesborde(page);
 });
 

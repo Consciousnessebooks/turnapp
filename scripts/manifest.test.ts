@@ -113,6 +113,31 @@ describe('manifest (§7.2)', () => {
     }
   });
 
+  it('screenshots válidas para la UI de instalación enriquecida (narrow y wide)', () => {
+    const capturas = MANIFEST.screenshots ?? [];
+    expect(capturas.map((c) => c.form_factor).sort()).toEqual(['narrow', 'narrow', 'wide']);
+    const proporciones = new Map<string, number>();
+    for (const c of capturas) {
+      expect(c.src.startsWith('/capturas/'), c.src).toBe(true);
+      expect(c.type).toBe('image/png');
+      expect(c.label ?? '', c.src).not.toMatch(/psic|terap|salud mental|clínic|diagn/i);
+      expect((c.label ?? '').length, c.src).toBeGreaterThan(0);
+      const png = leerPng(c.src.slice(1));
+      expect(`${String(png.ancho)}x${String(png.alto)}`, c.src).toBe(c.sizes);
+      const [menor, mayor] = [png.ancho, png.alto].sort((a, b) => a - b) as [number, number];
+      expect(menor, c.src).toBeGreaterThanOrEqual(320);
+      expect(mayor, c.src).toBeLessThanOrEqual(3840);
+      expect(mayor / menor, c.src).toBeLessThanOrEqual(2.3);
+      const ff = c.form_factor ?? '';
+      const previa = proporciones.get(ff);
+      if (previa !== undefined) expect(png.ancho / png.alto, c.src).toBe(previa);
+      else proporciones.set(ff, png.ancho / png.alto);
+      if (ff === 'narrow') expect(png.alto, c.src).toBeGreaterThan(png.ancho);
+      if (ff === 'wide') expect(png.ancho, c.src).toBeGreaterThan(png.alto);
+      expect(readFileSync(new URL(c.src.slice(1), PUBLIC)).length, c.src).toBeLessThan(150 * 1024);
+    }
+  });
+
   it('shortcuts "Hoy" y "Agenda" con íconos existentes', () => {
     const atajos = MANIFEST.shortcuts ?? [];
     expect(atajos.map((a) => [a.name, a.url])).toEqual([

@@ -1,0 +1,99 @@
+/* Tarjeta de turno del portal (prototipo: borde --border, radio 12px, cuadrado --primary-bg). */
+.tarjeta {
+  animation: fadeUp 0.2s ease both;
+  padding: 0.75em 0.875em;
+  border: 1px solid var(--border);
+  border-radius: 0.75em;
+  background: var(--card);
+}
+
+.fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75em;
+}
+
+.cuadrado {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 3em;
+  height: 3em;
+  border-radius: 0.75em;
+  background: var(--primary-bg);
+  color: var(--primary-text);
+  font-size: 1.25em;
+  font-weight: 800;
+}
+
+.apagado .cuadrado {
+  background: var(--divider);
+  color: var(--text-2);
+}
+
+.datos {
+  flex: 1 1 8em;
+  min-width: 0;
+}
+
+.dia {
+  color: var(--ink);
+  font-size: 1em;
+  font-weight: 700;
+}
+
+.dia::first-letter {
+  text-transform: uppercase;
+}
+
+.detalle,
+.estado {
+  color: var(--text-2);
+  font-size: 1em;
+}
+
+.estado {
+  font-weight: 700;
+}
+
+.tarde {
+  margin-top: 0.75em;
+  padding-top: 0.75em;
+  border-top: 1px solid var(--divider);
+}
+
+.explicacion {
+  color: var(--text-2);
+  font-size: 1em;
+}
+
+.whatsapp {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  min-height: var(--target-portal);
+  margin-top: 0.75em;
+  padding: 0.75em 1em;
+  border-radius: var(--radius-btn);
+  background: var(--btn-primary);
+  color: #ffffff;
+  font-size: 1em;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* Keyframes locales: CSS Modules renombra los nombres de animación; prefers-reduced-motion
+   lo resuelve base.css. */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

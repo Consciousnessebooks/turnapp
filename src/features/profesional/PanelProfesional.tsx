@@ -23,10 +23,12 @@ interface Props {
   profesionalId: string;
   tab: ClaveTab;
   onSalir: () => Promise<void>;
+  /** Ruta base de las pestañas; la vitrina pasa `/vitrina/panel` para no salir de ella. */
+  base?: string;
 }
 
 /** Panel del profesional (§4.5): cabecera fija, pestañas por ruta y contenido de ancho máx. 800px. */
-export function PanelProfesional({ profesionalId, tab, onSalir }: Props) {
+export function PanelProfesional({ profesionalId, tab, onSalir, base = RUTAS.panel }: Props) {
   const { cliente } = useSesion();
   const navegar = useNavigate();
 
@@ -41,7 +43,7 @@ export function PanelProfesional({ profesionalId, tab, onSalir }: Props) {
           </span>
           <nav className={styles.accionesCabecera} aria-label="Cuenta">
             <Link
-              to={`${RUTAS.panel}/configuracion`}
+              to={`${base}/configuracion`}
               className={styles.botonCabecera}
               aria-current={tab === 'configuracion' ? 'page' : undefined}
             >
@@ -65,7 +67,7 @@ export function PanelProfesional({ profesionalId, tab, onSalir }: Props) {
               items={PESTANIAS}
               value={tab}
               onChange={(id) => {
-                void navegar(`${RUTAS.panel}/${id}`);
+                void navegar(`${base}/${id}`);
               }}
               ariaLabel="Secciones del panel"
               idBase={ID_TABS}
@@ -76,7 +78,7 @@ export function PanelProfesional({ profesionalId, tab, onSalir }: Props) {
 
       {tab === 'configuracion' ? (
         <main className={styles.contenido}>
-          <Link to={RUTAS.panelHoy} className={styles.volver}>
+          <Link to={`${base}/hoy`} className={styles.volver}>
             <ArrowLeft size={16} aria-hidden="true" /> Volver al panel
           </Link>
           <SeccionConfiguracion />

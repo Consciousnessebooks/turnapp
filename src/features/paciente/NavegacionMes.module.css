@@ -1,0 +1,48 @@
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em;
+  margin-bottom: 0.75em;
+}
+
+.titulo {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  font-size: 1.125em;
+  font-weight: 800;
+  text-align: center;
+}
+
+.titulo::first-letter {
+  text-transform: uppercase;
+}
+
+.flecha {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--target-portal);
+  height: var(--target-portal);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-btn);
+  background: var(--card);
+  color: var(--text-2);
+  cursor: pointer;
+}
+
+/* Pantallas muy angostas (360px con zoom 200 %): el mes ocupa su propia fila arriba de las
+   flechas, así no hay scroll horizontal. */
+@media (max-width: 20em) {
+  .nav {
+    flex-wrap: wrap;
+  }
+
+  .titulo {
+    flex-basis: 100%;
+    order: -1;
+  }
+}

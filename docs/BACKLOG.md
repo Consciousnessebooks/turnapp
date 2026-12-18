@@ -18,3 +18,14 @@ Lo mantiene el subagente `producto-negocio`. Ítems para después del MVP (copia
 | Baja | Plan Clínica con secretaría | Monetización |
 | Baja | Pacientes en otra zona horaria | Exterior |
 | Baja | Modo oscuro, varios consultorios por día, comprobante simple "No válido como factura" | Preferencias |
+
+## Revisión fin de Fase 1b (2026-12-18, SHA 2fd1300)
+
+| Prioridad | Ítem | Problema | Propuesta | Impacto | Esfuerzo | Privacidad |
+|---|---|---|---|---|---|---|
+| Media | Feriados nacionales en agenda y portal | La vitrina muestra un turno confirmado el viernes 25 de diciembre (Navidad). En Argentina hay feriados puente y por decreto que cambian en el año | Lista de feriados versionada en el repo (sin servicio externo, costo cero), marcar el día en Agenda y en el calendario del portal, y que el profesional decida "atiendo / no atiendo" con el aviso "Feriado sin consultorio" de §4.8. Vitrina: evitar fechas feriado | Alto | M | Ninguno |
+| Baja | "Cancelados" en Hoy sin período | El profesional no sabe si son de hoy o del mes | Etiqueta "Cancelados del mes" (o "hoy"), igual que "Total del mes" | Bajo | S | Ninguno |
+| Baja | Turno pasado en "Turnos de hoy" | A las 15:00 el turno de las 09:00 se ve igual que uno pendiente | Atenuarlo con "Ya pasó", como en el portal. Sin agregar pasos ni campos | Medio | S | Ninguno |
+| Baja | Día cancelado invisible en el calendario del portal | El 21 cancelado aparece en Lista pero no en Calendario; el paciente puede creer que no existió | Marca discreta (tachado o borde gris) con texto accesible "cancelado" | Bajo | S | Ninguno |
+| Después del piloto (pedido de Martín, 2026-12-18) | Comprobante de pago del paciente | El profesional cobra por transferencia y recibe los comprobantes sueltos por WhatsApp; después tiene que cruzar a mano quién pagó qué sesión o qué mes | Desde el portal, botón opcional "Subir comprobante" (foto o PDF) en el turno o en el total del mes, con 1–2 toques y sin campos obligatorios. En el panel aparece "Comprobante recibido" asociado al turno o al mes, y el profesional lo puede ver y marcar como cobrado. Se complementa con "Registro de cobro por sesión" (prioridad alta) | Alto | M | Alto: es un dato personal y financiero. Bucket de Storage privado con RLS, de modo que solo el paciente dueño sube y solo su profesional ve. Nunca URL pública: solo URL firmada de corta duración. Validar tipo y tamaño. Avisos sin monto ni archivo ("Tenés una novedad en TURNAPP"). Retención definida, por ejemplo borrar a los 12 meses o al dar de baja al paciente, con la cifra a decidir por Martín. Nada en logs. Límite gratuito de Storage de Supabase [VERIFICAR] |
+| Baja | "Dashboard" en el admin | Anglicismo; el resto de la UI está en castellano | "Resumen" o "Números" (solo lo ve el Super Admin) | Bajo | S | Ninguno |

@@ -1,0 +1,34 @@
+/* Toggle Lista / Calendario (prototipo: fondo --divider, opción activa blanca con sombra). */
+.grupo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25em;
+  margin-bottom: 1em;
+  padding: 0.1875em;
+  border-radius: var(--radius-btn);
+  background: var(--divider);
+}
+
+.opcion {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375em;
+  min-height: var(--target-portal);
+  padding: 0.5em;
+  border: none;
+  border-radius: 0.5em;
+  background: transparent;
+  color: var(--text-2);
+  font-family: inherit;
+  font-size: 1em;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.opcion[aria-pressed='true'] {
+  background: var(--card);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  color: var(--primary-text);
+}

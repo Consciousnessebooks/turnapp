@@ -169,7 +169,9 @@ test('el precache tiene solo el shell: ni el panel, ni el admin, ni lo que compa
     }
     return rutas.sort();
   });
-  expect(precache.filter((r) => /\/assets\/(PanelProfesional|PanelAdmin|ui)-/.test(r))).toEqual([]);
+  expect(
+    precache.filter((r) => /\/assets\/(PanelProfesional|PanelAdmin|ui|Vitrina)-/.test(r)),
+  ).toEqual([]);
   // Ninguno de los diferidos que referencia la entrada, por nombre exacto.
   expect(precache.filter((r) => diferidos.includes(r.replace('/assets/', '')))).toEqual([]);
   // Lo que sí necesitan /, /inicio y /p sin conexión.

@@ -1,0 +1,56 @@
+/* Vitrina (§4.11): banner fijo arriba de cada pantalla y un índice simple. Solo previews. */
+.banner {
+  padding: 0.5rem 1rem;
+  background: var(--warning-bg);
+  color: var(--warning-text-on-bg);
+  font-size: var(--fs-body);
+  font-weight: 700;
+  text-align: center;
+}
+
+.bannerLink {
+  margin-left: 0.5rem;
+  color: var(--warning-text-on-bg);
+}
+
+.indice {
+  max-width: 40rem;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 4rem;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.titulo {
+  margin-bottom: 0.5rem;
+  font-size: var(--fs-title);
+  font-weight: 800;
+}
+
+.bajada {
+  margin-bottom: 1rem;
+  color: var(--text-3);
+  font-size: var(--fs-body);
+}
+
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.enlace {
+  display: flex;
+  min-height: var(--target-min);
+  align-items: center;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  color: var(--primary-text);
+  font-weight: 700;
+  text-decoration: none;
+}

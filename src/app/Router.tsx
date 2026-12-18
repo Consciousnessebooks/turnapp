@@ -27,6 +27,9 @@ const PanelAdmin = lazy(async () => {
   return { default: modulo.PanelAdmin };
 });
 
+// Vitrina solo en previews (§4.11): con `__VITRINA__ === false` Vite borra este import del build.
+const Vitrina = __VITRINA__ ? lazy(() => import('../dev/Vitrina')) : null;
+
 function Raiz() {
   return (
     <>
@@ -77,7 +80,7 @@ function Admin() {
   );
 }
 
-/** Rutas de §7.1. `/vitrina/*` llega en la 1b-3c, solo en previews. */
+/** Rutas de §7.1. `/vitrina/*` solo en los builds con vitrina (previews y desarrollo). */
 export const router = createBrowserRouter([
   {
     element: <Raiz />,
@@ -93,6 +96,18 @@ export const router = createBrowserRouter([
       { path: RUTAS.admin, element: <Navigate to={ADMIN_INICIO} replace /> },
       { path: `${RUTAS.admin}/:tab`, element: <Admin /> },
       { path: RUTAS.portal, element: <PortalSinAcceso /> },
+      ...(Vitrina
+        ? [
+            {
+              path: '/vitrina/*',
+              element: (
+                <Suspense fallback={null}>
+                  <Vitrina />
+                </Suspense>
+              ),
+            },
+          ]
+        : []),
       { path: RUTAS.terminos, element: <PaginaLegal tipo="terminos" /> },
       { path: RUTAS.privacidad, element: <PaginaLegal tipo="privacidad" /> },
       { path: '*', element: <NoExiste /> },

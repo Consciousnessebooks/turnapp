@@ -206,3 +206,39 @@ describe('PanelAdmin', () => {
     expect(aviso).not.toHaveBeenCalled();
   });
 });
+
+describe('PanelAdmin: ruta base (`base`)', () => {
+  function AdminConBase() {
+    const { tab } = useParams();
+    if (!esTabAdmin(tab)) return <Navigate to="/vitrina/admin/profesionales" replace />;
+    return <PanelAdmin tab={tab} base="/vitrina/admin" onSalir={() => Promise.resolve()} />;
+  }
+
+  it('con `base` las pestañas navegan bajo /vitrina/admin', async () => {
+    const usuario = userEvent.setup();
+    const router = createMemoryRouter(
+      [
+        { path: '/vitrina/admin/:tab', element: <AdminConBase /> },
+        { path: '*', element: <p>fuera de la base</p> },
+      ],
+      { initialEntries: ['/vitrina/admin/profesionales'] },
+    );
+    render(<RouterProvider router={router} />);
+    for (const [nombre, tab] of [
+      ['Dashboard', 'dashboard'],
+      ['Plataforma', 'plataforma'],
+      ['Profesionales', 'profesionales'],
+    ] as const) {
+      await usuario.click(screen.getByRole('tab', { name: nombre }));
+      expect(router.state.location.pathname).toBe(`/vitrina/admin/${tab}`);
+      expect(await screen.findByRole('heading', { level: 1, name: nombre })).toBeTruthy();
+    }
+    expect(screen.queryByText('fuera de la base')).toBeNull();
+  });
+
+  it('sin `base` sigue navegando bajo /admin', async () => {
+    const { router } = montar('/admin/profesionales');
+    await userEvent.click(screen.getByRole('tab', { name: 'Plataforma' }));
+    expect(router.state.location.pathname).toBe('/admin/plataforma');
+  });
+});

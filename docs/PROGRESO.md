@@ -1,9 +1,9 @@
 # PROGRESO — TURNAPP
-Actualizado: 2026-12-17 (hora Argentina) — 1b-3b mergeada (#11) y verificada en producción; empieza la 1b-3c
-Fase actual: 1b-3c-1 — Admin propio y CSP estricta (N-17)
-Rama de trabajo: claude/stoic-ride-yk4por (base: f778952)
-PR abierto: #12 (Fase 1b-3c-1)
-Último commit verificado: 96c0a05 — npm ci, lint, typecheck, 902 unit, build, size 88,04/120 · 143,36/150 · 159,15/200 kB, e2e 208/208, audit high 0, gitleaks rango y árbol limpios, secretos OK, exit 0 (.verificacion/96c0a05/)
+Actualizado: 2026-12-18 (hora Argentina) — 1b-3c-2 lista para revisión de Martín
+Fase actual: 1b-3c-2 — Vitrina y portal con datos de la vitrina (N-17)
+Rama de trabajo: claude/stoic-ride-yk4por (base: 5765ef2)
+PR abierto: #13 (1b-3c-2), con el filtro por día que pidió Martín
+Último commit verificado: 6068cc6 — npm ci, lint, typecheck, 995 unit, build (precache 11 entradas, 534,36 KiB), size 88,05/120 · 143,36/150 · 159,33/200 kB, e2e 234/234, audit high 0, gitleaks árbol y rango limpios, secretos OK, exit 0 (.verificacion/6068cc6/)
 ## Arranque (terminado 2026-11-16)
 - [x] 1. CLAUDE.md cargado; los 7 subagentes aparecen en la herramienta de agentes
 - [x] 2. `bash .claude/hooks/probar-guardia.sh` → "TODAS LAS PRUEBAS PASARON (118 casos)", exit 0. `git push origin main` real → "BLOQUEADO por .claude/hooks/guardia.sh: push a main prohibido"
@@ -30,16 +30,17 @@ PR abierto: #12 (Fase 1b-3c-1)
 - Router, landing, login, /inicio, aviso de versión nueva; 5 revisores APROBADO; CI verde en 21298a2 (run 50155487501). Producción: CSP, HSTS y nosniff; Playwright 360 y 1280 en /, /ingresar, /inicio, /cualquier-cosa, /panel/hoy (→ /ingresar) y /legal/terminos: 200, textos esperados, validación "Escribí tu email.", sin scroll horizontal, 0 errores de consola
 ## Fase 1b-3b (mergeada 2026-12-17, #11 → f778952)
 - Panel del profesional de solo lectura (Hoy, Agenda, Pacientes, Alertas, Configuración), services con columnas reales, monolito reducido al admin; 5 revisores APROBADO; CI verde en bc3e02a (run 50203202674). Producción: CSP, HSTS y nosniff; chunk PanelProfesional 200; Playwright 360 y 1280 en /, /ingresar, /inicio, /cualquier-cosa, /panel/hoy (→ /ingresar sin variables, N-10) y /legal/terminos: 200, textos esperados, sin scroll horizontal, 0 errores de consola
+## Fase 1b-3c-1 (mergeada 2026-12-18, #12 → 5765ef2)
+- Admin propio sin datos de ejemplo, src/legado borrado, CSP `style-src 'self'`, `inert` en Modal, `motivo` en Btn; 5 revisores APROBADO; CI verde en dd6e75b (run 50209683177; la falla de db016f0 era una carrera del test de Enter, corregida). Producción: CSP sin 'unsafe-inline'; chunk PanelAdmin 200; Playwright 360 y 1280 en /, /ingresar, /inicio, /cualquier-cosa, /panel/hoy y /admin (→ /ingresar sin variables, N-10) y /legal/terminos: 200, textos esperados, sin scroll horizontal, 0 errores de consola ni de CSP
 ## Checklist de la fase
-- [x] 1. Admin `/admin/:tab` en src/features/admin con estados vacíos; src/legado borrado (e9614fb). Humo con sesión simulada en 360, 1280 y 200 %: redirecciones, flechas, Salir, sin scroll horizontal, 0 errores de la app
-- [x] 2. CSP sin `style-src 'unsafe-inline'` (a7838dc): e2e 138/140, las 2 fallas esperan el chunk viejo
-- [x] 3. `inert` con Modal y `motivo` en Btn (1a3771e): unit de ui 282/282
-- [x] 4. Tests de qa-testing (1e82928..cbbc26e; fix de Modal 5f24089; axe 4.14.1) y capturas al 200 % en docs/capturas/1b-3c/. Verificación completa en 2bbeb36
-- [x] 5. Puerta de revisión: revisor-codigo, qa-testing, auditor-seguridad, frontend-ux y especialista-pwa-push APROBADO; correcciones 46667d7..96c0a05 (N-17)
+- [x] 1. Vitrina `/vitrina/*` en src/dev, solo en previews (condición de build, N-18); 511049f: lint, typecheck y build 0; build normal sin "vitrina" en `dist/`, con `TURNAPP_VITRINA=1` sí; Chromium 360 y 1280 en las 8 rutas sin errores de consola (el test que busca en `dist/` lo escribe qa en el paso 4)
+- [x] 2. Pantallas del portal (§4.6) con datos de la vitrina; `/p` real sigue sin acceso hasta la Fase 5 — 51b7bb9: prettier, lint, typecheck 0; 916 unit; build 0 sin "vitrina" en `dist/`; Playwright 360, 1280 y zoom 200 % sin errores de consola ni CSP, axe sin serious/critical (frontend-ux)
+- [x] 3. `screenshots` del manifest — 574fdd0: lint, typecheck 0; 917 unit; build 0, precache 11 entradas 534,36 KiB (las capturas no entran)
+- [x] 4. Tests de qa-testing — 2fd1300: 63 unit y 18 e2e nuevos (conVitrina, portal, fechas en zona, vitrina con y sin build de previews; dist de producción sin rastros de src/dev)
+- [x] 5. Puerta de revisión — 6 APROBADO en 2fd1300 (revisor-codigo, auditor-seguridad, frontend-ux, especialista-pwa-push, qa-testing, producto-negocio); ajustes en 3863f40 (N-18)
 - [ ] 6. PR, CI verde y merge
-- 1b-3c-2 (después): vitrina `/vitrina/*` solo en previews, portal con datos de la vitrina, `screenshots` del manifest
 ## Próximo paso
-Paso 6 de la 1b-3c-1: PR abierto, esperar CI verde y pedir el merge.
+Paso 6 de la 1b-3c-2: PR abierto, esperar CI y el merge de Martín. Después: Fase 1c según §9.
 ## Esperando a Martín
 - Nada por ahora. M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
 ## Decisiones pendientes de Martín
@@ -49,6 +50,7 @@ Paso 6 de la 1b-3c-1: PR abierto, esperar CI verde y pedir el merge.
 - La API REST `repos/.../environments` responde 403 desde el proxy de la sesión: no se puede leer qué entornos hay.
 - Un comando de Bash que mezcla un GET a `*.supabase.co` con un POST cualquiera lo bloquea la guarda: separar los comandos.
 ## Historial (una línea por sesión, la más nueva arriba)
+- 2026-12-18 — Fase 1b-3c-1 mergeada (#12) y verificada en producción; empieza la 1b-3c-2
 - 2026-12-17 — Fase 1b-3b mergeada (#11) y verificada en producción; empieza la 1b-3c
 - 2026-12-17 — Fase 1b-3a mergeada (#9) y verificada en producción; empieza la 1b-3b
 - 2026-12-17 — Fase 1b-2 mergeada (#7) y verificada en producción; empieza la 1b-3a

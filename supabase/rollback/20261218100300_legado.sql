@@ -1,9 +1,9 @@
--- Rollback de la Fase 2a (migraciones 20261218100300 a 20261218101000). Solo con el "sí" de Martín (ESPECIFICACION §5.4).
+-- Rollback de la Fase 2a (migraciones 20261218100200 a 20261218101000). Solo con el "sí" de Martín (ESPECIFICACION §5.4).
 -- Borra el esquema nuevo de public (sin datos reales: DECISIONES N-11) y devuelve los objetos viejos de legado a public.
--- No revierte 20261218100000 (btree_gist), 20261218100100 (privilegios) ni 20261218100200 (esquema interno vacío
--- se borra acá): dejar a anon sin privilegios no rompe nada de lo viejo. Sí devuelve EXECUTE a PUBLIC en las
--- funciones viejas, como estaban en producción (DECISIONES N-07).
--- Probado: réplica de producción → migraciones → este archivo → migraciones (ver PR de la Fase 2a).
+-- Borra también el esquema interno (20261218100200), así que esa versión sale del historial y se vuelve a aplicar.
+-- No revierte 20261218100000 (btree_gist) ni 20261218100100 (privilegios): dejar a anon sin privilegios no rompe
+-- nada de lo viejo. Sí devuelve EXECUTE a PUBLIC en las funciones viejas, como estaban en producción (DECISIONES N-07).
+-- Probado en CI: scripts/ci/replica-produccion.sh (réplica de producción → migraciones → este archivo → migraciones).
 begin;
 
 drop view if exists public.v_turnos_hoy;
@@ -34,6 +34,11 @@ begin
     end if;
   end loop;
 
+  -- Simétrico de la migración: si la secuencia no era OWNED BY, quedó sola en legado.
+  if pg_catalog.to_regclass('legado.pacientes_numero_seq') is not null then
+    alter sequence legado.pacientes_numero_seq set schema public;
+  end if;
+
   foreach v_nombre in array array[
     'generar_turnos_profesional(uuid, integer, integer)',
     'generar_turnos_paciente(uuid, integer, integer)',
@@ -63,7 +68,7 @@ do $$
 begin
   if pg_catalog.to_regclass('supabase_migrations.schema_migrations') is not null then
     delete from supabase_migrations.schema_migrations
-    where version between '20261218100300' and '20261218101000';
+    where version between '20261218100200' and '20261218101000';
   end if;
 end
 $$;

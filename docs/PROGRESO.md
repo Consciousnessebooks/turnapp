@@ -1,8 +1,8 @@
 # PROGRESO — TURNAPP
-Actualizado: 2026-12-19 (hora Argentina) — 2b-2: puerta de revisión cerrada (4 APROBADO, 61bbbb5, 517 asserts); se abre el PR
-Fase actual: 2b-2 — Operaciones de agenda (§3.2, §3.5, §3.7, §3.9, §3.10, §3.14; plan en DECISIONES N-20, pendientes de N-21)
-Rama de trabajo: claude/stoic-ride-yk4por (base: 671cfc7)
-PR abierto: #17 (Fase 2b-2)
+Actualizado: 2026-12-19 (hora Argentina) — 2b-2 mergeada (#17); empieza la 2b-2b
+Fase actual: 2b-2b — Cambio de plan y cierre de operaciones (§3.7; pendientes de N-22)
+Rama de trabajo: claude/stoic-ride-yk4por (base: bfece6e)
+PR abierto: ninguno
 Último commit verificado: 61bbbb5 (después solo docs) — npm ci, lint, typecheck, 995 unit, build, size, audit high 0, secretos OK, db reset, db lint sin resultados, test:db "Files=13, Tests=517, Result: PASS" (dos veces), réplica OK, tipos sin diff, e2e 234/234, gitleaks árbol y rango limpios, exit 0 (.verificacion/61bbbb5/)
 ## Arranque (terminado 2026-11-16)
 - [x] 1. CLAUDE.md cargado; los 7 subagentes aparecen en la herramienta de agentes
@@ -38,15 +38,16 @@ PR abierto: #17 (Fase 2b-2)
 - Esquema nuevo de §6.3 en modo expandir (lo viejo en `legado`), RLS, 209 asserts pgTAP, job `base` en CI con db lint y réplica de producción; 4 revisores APROBADO; CI verde en e8df313 (run 50427370749). Sin efecto en producción hasta la 2d.
 ## Fase 2b-1 (mergeada 2026-12-19, #16 → 671cfc7)
 - Motor de generación (ocurrencias por patrón, horizonte rodante con pg_cron, DST, conflictos, bloqueos), 356 asserts con backtesting del piloto; 4 revisores APROBADO; CI verde en 80edc58 (run 50437584340). Sin efecto en producción hasta la 2d.
+## Fase 2b-2 (mergeada 2026-12-19, #17 → bfece6e)
+- Operaciones de agenda (alta/baja/reactivar, extra, mover, cancelar, asistencia, honorario, bloqueos con avisos, cuotas, zona horaria), 517 asserts; 4 revisores APROBADO en segunda ronda; CI verde en 7a28224 (run 50506263723). Sin efecto en producción hasta la 2d.
 ## Checklist de la fase
-- [x] 1. Operaciones con arquitecto-supabase: alta de paciente con series (primera sesión fuera de patrón como extra), baja por función, extra, mover, cancelar con cobertura (§7.6), bloqueos (día, franja, rango) que cancelan y encolan avisos, realizado/ausente, honorario desde una fecha, `turnos_eventos` en cada operación
-- [ ] 2. `proponer_cambio_plan`/`aplicar_cambio_plan` (§3.7): pasa a la 2b-2b por tamaño (N-22)
-- [x] 3. Pendientes de N-21: conflictos resueltos al cerrar serie o dar de baja, límite de llamadas, validación de zona horaria, limpieza de los tests 040/060
-- [x] 4. Backtesting de las operaciones (§8.3) y matriz RLS de las funciones nuevas, con qa-testing
-- [x] 5. Verificación completa y puerta de revisión: primera ronda (qa CAMBIOS, 3 APROBADO) → arreglos baf63a9 y 61bbbb5 → segunda ronda 4/4 APROBADO, solo BAJO diferidos (DECISIONES N-22)
-- [ ] 6. PR, CI verde y merge
+- [ ] 1. `proponer_cambio_plan`/`aplicar_cambio_plan` (§3.7) con arquitecto-supabase
+- [ ] 2. Resolver un conflicto a mano y borrar un bloqueo
+- [ ] 3. BAJO de tests diferidos en N-22 (plantilla de 120 llamada por función, caso sin próxima sesión, líneas muertas de 005, proxima_sesion con horario de verano), con qa-testing
+- [ ] 4. Verificación completa y puerta de revisión
+- [ ] 5. PR, CI verde y merge
 ## Próximo paso
-PR de la 2b-2 con CI verde y merge de Martín; mientras tanto, la 2b-2b (cambio de plan) apilada.
+Paso 1: cambio de plan (§3.7).
 ## Esperando a Martín
 - M-20 (renovar el token de solo lectura de Supabase; no frena la 2b, sí la 2d). M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
 ## Decisiones pendientes de Martín
@@ -56,6 +57,7 @@ PR de la 2b-2 con CI verde y merge de Martín; mientras tanto, la 2b-2b (cambio 
 - La API REST `repos/.../environments` responde 403 desde el proxy de la sesión: no se puede leer qué entornos hay.
 - Un comando de Bash que mezcla un GET a `*.supabase.co` con un POST cualquiera lo bloquea la guarda: separar los comandos.
 ## Historial (una línea por sesión, la más nueva arriba)
+- 2026-12-19 — Fase 2b-2 mergeada (#17); empieza la 2b-2b
 - 2026-12-19 — Fase 2b-1 mergeada (#16); empieza la 2b-2
 - 2026-12-19 — Fase 2a mergeada (#14); 2b dividida en cuatro sub-PRs (N-20); empieza la 2b-1
 - 2026-12-19 — 2a: esquema nuevo, RLS, 209 asserts pgTAP, CI de base; puerta APROBADA; PR abierto

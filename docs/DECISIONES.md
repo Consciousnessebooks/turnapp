@@ -90,6 +90,8 @@ _(agregá acá, la más nueva arriba)_
   - manda un solo aviso al paciente ("Desde el … cambian tus turnos. Tocá para ver tus fechas."), con la regla de cobertura de §7.6.
   
   El estado `cancelado_cambio_plan` ya existía en el CHECK, así que no hizo falta migración.
+  
+  Un cambio de plan nunca deja dos sesiones el mismo día. Si en `desde` hay un turno de la serie vieja que no se cancela (ya empezó, se realizó o el paciente faltó), la serie nueva arranca al día siguiente, y la propuesta no muestra esa fecha. Lo encontró qa-testing en el caso P5 de 080. Alternativa descartada: aceptar las dos sesiones y dejar que el profesional cancele una a mano.
 - **`resolver_conflicto`:**
   - `descartar` deja un turno `cancelado_profesional` en el horario del patrón, para que el generador no lo reintente, y no avisa: el paciente nunca tuvo ese turno.
   - `mover` valida choques y bloqueos, guarda `movido_desde` con el horario del patrón y avisa.

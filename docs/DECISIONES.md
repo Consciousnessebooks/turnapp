@@ -71,6 +71,21 @@ Martín sube el kit a `main` antes de la primera sesión (guía). Por eso `CLAUD
 ## Registro de decisiones nuevas (Claude Code)
 _(agregá acá, la más nueva arriba)_
 
+### N-21 · 2026-12-19 · Fase 2b-1: motor de generación
+- **Núcleo y entrada:** el núcleo es `interno.generar_turnos_profesional(id, hasta, referencia)`, que solo ejecuta el dueño y recibe la fecha de referencia como parámetro (reloj simulado del backtesting). `public.generar_turnos(id, hasta)` es la única RPC de `public` que puede ejecutar `authenticated` (el catálogo lo fija con una lista cerrada). Usa `now()`, rechaza con 42501 si el consultorio no es el propio y nunca pasa del horizonte.
+- **DST:**
+  - una hora inexistente pasa a la primera hora válida posterior (02:30 → 03:00), con `ajustado_dst`;
+  - una hora ambigua queda en la primera de las dos;
+  - `fin = inicio + minutos` es tiempo absoluto: nunca se suman días a un `timestamptz`.
+- **Qué no se genera:** ocurrencias que ya empezaron a la hora de referencia, ocurrencias dentro de un bloqueo, y sesiones movidas o canceladas (idempotencia por `(recurrencia_id, fecha_ocurrencia)`).
+- **Conflictos:** gana la serie más antigua. Una ocurrencia con conflicto abierto no se reintenta sola, para que no ocupe un horario que se libera sin que el profesional lo decida; la resolución llega en la 2b-2.
+- **Job del horizonte:** `pg_cron` se crea por migración y programa el job a las 06:15 UTC (03:15 en Argentina), profesional por profesional con su propio bloque de excepción. [VERIFICAR] en la 2d que `pg_cron` esté habilitado en el proyecto de producción y que el job aparezca.
+- **Backtesting:** vive en `supabase/tests/backtesting/` (`supabase test db` toma la subcarpeta, probado). El piloto corre 365 días × 60 pacientes en unos 3 s. Se probaron dos errores a propósito (sin saltear bloqueos y "último del mes" mal calculado) y los tests fallaron, como debían.
+- **Rollback:** `supabase/rollback/20261219100000_motor_agenda.sql`. `scripts/ci/replica-produccion.sh` lo corre antes del rollback de la 2a.
+- **Pendiente:**
+  - escala final 18 × 200 × 3 (etapa final);
+  - el escenario "primera sesión en 5ª semana como extra", que depende del alta (2b-2).
+
 ### N-20 · 2026-12-19 · Fase 2b dividida en cuatro sub-PRs
 - **Por qué:** §3 completo más el backtesting del piloto superan largamente las ~1500 líneas por PR (regla 3). Cada sub-PR es mergeable solo y no rompe nada, porque producción recién recibe las migraciones en la 2d.
 - **2b-1 Motor de generación (§3.6):**

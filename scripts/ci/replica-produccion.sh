@@ -53,7 +53,7 @@ controlar_esquema_nuevo() {
     "$(v "select count(*) from public.super_admin where user_id = '00000000-0000-4000-a000-000000000001'")" "1"
   esperar "motor de agenda instalado (Fase 2b-1)" \
     "$(v "select (to_regprocedure('public.generar_turnos(uuid, date)') is not null
-                 and to_regprocedure('interno.generar_horizonte_todos(timestamptz)') is not null)::text")" "true"
+                 and to_regprocedure('interno.generar_horizonte_todos(timestamptz, uuid[])') is not null)::text")" "true"
   esperar "job del horizonte programado una sola vez" \
     "$(v "select count(*) from cron.job where jobname = 'generar-horizonte-agenda'")" "1"
 }
@@ -98,7 +98,8 @@ controlar_esquema_nuevo
 
 etapa "5. Rollback"
 rollback_completo
-esperar "job del horizonte desprogramado" "$(v "select count(*) from cron.job where jobname = 'generar-horizonte-agenda'")" "0"
+esperar "job del horizonte desprogramado" \
+  "$(v "select count(*) from cron.job where jobname = 'generar-horizonte-agenda'")" "0"
 esperar "public vuelve a tener las 11 tablas viejas" \
   "$(v "select count(*) from pg_tables where schemaname = 'public'")" "11"
 esperar "el esquema legado ya no existe" "$(v "select count(*) from pg_namespace where nspname = 'legado'")" "0"

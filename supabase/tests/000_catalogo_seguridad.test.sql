@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(29);
+select plan(31);
 
 -- 1. RLS habilitada en toda tabla de public, interno y legado.
 select is_empty(
@@ -72,8 +72,30 @@ select is_empty(
      from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
      where n.nspname in ('public', 'interno')
        and not exists (select 1 from pg_catalog.pg_depend d where d.objid = p.oid and d.deptype = 'e')
+       and p.prokind <> 'p'
        and not coalesce(exists (select 1 from unnest(p.proconfig) s where s like 'search_path=%'), false) $$,
   'toda función propia (definer o invoker) fija search_path'
+);
+-- Procedimientos: un SET impide el commit, así que son una lista cerrada, invoker, y fijan el search_path vacío con
+-- set_config local en cada transacción (interno.generar_horizonte_todos, Fase 2b-1).
+select set_eq(
+  $$ select n.nspname || '.' || p.proname
+     from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+     where n.nspname in ('public', 'interno', 'legado') and p.prokind = 'p' $$,
+  array['interno.generar_horizonte_todos'],
+  'los únicos procedimientos propios son los previstos'
+);
+select is_empty(
+  $$ select n.nspname || '.' || p.proname
+     from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+     where n.nspname in ('public', 'interno') and p.prokind = 'p'
+       and (p.prosecdef
+            or (pg_catalog.length(p.prosrc) - pg_catalog.length(pg_catalog.replace(p.prosrc,
+                  'pg_catalog.set_config(''search_path'', '''', true)', '')))
+               / pg_catalog.length('pg_catalog.set_config(''search_path'', '''', true)')
+               < (pg_catalog.length(p.prosrc) - pg_catalog.length(pg_catalog.replace(p.prosrc, 'commit;', '')))
+                 / pg_catalog.length('commit;')) $$,
+  'cada procedimiento es invoker y fija search_path vacío al menos tantas veces como hace commit'
 );
 
 -- 5. anon sin privilegios en tablas, vistas, columnas ni secuencias de los esquemas propios.
@@ -145,7 +167,7 @@ select is_empty(
      cross join pg_catalog.pg_roles r
      where n.nspname = 'interno'
        and p.proname in ('ocurrencias', 'instante_local', 'horizonte_agenda', 'generar_turnos_profesional',
-                         'generar_horizonte_todos')
+                         'generar_horizonte_todos', 'generar_horizonte_uno', 'bloquear_profesional')
        and r.rolname in ('anon', 'authenticated', 'service_role', 'authenticator')
        and pg_catalog.has_function_privilege(r.oid, p.oid, 'EXECUTE') $$,
   'las funciones del motor de agenda en interno no son ejecutables por ningún rol de la API'

@@ -2,12 +2,12 @@
 -- 1 profesional en America/Argentina/Buenos_Aires, 60 pacientes con todos los patrones de §3.3 y §3.4, 12 meses
 -- simulados día por día (reloj simulado a las 03:15 locales, como el job). En el camino: vacaciones (rango), un día y
 -- una franja bloqueados, un paciente que compite por el horario de otro, una sesión movida, una cancelada, una baja
--- y un alta. Al final, los invariantes de §8.3 que aplican a la 2b-1 y el job de todos los profesionales.
+-- y un alta. Al final, los invariantes de §8.3 que aplican a la 2b-1 y el paso del job por profesional.
 -- Datos propios del test (no usa seed.sql).
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(16);
+select plan(17);
 
 insert into public.profesionales (id, nombre, apellido, email, activo, honorario, duracion_min, zona_horaria) values
   ('b2000000-0000-4000-8000-000000000001', 'Piloto', 'QA', 'piloto@qa.test', true, 8000, 50,
@@ -215,16 +215,19 @@ select is(
   'turnos y conflictos idénticos después de la segunda corrida'
 );
 
--- ---------- Job de todos los profesionales: cada uno con su bloque de excepción ----------
-update public.profesionales set activo = false where id <> 'b2000000-0000-4000-8000-000000000001';
+-- ---------- Paso del job por profesional: su propio bloque de excepción (el procedimiento se prueba en 040) ----------
 insert into public.profesionales (id, nombre, apellido, email, activo, zona_horaria) values
   ('b2000000-0000-4000-8000-000000000002', 'Zona', 'Rota', 'zona.rota@qa.test', true, 'Zona/Inexistente');
 select results_eq(
-  $$ select profesional, creados > 0, codigo_error from interno.generar_horizonte_todos('2028-01-01 03:15-03')
-     order by profesional $$,
-  $$ values ('b2000000-0000-4000-8000-000000000001'::uuid, true, null::text),
-            ('b2000000-0000-4000-8000-000000000002'::uuid, false, '22023'::text) $$,
-  'el job sigue con el resto si un profesional falla, y deja el código de error'
+  $$ select interno.generar_horizonte_uno('b2000000-0000-4000-8000-000000000002', '2028-01-01 03:15-03'),
+            interno.generar_horizonte_uno('b2000000-0000-4000-8000-000000000001', '2028-01-01 03:15-03') $$,
+  $$ values ('22023'::text, null::text) $$,
+  'un profesional que falla deja su código; el siguiente anda igual'
+);
+select is(
+  (select count(*) from public.alertas where profesional_id is null
+     and detalle = 'Consultorio b2000000-0000-4000-8000-000000000002, código 22023.'),
+  1::bigint, 'el que falla deja una alerta de plataforma con su código, sin datos de pacientes'
 );
 
 select diag('backtesting del piloto: ' || (select count(*) from public.turnos

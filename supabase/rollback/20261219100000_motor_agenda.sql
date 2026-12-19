@@ -13,9 +13,11 @@ begin
 end
 $$;
 
-drop function if exists interno.generar_horizonte_todos(timestamptz);
+drop procedure if exists interno.generar_horizonte_todos(timestamptz, uuid[]);
+drop function if exists interno.generar_horizonte_uno(uuid, timestamptz);
 drop function if exists public.generar_turnos(uuid, date);
 drop function if exists interno.generar_turnos_profesional(uuid, date, timestamptz);
+drop function if exists interno.bloquear_profesional(uuid);
 drop function if exists interno.horizonte_agenda(text, timestamptz);
 drop function if exists interno.instante_local(date, time, text);
 drop function if exists interno.ocurrencias(text, smallint, date, smallint, smallint, smallint[], date, date, date, date);

@@ -511,6 +511,12 @@ isOneToOne: false
 "alta_paciente":
 { Args: { "p_paciente": Json,"p_primera"?: string,"p_primera_hora"?: string,"p_series"?: Json }; Returns: Json
                            },
+"aplicar_cambio_plan":
+{ Args: { "p_desde"?: string,"p_nuevo_plan": Json,"p_paciente_id": string,"p_recurrencia_id"?: string }; Returns: Json
+                           },
+"borrar_bloqueo":
+{ Args: { "p_bloqueo_id": string }; Returns: Json
+                           },
 "cambiar_honorario":
 { Args: { "p_avisar"?: boolean,"p_desde": string,"p_honorario": number,"p_paciente_id": string }; Returns: number
                            },
@@ -534,8 +540,14 @@ isOneToOne: false
 "mover_turno":
 { Args: { "p_fecha": string,"p_hora": string,"p_turno_id": string }; Returns: Json
                            },
+"proponer_cambio_plan":
+{ Args: { "p_desde"?: string,"p_nuevo_plan": Json,"p_paciente_id": string,"p_recurrencia_id"?: string }; Returns: Json
+                           },
 "reactivar_paciente":
 { Args: { "p_paciente_id": string }; Returns: undefined
+                           },
+"resolver_conflicto":
+{ Args: { "p_accion": string,"p_conflicto_id": string,"p_fecha"?: string,"p_hora"?: string }; Returns: Json
                            },
 "vista_previa_bloqueo":
 { Args: { "p_desde": string,"p_hasta"?: string,"p_hora_desde"?: string,"p_hora_hasta"?: string,"p_tipo": string }; Returns: {

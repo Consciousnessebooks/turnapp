@@ -114,6 +114,14 @@ _(agregá acá, la más nueva arriba)_
   - **Ocurrencias de un bloqueo borrado más allá del horizonte:** las crea el job después, sin aviso propio. El paciente ya recibió "Tocá para ver tus fechas"; se revisa en la Fase 6.
   - **Pantalla (2b-4):** la confirmación de borrar un bloqueo tiene que listar los turnos que no vuelven; el cambio de plan tiene que avisar cuántas fechas quedan para resolver en Alertas (producto-negocio).
   - **Tests de la 2b-3:** el alta de 005 y la aplicación de 006 usan fechas relativas a hoy. Con feriados automáticos, hay que fijar la referencia o descontarlos (qa-testing).
+  - **Segunda ronda de la puerta (5/5 APROBADO, solo BAJO):**
+    - El comentario de `cambio_plan.sql:224` dice que gana la serie "más antigua", pero el generador ordena por fecha, hora y `creada`. Si la serie nueva empieza más temprano ese día gana ella, y el conflicto le queda al otro paciente, registrado y con alerta. La propuesta ya lo marca como "ocupado" (arquitecto-supabase).
+    - El aviso de `borrar_bloqueo` también llega a pacientes con ocurrencias más allá del horizonte que nunca recibieron el aviso del bloqueo. Es seguro y se acepta así (arquitecto-supabase).
+    - `turnos_cancelados` devuelve 0 en bloqueos creados antes de la 100800, porque su evento no guarda `bloqueo_id`. Solo afecta el número que se devuelve, y en producción no hay bloqueos de la 2b-2 (revisor-codigo).
+    - Tests (qa-testing):
+      - el invariante de avisos de 080 no incluye los nombres de pila de los profesionales de prueba;
+      - 090 no se corrió contra el código sin el lock al principio. NO VERIFICADO que detecte la regresión; se cubre por diseño con el assert "espera el lock advisory".
+    - Con tutor, el aviso nuevo de `borrar_bloqueo` también lleva "Turno de {nombre}"; ya estaba diferido a la Fase 3 en N-22 (auditor-seguridad).
 - **Pendiente para la 2b-3:**
   - el aviso de cambios cuando el resumen del día 25 ya salió;
   - el "hueco más cercano" busca hoy solo en el mismo día: el horario de atención se suma con los feriados.

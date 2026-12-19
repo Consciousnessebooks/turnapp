@@ -5,7 +5,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(75);
+select plan(76);
 
 -- ---------- Datos (como dueño, sin RLS) ----------
 insert into auth.users (id, email, aud, role) values
@@ -229,8 +229,12 @@ select results_eq(
   $$ values ('90000000-0000-4000-8000-0000000000b1'::uuid) $$, 'B borra solo la de su dispositivo'
 );
 select throws_ok(
-  $$ update public.pacientes set activo = true where id = 'c0000000-0000-4000-8000-0000000000b3' $$,
+  $$ select public.reactivar_paciente('c0000000-0000-4000-8000-0000000000b3') $$,
   'P0001', 'limite_plan', 'B en el límite no reactiva un paciente dado de baja'
+);
+select throws_ok(
+  $$ update public.pacientes set activo = true where id = 'c0000000-0000-4000-8000-0000000000b3' $$,
+  '42501', null, 'B no cambia activo directo: baja y reactivación solo por función (2b-2)'
 );
 select lives_ok(
   $$ insert into public.pacientes (profesional_id, apellido, nombre, activo) values ('b0000000-0000-4000-8000-00000000000b', 'Nuevo', 'Inactivo', false) $$,
@@ -241,20 +245,19 @@ select lives_ok(
   'B en el límite puede editar un paciente activo'
 );
 select lives_ok(
-  $$ update public.pacientes set activo = false where id = 'c0000000-0000-4000-8000-0000000000b2' $$,
+  $$ select public.dar_de_baja_paciente('c0000000-0000-4000-8000-0000000000b2') $$,
   'B puede dar de baja'
 );
 select lives_ok(
-  $$ update public.pacientes set activo = true where id = 'c0000000-0000-4000-8000-0000000000b3' $$,
+  $$ select public.reactivar_paciente('c0000000-0000-4000-8000-0000000000b3') $$,
   'tras una baja, B reactiva otro paciente'
 );
 reset role;
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"a0000000-0000-4000-8000-00000000000a","role":"authenticated","aal":"aal1"}';
-select results_eq(
-  $$ with x as (update public.pacientes set activo = true where id = 'c0000000-0000-4000-8000-0000000000b2' returning 1)
-     select count(*) from x $$,
-  $$ values (0::bigint) $$, 'A no reactiva pacientes de B'
+select throws_ok(
+  $$ select public.reactivar_paciente('c0000000-0000-4000-8000-0000000000b2') $$,
+  '42501', 'sin_permiso', 'A no reactiva pacientes de B'
 );
 reset role;
 

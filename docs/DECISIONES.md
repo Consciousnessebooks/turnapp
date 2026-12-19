@@ -100,6 +100,20 @@ _(agregá acá, la más nueva arriba)_
   - El generador corre enseguida y crea lo que no tenía turno.
   - Alternativa descartada: revivir los turnos cancelados, porque obligaría a mandar un segundo aviso de cada uno.
 - **`interno.texto_bloqueo_por_defecto`:** la plantilla del bloqueo pasó a una función, y el test de 120 caracteres la llama (BAJO de N-22). `crear_bloqueo` se redefine con `create or replace`.
+- **Arreglos de la puerta de la 2b-2b** (0f22042, 9ec7af4):
+  - **Borrar un bloqueo que ya avisó:** el generador crea turnos dentro del rango anterior. Cada paciente con turnos nuevos ahí recibe un solo aviso de cambio con la primera fecha nueva, más la cobertura, y lo ya cancelado sigue cancelado.
+  - **Mover un conflicto pasado:** el aviso vence al empezar el turno nuevo, no en el horario viejo.
+  - **`series_de_plan`:** valida los formatos antes de convertir y siempre responde `series_invalidas`. Las semanas válidas son 1 a 4, como el CHECK de `recurrencias`.
+  - **Paridad:** con `p_recurrencia_id`, el mismo N y sin ancla, se conserva la paridad de la serie vieja (`interno.plan_con_paridad`). Las opciones se devuelven para toda serie "cada N semanas".
+  - **Propuesta:** "ocupado" también contra ocurrencias sin turno de otras series. El aviso dice la fecha real de inicio (`nueva_desde`). No hay aviso si no cambia nada.
+  - **Conteos:** `sentido`, bajas y liberados se cuentan desde `nueva_desde` y sin ocurrencias bloqueadas o en conflicto. `turnos_cancelados` de `borrar_bloqueo` cuenta solo los de ese bloqueo: `crear_bloqueo` guarda `bloqueo_id` en el evento.
+  - **Concurrencia:** el lock advisory se toma antes de leer y cancelar. Test 090 con dblink contra el job.
+  - **Turnos descartados (pedido de producto):** se distinguen por el evento `conflicto_descartado` de `turnos_eventos`, que es solo inserción. El portal y las métricas (2c) tienen que excluirlos con `not exists (select 1 from public.turnos_eventos e where e.turno_id = t.id and e.profesional_id = t.profesional_id and e.evento = 'conflicto_descartado')`.
+- **Diferido:**
+  - **Registro de quién borró un bloqueo que no creó turnos:** no hay tabla adecuada, porque `turnos_eventos` exige un turno; los turnos recreados sí llevan el evento `bloqueo_borrado`. Va a la Fase 7 (auditoría).
+  - **Ocurrencias de un bloqueo borrado más allá del horizonte:** las crea el job después, sin aviso propio. El paciente ya recibió "Tocá para ver tus fechas"; se revisa en la Fase 6.
+  - **Pantalla (2b-4):** la confirmación de borrar un bloqueo tiene que listar los turnos que no vuelven; el cambio de plan tiene que avisar cuántas fechas quedan para resolver en Alertas (producto-negocio).
+  - **Tests de la 2b-3:** el alta de 005 y la aplicación de 006 usan fechas relativas a hoy. Con feriados automáticos, hay que fijar la referencia o descontarlos (qa-testing).
 - **Pendiente para la 2b-3:**
   - el aviso de cambios cuando el resumen del día 25 ya salió;
   - el "hueco más cercano" busca hoy solo en el mismo día: el horario de atención se suma con los feriados.

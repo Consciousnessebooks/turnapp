@@ -1,5 +1,5 @@
 # PROGRESO — TURNAPP
-Actualizado: 2026-12-18 (hora Argentina) — 2a: esquema, RLS, seed, tipos, pgTAP y job de CI hechos; falta test de concurrencia y puerta de revisión
+Actualizado: 2026-12-19 (hora Argentina) — 2a: puerta de revisión en curso; arreglos del trigger, conflictos, legado, rollback y CI hechos; qa completa la matriz RLS
 Fase actual: 2a — Esquema y seguridad (§9 Fase 2; la 1c queda en pausa por N-12)
 Rama de trabajo: claude/stoic-ride-yk4por (base: 235c032)
 PR abierto: ninguno
@@ -39,11 +39,11 @@ PR abierto: ninguno
 - [x] 2. `supabase/config.toml`, migración de grants, esquema `interno`, tablas de §6.3 con FKs de tenant y columnas protegidas
 - [x] 3. RLS, vistas `security_invoker`, `admin_log` de solo inserción
 - [x] 4. Seed ficticio, tipos generados (`src/lib/database.types.ts`)
-- [x] 5. pgTAP: test de catálogo y matriz RLS (qa-testing), 90 asserts; job `base` en CI (01a1f3e). Falta: test de concurrencia del límite de plan y assert de borrado en `suscripciones_push`
-- [ ] 6. Puerta de revisión (arquitecto-supabase, auditor-seguridad, revisor-codigo, qa-testing)
+- [x] 5. pgTAP: test de catálogo y matriz RLS (qa-testing), 90 asserts; job `base` en CI (01a1f3e). test de concurrencia del límite (002, dblink) y borrado de `suscripciones_push` (2bd2901, 114 asserts)
+- [ ] 6. Puerta de revisión (arquitecto-supabase, auditor-seguridad, revisor-codigo, qa-testing). Primera vuelta sobre 2bd2901: auditor y revisor APROBADO; arquitecto y qa CAMBIOS REQUERIDOS. Arreglos: 16f9d5d, a4be38f, 8cd6457, d8ba670, 6f7463e, 19de816; falta matriz A/B de 11 tablas y TESTS.md (qa)
 - [ ] 7. PR, CI verde y merge
 ## Próximo paso
-qa-testing agrega el test de concurrencia del límite de plan; después puerta de revisión (paso 6) y PR.
+qa termina la matriz RLS; verificación completa; segunda vuelta de los revisores que pidieron cambios; PR.
 ## Esperando a Martín
 - Nada que frene. Al abrir el PR: renovar el token de solo lectura de Supabase del entorno (da 401). M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
 ## Decisiones pendientes de Martín

@@ -83,6 +83,18 @@ _(agregá acá, la más nueva arriba)_
 - **CLI de Supabase:** `supabase@3.2.0` (MIT, publicado 2026-11-16) se fija como devDependency exacta (regla 11).
 - **CI, job `base`:** `npm ci --ignore-scripts` y después `npm rebuild supabase` (solo ese paquete corre su postinstall, que baja el binario), `supabase start` sin los servicios que la 2a no usa, `db reset`, `npm run test:db` y tipos regenerados con `git diff --exit-code`.
 - **Evidencia sin claves:** `supabase start` imprime las claves de demostración del stack local. gitleaks las marcó en `.verificacion/` (ignorado por git, pero escaneado por `gitleaks dir`). Desde ahora ese log guarda solo el código de salida.
+- **Solo inserción y `on delete set null`** (auditor-seguridad, revisor-codigo y arquitecto-supabase): borrar un `paciente_accesos` con eventos fallaba con `solo_insercion`, porque el set null es un UPDATE en cascada (reproducido en local). `interno.rechazar_modificacion(col)` deja pasar solo el UPDATE que pone esa FK en null sin cambiar nada más. Se usa en `turnos_eventos.acceso_id` y `admin_log.admin_user_id`. Se mantiene la FK, en vez de guardar el uuid suelto, para que no queden referencias a accesos borrados.
+- **Puerta de la 2a, arreglos del arquitecto:**
+  - índice único parcial en `conflictos_agenda` (un conflicto abierto por ocurrencia, para que el generador nocturno sea idempotente);
+  - `pacientes_numero_seq` pasa a `legado` aunque no sea OWNED BY;
+  - el rollback quita también del historial la versión del esquema `interno` (bug encontrado por `scripts/ci/replica-produccion.sh`);
+  - el CI corre `supabase db lint --level warning --fail-on warning` y la réplica del fixture de producción → migraciones → rollback → migraciones.
+- **Lint sobre la réplica sin `legado`:** las 4 funciones viejas fallan porque apuntan a tablas que ahora son las nuevas. No se pueden usar (esquema no expuesto, EXECUTE revocado) y se borran en la contracción.
+- **Para más adelante (revisores):**
+  - validar el host del `endpoint` de `suscripciones_push` contra la lista permitida (anti-SSRF, §7.4), en la 2c/Fase 6;
+  - índice de la cola de avisos con `proximo_intento` cuando llegue el `skip locked`, en la Fase 6;
+  - `localhost` en `supabase/config.toml` es solo del stack local: Auth de producción se configura con URLs exactas en la 2d/Fase 3;
+  - `npm audit` muestra 4 moderate (umbral high en 0); se revisan al actualizar dependencias.
 - **Revoke global de EXECUTE** (observación de qa): `alter default privileges ... revoke execute on functions from public` vale para las funciones creadas por `postgres`. Cada función nueva igual lleva su `revoke`/`grant` explícito y el test de catálogo lo controla.
 - **NO VERIFICADO: introspección actualizada de producción.** `POST .../database/query/read-only` responde 401 "Invalid access token" (2026-12-18, varios intentos, `select 1`): el token de solo lectura del entorno venció o se revocó. Mientras tanto vale el fixture de la Fase 0 (2026-11-16). Antes de aplicar en producción (2d) hay que renovar el token o hacer M-04.
 

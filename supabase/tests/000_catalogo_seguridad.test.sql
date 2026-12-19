@@ -82,7 +82,7 @@ select set_eq(
   $$ select n.nspname || '.' || p.proname
      from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
      where n.nspname in ('public', 'interno', 'legado') and p.prokind = 'p' $$,
-  array['interno.generar_horizonte_todos'],
+  array['interno.feriados_todos', 'interno.generar_horizonte_todos'],
   'los únicos procedimientos propios son los previstos'
 );
 select is_empty(
@@ -159,7 +159,8 @@ select set_eq(
        and pg_catalog.has_function_privilege('authenticated', p.oid, 'EXECUTE') $$,
   array['generar_turnos', 'alta_paciente', 'dar_de_baja_paciente', 'reactivar_paciente', 'agregar_extra', 'mover_turno',
         'cancelar_turno', 'marcar_asistencia', 'cambiar_honorario', 'vista_previa_bloqueo', 'crear_bloqueo',
-        'proponer_cambio_plan', 'aplicar_cambio_plan', 'resolver_conflicto', 'borrar_bloqueo'],
+        'proponer_cambio_plan', 'aplicar_cambio_plan', 'resolver_conflicto', 'borrar_bloqueo',
+        'guardar_horario_atencion', 'sugerir_huecos', 'responder_feriado', 'resumen_mes'],
   'authenticated ejecuta solo las RPC previstas de public'
 );
 -- El motor de agenda (2b-1), los núcleos de las operaciones y sus auxiliares (2b-2) solo los ejecuta el dueño: ningún

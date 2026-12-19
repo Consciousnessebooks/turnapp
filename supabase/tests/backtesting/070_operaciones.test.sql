@@ -9,7 +9,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(91);
+select plan(99);
 
 insert into public.profesionales (id, nombre, apellido, email, activo, honorario, duracion_min, zona_horaria, plan, limite)
 values
@@ -408,6 +408,51 @@ select throws_ok(
   $$ select interno.agregar_extra('b7000000-0000-4000-8000-000000000001', pg_temp.pac('p4'), '2027-02-23', '12:00',
        null, null, '2027-01-01 03:15-03') $$,
   'P0001', 'en_bloqueo', 'una extra dentro de un bloqueo se rechaza'
+);
+-- Rechazos de mover (§3.5): destino dentro de un bloqueo, destino en el pasado, turno cancelado y turno que ya pasó.
+select throws_ok(
+  $$ select interno.mover_turno('b7000000-0000-4000-8000-000000000001', pg_temp.turno('p1', '2027-02-09 10:00-03'),
+       '2027-02-23', '12:00', '2027-01-01 03:15-03') $$,
+  'P0001', 'en_bloqueo', 'mover una sesión a un día bloqueado se rechaza'
+);
+select throws_ok(
+  $$ select interno.mover_turno('b7000000-0000-4000-8000-000000000001', pg_temp.turno('p1', '2027-02-09 10:00-03'),
+       '2027-02-19', '15:30', '2027-01-01 03:15-03') $$,
+  'P0001', 'en_bloqueo', 'mover una sesión adentro de una franja bloqueada se rechaza'
+);
+select throws_ok(
+  $$ select interno.mover_turno('b7000000-0000-4000-8000-000000000001', pg_temp.turno('p1', '2027-02-09 10:00-03'),
+       '2026-12-30', '10:00', '2027-01-01 03:15-03') $$,
+  '22023', 'fecha_pasada', 'mover una sesión a una fecha anterior a hoy se rechaza'
+);
+select throws_ok(
+  $$ select interno.mover_turno('b7000000-0000-4000-8000-000000000001', pg_temp.turno('p1', '2027-02-09 10:00-03'),
+       '2027-01-01', '03:00', '2027-01-01 03:15-03') $$,
+  '22023', 'fecha_pasada', 'mover una sesión a una hora de hoy que ya pasó se rechaza'
+);
+select throws_ok(
+  $$ select interno.mover_turno('b7000000-0000-4000-8000-000000000001', pg_temp.turno('p1', '2027-02-02 10:00-03'),
+       '2027-02-04', '10:00', '2027-01-01 03:15-03') $$,
+  'P0001', 'turno_no_confirmado', 'un turno cancelado por el profesional no se mueve'
+);
+select throws_ok(
+  $$ select interno.mover_turno('b7000000-0000-4000-8000-000000000001', pg_temp.turno('p1', '2027-02-23 10:00-03'),
+       '2027-02-25', '10:00', '2027-01-01 03:15-03') $$,
+  'P0001', 'turno_no_confirmado', 'un turno cancelado por un bloqueo no se mueve'
+);
+select throws_ok(
+  $$ select interno.mover_turno('b7000000-0000-4000-8000-000000000001', pg_temp.turno('p1', '2027-02-09 10:00-03'),
+       '2027-02-11', '10:00', '2027-02-09 12:00-03') $$,
+  '22023', 'turno_pasado', 'un turno que ya pasó no se mueve'
+);
+select is(
+  (select t.estado || ' ' || (t.inicio = '2027-02-09 10:00-03') || ' ' || (t.movido_desde is null)
+   from public.turnos t where t.id = pg_temp.turno('p1', '2027-02-09 10:00-03'))
+    || ' ' || (select pg_catalog.count(*) from public.turnos_eventos e
+               where e.turno_id in (pg_temp.turno('p1', '2027-02-09 10:00-03'), pg_temp.turno('p1', '2027-02-02 10:00-03'),
+                                    pg_temp.turno('p1', '2027-02-23 10:00-03'))
+                 and e.evento = 'movido'),
+  'confirmado true true 0', 'los movimientos rechazados no cambian el turno ni dejan eventos'
 );
 select is(pg_temp.generar('2027-01-01 03:15-03'), '0/0', 'el generador no regenera nada dentro de los bloqueos');
 

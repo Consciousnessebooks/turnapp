@@ -1,9 +1,9 @@
 # PROGRESO — TURNAPP
-Actualizado: 2026-12-19 (hora Argentina) — 2a mergeada (#14 → a3196d2); empieza la 2b-1 (motor de generación)
+Actualizado: 2026-12-19 (hora Argentina) — 2b-1: puerta APROBADA (4/4); PR abierto, esperando CI y merge
 Fase actual: 2b-1 — Motor de generación de agenda (§9 Fase 2, §3.6; plan de la 2b en DECISIONES N-20)
 Rama de trabajo: claude/stoic-ride-yk4por (base: a3196d2)
 PR abierto: ninguno
-Último commit verificado: 4a49e76 — npm ci, lint, typecheck, 995 unit, build, size, audit 0, secretos OK, db reset, db lint sin resultados, test:db "Files=8, Tests=305, Result: PASS" (dos veces), réplica OK, tipos sin diff, e2e 234/234, gitleaks árbol y rango limpios, exit 0 (.verificacion/4a49e76-main/)
+Último commit verificado: 46732a3 — npm ci, lint, typecheck, 995 unit, build, size 159,33/200 kB, audit high 0, secretos OK, db reset, db lint sin resultados, test:db "Files=11, Tests=356, Result: PASS" (dos veces), réplica OK, tipos sin diff, e2e 234/234, gitleaks árbol y rango limpios, exit 0 (.verificacion/46732a3-main/)
 ## Arranque (terminado 2026-11-16)
 - [x] 1. CLAUDE.md cargado; los 7 subagentes aparecen en la herramienta de agentes
 - [x] 2. `bash .claude/hooks/probar-guardia.sh` → "TODAS LAS PRUEBAS PASARON (118 casos)", exit 0. `git push origin main` real → "BLOQUEADO por .claude/hooks/guardia.sh: push a main prohibido"
@@ -40,10 +40,10 @@ PR abierto: ninguno
 - [x] 1. Diseño del motor con arquitecto-supabase: ocurrencias por patrón (§3.3, §3.4), `generar_turnos` con horizonte rodante, DST, exclusión → `conflictos_agenda`, bloqueos, idempotencia, lock por profesional
 - [x] 2. Migraciones 20261219100000..100200 (ocurrencias, generador, job pg_cron 06:15 UTC) y rollback (N-21)
 - [x] 3. Backtesting del piloto para patrones (4a49e76: Files=8, Tests=305; piloto 365 días en ~3 s) (§8.3: opciones 1–4 y alternativas, "Más", meses de 4 y 5 semanas, febrero 2027, 29/02/2028, cruce de año, dos pacientes por el mismo horario) con qa-testing
-- [ ] 4. Verificación completa y puerta de revisión (arquitecto-supabase, auditor-seguridad, revisor-codigo, qa-testing)
+- [x] 4. Puerta de revisión: arquitecto-supabase, auditor-seguridad, revisor-codigo y qa-testing APROBADO en c200afd (primera vuelta: job con commit por profesional, lock encapsulado, pg_cron en pg_catalog, limpieza y permisos de cron, test concurrente, fechas exactas, TESTS.md)
 - [ ] 5. PR, CI verde y merge
 ## Próximo paso
-Puerta de revisión de la 2b-1 (paso 4).
+CI verde del PR de la 2b-1 y merge de Martín; después la 2b-2 (operaciones de agenda).
 ## Esperando a Martín
 - M-20 (renovar el token de solo lectura de Supabase; no frena la 2b, sí la 2d). M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
 ## Decisiones pendientes de Martín

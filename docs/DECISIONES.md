@@ -92,6 +92,8 @@ _(agregá acá, la más nueva arriba)_
 - **Diferido a la 2b-2** (revisores):
   - al cerrar una serie (cambio de plan) o dar de baja un paciente, marcar resueltos los conflictos abiertos desde esa fecha, con test;
   - límite de llamadas a `generar_turnos`;
+  - validar `profesionales.zona_horaria` contra `pg_timezone_names`: hoy solo se valida el largo, y un consultorio con zona inválida no genera turnos aunque el job sigue (arquitecto-supabase);
+  - tests 040 y 060: confirman datos con dblink y los borran al empezar y al terminar; si fallan a mitad de camino, quedan filas de prueba en el stack local hasta la próxima corrida. Sumar `pacientes` y `auth.users` al control de limpieza del 060 (revisor-codigo y qa-testing);
   - la baja de paciente va por función: hoy un `update` directo de `activo` deja los turnos futuros ya generados (qa-testing);
   - la UI (2b-4/Fase 4) traduce a mensajes en español los errores que no son de exclusión.
 - **Backtesting:** vive en `supabase/tests/backtesting/` (`supabase test db` toma la subcarpeta, probado). El piloto corre 365 días × 60 pacientes en unos 3 s. Se probaron dos errores a propósito (sin saltear bloqueos y "último del mes" mal calculado) y los tests fallaron, como debían.

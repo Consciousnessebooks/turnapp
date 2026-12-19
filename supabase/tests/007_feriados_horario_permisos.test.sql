@@ -1,11 +1,11 @@
 -- Permisos de la 2b-3: responder_feriado, resumen_mes, guardar_horario_atencion y sugerir_huecos (ESPECIFICACION §3.8,
 -- §3.11, §3.12, §6.3, §6.8). anon no ejecuta ninguna; A no ve ni toca lo de B (42501); un suspendido tampoco; las
 -- lecturas cuentan en 'lectura' y los cambios en 'agenda'. Datos propios (no usa seed.sql) con un feriado ficticio
--- dentro de 30 días; las RPC usan now(), así que las fechas son relativas a hoy.
+-- un miércoles a 30-36 días; las RPC usan now(), así que las fechas son relativas a hoy.
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(21);
+select plan(22);
 
 insert into auth.users (id, email, aud, role) values
   ('ad000000-0000-4000-8000-00000000000a', 'fer.a@qa.test', 'authenticated', 'authenticated'),
@@ -18,8 +18,10 @@ insert into public.profesionales (id, user_id, nombre, apellido, email, activo, 
 
 -- Feriado ficticio dentro de 30 días (los reales se cargan en otra migración; acá se borran para no depender de ellos).
 delete from public.feriados;
+-- Un miércoles entre 30 y 36 días desde hoy (día de la semana fijo, como en 006).
 create temporary table qa_f as
-select (pg_catalog.now() at time zone 'America/Argentina/Buenos_Aires')::date + 30 as feriado;
+select d + ((3 - extract(isodow from d)::integer + 7) % 7) as feriado
+from (select (pg_catalog.now() at time zone 'America/Argentina/Buenos_Aires')::date + 30 as d) x;
 grant select on qa_f to authenticated, anon;
 insert into public.feriados (fecha, nombre, tipo) select feriado, 'Feriado de prueba', 'inamovible' from qa_f;
 insert into public.pacientes (id, profesional_id, apellido, nombre) values
@@ -47,6 +49,7 @@ select throws_ok($$ select public.responder_feriado((select feriado from qa_f), 
 select throws_ok($$ update public.respuestas_feriado set respuesta = 'no_atiendo' $$, '42501', null, 'las respuestas solo cambian por la función');
 select is(public.guardar_horario_atencion('[{"dia_semana":1,"desde":"09:00","hasta":"13:00"},{"dia_semana":1,"desde":"15:00","hasta":"19:00"}]'), 2, 'A guarda dos rangos el lunes');
 select throws_ok($$ select public.guardar_horario_atencion('[{"dia_semana":1,"desde":"09:00","hasta":"13:00"},{"dia_semana":1,"desde":"12:00","hasta":"14:00"}]') $$, '22023', 'horario_invalido', 'rangos superpuestos se rechazan');
+select is(public.guardar_horario_atencion('[{"dia_semana":5,"desde":"18:00","hasta":"24:00"}]'), 1, '"24:00" vale como hasta la medianoche');
 select throws_ok($$ select public.guardar_horario_atencion('[{"dia_semana":8,"desde":"09:00","hasta":"13:00"}]') $$, '22023', 'horario_invalido', 'un día fuera de 1 a 7 se rechaza');
 select is((public.sugerir_huecos('2030-01-07', '14:00') ->> 'fuera_de_horario'), 'true', 'un lunes a las 14:00 está fuera del horario de A (solo aviso)');
 select throws_ok($$ select public.sugerir_huecos('2030-01-07', '14:00', 5) $$, '22023', 'datos_invalidos', 'una duración fuera de 10 a 240 se rechaza');
@@ -59,7 +62,7 @@ select is(
 select is(
   (select pg_catalog.string_agg(grupo || ':' || llamadas, ' ' order by grupo) from interno.cuotas_llamadas
    where profesional_id = 'bd000000-0000-4000-8000-00000000000a'),
-  'agenda:2 lectura:2', 'responder y guardar cuentan en agenda; resumen y huecos en lectura (un rechazo revierte su conteo con la transacción)'
+  'agenda:3 lectura:2', 'responder y guardar cuentan en agenda; resumen y huecos en lectura (un rechazo revierte su conteo con la transacción)'
 );
 
 -- ---------- S (suspendido) ----------

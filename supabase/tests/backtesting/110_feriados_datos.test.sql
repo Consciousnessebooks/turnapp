@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(7);
+select plan(8);
 
 select is(
   (select pg_catalog.count(*) from public.feriados where fecha between '2027-01-01' and '2027-12-31'),
@@ -37,8 +37,9 @@ select is(
 );
 
 -- "No atiendo" sin próxima sesión: el aviso no dice "Retomamos".
-insert into public.profesionales (id, nombre, apellido, email, activo, honorario, duracion_min) values
-  ('bf000000-0000-4000-8000-000000000001', 'Fer', 'Datos', 'fer.datos@qa.test', true, 9000, 50);
+-- Consultorio llamado "Consultorio": el texto fijo del sistema no pasa por validar_mensaje_bloqueo.
+insert into public.profesionales (id, nombre, apellido, email, activo, honorario, duracion_min, nombre_consultorio) values
+  ('bf000000-0000-4000-8000-000000000001', 'Fer', 'Datos', 'fer.datos@qa.test', true, 9000, 50, 'Consultorio');
 create temporary table p as
 select (interno.alta_paciente('bf000000-0000-4000-8000-000000000001', '{"apellido":"Solo","nombre":"P"}', '[]',
           '2027-05-25', '10:00', '2027-05-01 12:00Z') ->> 'paciente_id')::uuid as id;
@@ -47,7 +48,12 @@ select interno.responder_feriado('bf000000-0000-4000-8000-000000000001', '2027-0
 select is(
   (select titulo || ' | ' || cuerpo from public.notificaciones where paciente_id = (select id from p)),
   'Cambió tu turno | El martes 25 de mayo no hay turno (feriado).',
-  'sin próxima sesión el aviso de §4.8 termina en "(feriado)."'
+  'sin próxima sesión el aviso de §4.8 termina en "(feriado)." (y el consultorio "Consultorio" no lo rechaza)'
+);
+select is(
+  (select pg_catalog.string_agg(pg_catalog.to_char(fecha, 'MM-DD'), ',' order by fecha) from public.feriados
+   where fecha >= '2027-01-01' and not verificado),
+  '02-08,02-09,03-25,03-26,06-21,08-16,10-11', 'no verificadas: Carnaval, Semana Santa y los trasladables calculados'
 );
 
 select * from finish();

@@ -9,14 +9,15 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(34);
+select plan(38);
 
 delete from public.feriados;
-insert into public.feriados (fecha, nombre, tipo) values
-  ('2027-03-22', 'Puente de prueba', 'puente'),
-  ('2027-03-24', 'Feriado A', 'inamovible'),
-  ('2027-04-01', 'No laborable de prueba', 'no_laborable'),
-  ('2027-04-02', 'Feriado B', 'inamovible');
+-- El 1/04 no está verificado (N-24): el modo automático lo pregunta en vez de bloquear.
+insert into public.feriados (fecha, nombre, tipo, verificado) values
+  ('2027-03-22', 'Puente de prueba', 'puente', true),
+  ('2027-03-24', 'Feriado A', 'inamovible', true),
+  ('2027-04-01', 'No laborable de prueba', 'no_laborable', false),
+  ('2027-04-02', 'Feriado B', 'inamovible', true);
 insert into public.profesionales (id, nombre, apellido, email, activo, honorario, duracion_min, feriados_modo,
                                   feriados_no_laborables) values
   ('be000000-0000-4000-8000-000000000001', 'Fer', 'Pregunta', 'fer.pregunta@qa.test', true, 9000, 50, 'preguntar', false),
@@ -47,6 +48,10 @@ insert into r select 'jue', interno.alta_paciente('be000000-0000-4000-8000-00000
   '2027-03-01 12:00Z');
 insert into r select 'vie', interno.alta_paciente('be000000-0000-4000-8000-000000000001', '{"apellido":"Viernes","nombre":"P"}',
   '[{"tipo":"cada_n_semanas","intervalo_semanas":1,"dia_semana":5,"hora_local":"10:00"}]', '2027-03-05', null,
+  '2027-03-01 12:00Z');
+insert into r select 'auto_lun', interno.alta_paciente('be000000-0000-4000-8000-000000000002',
+  '{"apellido":"AutoLunes","nombre":"P"}',
+  '[{"tipo":"cada_n_semanas","intervalo_semanas":1,"dia_semana":1,"hora_local":"11:00"}]', '2027-03-01', null,
   '2027-03-01 12:00Z');
 insert into r select 'auto', interno.alta_paciente('be000000-0000-4000-8000-000000000002', '{"apellido":"Auto","nombre":"P"}',
   '[{"tipo":"cada_n_semanas","intervalo_semanas":1,"dia_semana":4,"hora_local":"11:00"}]', '2027-03-04', null,
@@ -114,6 +119,16 @@ select is(
 );
 select is(pg_temp.job('be000000-0000-4000-8000-000000000001', '2027-03-21 12:00Z'), '1/0', 'el día anterior al puente: tercera pregunta');
 select is(pg_temp.job('be000000-0000-4000-8000-000000000001', '2027-03-22 12:00Z'), '0/0', 'el mismo día del feriado no pregunta más');
+select is_empty(
+  $$ select t.id from public.turnos t
+     join public.profesionales p on p.id = t.profesional_id
+     join public.feriados f on f.fecha = (t.inicio at time zone p.zona_horaria)::date
+     where t.profesional_id::text like 'be000000-%' and t.estado like 'cancelado%'
+       and not exists (select 1 from public.respuestas_feriado r
+                       where r.profesional_id = t.profesional_id and r.fecha = f.fecha and r.respuesta = 'no_atiendo'
+                         and r.bloqueo_id is not null) $$,
+  'invariante después del job del 22/03: el puente sin respuesta no canceló nada'
+);
 select is(pg_temp.job('be000000-0000-4000-8000-000000000001', '2027-03-26 12:00Z'), '0/0', 'el 2/04 respondido "Atiendo" no se vuelve a preguntar');
 select is(
   pg_temp.estado('lun', '2027-03-22') || ' | ' || pg_temp.estado('vie', '2027-04-02') || ' | ' || pg_temp.estado('jue', '2027-04-01')
@@ -131,14 +146,15 @@ select is(
 );
 
 -- ======================= Modo automático ("No atiendo nunca", con no laborables) =======================
-select is(pg_temp.job('be000000-0000-4000-8000-000000000002', '2027-03-18 12:00Z'), '0/3',
-  '14 días antes: bloquea el puente, el 24/03 y el no laborable del 1/04 sin preguntar');
+select is(pg_temp.job('be000000-0000-4000-8000-000000000002', '2027-03-18 12:00Z'), '1/2',
+  '14 días antes: bloquea el puente y el 24/03 (verificados) y pregunta por el no laborable del 1/04 (no verificado)');
 select is(pg_temp.job('be000000-0000-4000-8000-000000000002', '2027-03-19 12:00Z'), '0/1', 'al día siguiente solo el 2/04');
 select is(pg_temp.job('be000000-0000-4000-8000-000000000002', '2027-03-20 12:00Z'), '0/0', 'y no repite');
 select is(
-  pg_temp.estado('auto', '2027-04-01') || ' | ' || (select titulo || ' | ' || cuerpo from public.notificaciones
-    where paciente_id = pg_temp.pac('auto') and tipo = 'bloqueo'),
-  'cancelado_bloqueo | Cambió tu turno | El jueves 1 de abril no hay turno (feriado). Retomamos el jueves 8 de abril a las 11:00.',
+  pg_temp.estado('auto', '2027-04-01') || ' | ' || pg_temp.estado('auto_lun', '2027-03-22') || ' | '
+    || (select titulo || ' | ' || cuerpo from public.notificaciones
+        where paciente_id = pg_temp.pac('auto_lun') and tipo = 'bloqueo'),
+  'confirmado | cancelado_bloqueo | Cambió tu turno | El lunes 22 de marzo no hay turno (feriado). Retomamos el lunes 29 de marzo a las 11:00.',
   'el automático cancela y avisa al paciente igual que "No atiendo"'
 );
 
@@ -183,6 +199,26 @@ select is(
   '6 por_fecha 58000.00 true false,false,false,true,true,false',
   'marzo: 5 lunes y la extra; 2 a 9.000 y 4 a 10.000, igual a la suma real; el puente pendiente va marcado'
 );
+select is(
+  (select pg_catalog.string_agg((x ->> 'cantidad') || ' ' || coalesce(x ->> 'honorario_por_turno', 'por_fecha') || ' '
+          || (x ->> 'total') || ' ' || ((x ->> 'total')::numeric = (
+            select pg_catalog.sum(t.honorario) from public.turnos t
+            where t.paciente_id = (x ->> 'paciente_id')::uuid and t.estado = 'confirmado'
+              and t.inicio >= '2027-03-01 00:00-03' and t.inicio < '2027-04-01 00:00-03'))
+          || ' ' || (select pg_catalog.count(*) from pg_catalog.jsonb_array_elements(x -> 'fechas') f
+                     where (f ->> 'inicio')::timestamptz between '2027-03-22 00:00-03' and '2027-03-24 23:59-03'), ' / '
+          order by x ->> 'paciente_id')
+   from (select interno.resumen_mes(c.p, c.k, '2027-03-01') as x
+         from (values ('be000000-0000-4000-8000-000000000001'::uuid, pg_temp.pac('mie')),
+                      ('be000000-0000-4000-8000-000000000002'::uuid, pg_temp.pac('auto_lun'))) as c (p, k)) y),
+  (select pg_catalog.string_agg(v, ' / ' order by k) from (values
+     (pg_temp.pac('mie')::text, '4 9000.00 36000.00 true 0'), (pg_temp.pac('auto_lun')::text, '4 9000.00 36000.00 true 0')) z (k, v)),
+  'marzo con "No atiendo" (Miércoles) y con el automático (AutoLunes): la fecha cancelada no está ni suma; honorario fijo por turno'
+);
+-- Dispara los triggers diferidos de lo anterior, como el commit de la RPC, y vuelve a diferir.
+set constraints all immediate;
+set constraints all deferred;
+
 -- N-23: con el resumen de abril ya enviado, una extra en abril encola el aviso de cambios (uno por transacción).
 insert into public.notificaciones (profesional_id, paciente_id, destinatario, tipo, dedupe_key, titulo, cuerpo, expira_en)
 values ('be000000-0000-4000-8000-000000000001', pg_temp.pac('lun'), 'paciente', 'resumen_mensual',
@@ -191,11 +227,57 @@ values ('be000000-0000-4000-8000-000000000001', pg_temp.pac('lun'), 'paciente', 
 create temporary table extra_abril as
 select interno.agregar_extra('be000000-0000-4000-8000-000000000001', pg_temp.pac('lun'), '2027-04-07', '15:00', null, null,
                              '2027-03-26 12:00Z') as v;
+-- Dispara los triggers diferidos de lo anterior, como el commit de la RPC, y vuelve a diferir.
+set constraints all immediate;
+set constraints all deferred;
 select is(
   (select pg_catalog.string_agg(titulo || ' | ' || cuerpo, ' / ') from public.notificaciones
-   where dedupe_key like 'resumen_cambio:' || pg_temp.pac('lun') || ':%'),
+   where paciente_id = pg_temp.pac('lun') and tipo = 'cambio'),
+  'Cambió tu turno | Tenés un turno nuevo el miércoles 7 de abril a las 15:00.',
+  'con el resumen de abril enviado, la extra avisa una sola vez (el aviso de cambios del resumen no se suma)'
+);
+-- Mover un turno de un mes ya resumido: exactamente un aviso.
+insert into r select 'mov', interno.alta_paciente('be000000-0000-4000-8000-000000000001', '{"apellido":"Mueve","nombre":"P"}',
+  '[{"tipo":"cada_n_semanas","intervalo_semanas":1,"dia_semana":2,"hora_local":"12:00"}]', '2027-03-02', null,
+  '2027-03-01 12:00Z');
+insert into r select 'hon', interno.alta_paciente('be000000-0000-4000-8000-000000000001', '{"apellido":"Honorario","nombre":"P"}',
+  '[{"tipo":"cada_n_semanas","intervalo_semanas":1,"dia_semana":2,"hora_local":"14:00"}]', '2027-03-02', null,
+  '2027-03-01 12:00Z');
+insert into public.notificaciones (profesional_id, paciente_id, destinatario, tipo, dedupe_key, titulo, cuerpo, expira_en)
+select 'be000000-0000-4000-8000-000000000001', pg_temp.pac(k), 'paciente', 'resumen_mensual',
+       'resumen_mensual:' || pg_temp.pac(k) || ':2027-04', 'Tus turnos de abril', 'Martes 6, 13, 20 y 27.',
+       '2027-05-01 00:00-03'
+from (values ('mov'), ('hon')) v (k);
+create temporary table movido as
+select interno.mover_turno('be000000-0000-4000-8000-000000000001',
+  (select id from public.turnos where paciente_id = pg_temp.pac('mov') and fecha_ocurrencia = '2027-04-06'),
+  '2027-04-08', '12:00', '2027-03-26 12:00Z') as v;
+-- Dispara los triggers diferidos de lo anterior, como el commit de la RPC, y vuelve a diferir.
+set constraints all immediate;
+set constraints all deferred;
+select is(
+  (select pg_catalog.count(*) from public.notificaciones
+   where paciente_id = pg_temp.pac('mov') and dedupe_key not like 'resumen_mensual:%'),
+  1::bigint, 'mover un turno de abril ya resumido deja exactamente un aviso (el de mover)'
+);
+-- Dos ediciones sueltas el mismo día sin aviso propio (honorario sin avisar): un solo aviso de cambios.
+create temporary table honorarios as
+select interno.cambiar_honorario('be000000-0000-4000-8000-000000000001', pg_temp.pac('hon'), 9500, '2027-04-01', false,
+                                 '2027-03-26 12:00Z') as v;
+-- Dispara los triggers diferidos de lo anterior, como el commit de la RPC, y vuelve a diferir.
+set constraints all immediate;
+set constraints all deferred;
+insert into honorarios
+select interno.cambiar_honorario('be000000-0000-4000-8000-000000000001', pg_temp.pac('hon'), 9800, '2027-04-01', false,
+                                 '2027-03-26 12:00Z');
+-- Dispara los triggers diferidos de lo anterior, como el commit de la RPC, y vuelve a diferir.
+set constraints all immediate;
+set constraints all deferred;
+select is(
+  (select pg_catalog.string_agg(titulo || ' | ' || cuerpo, ' / ') from public.notificaciones
+   where paciente_id = pg_temp.pac('hon') and dedupe_key not like 'resumen_mensual:%'),
   'Cambió tu turno | Hay cambios en tus turnos de abril. Tocá para ver tus fechas.',
-  'con el resumen de abril enviado, la extra de abril encola un solo aviso de cambios (marzo no tiene resumen)'
+  'dos cambios de honorario sin aviso el mismo día: un solo aviso de cambios del resumen'
 );
 
 -- ======================= Horario de atención (§3.12) =======================
@@ -219,8 +301,8 @@ select is(
 select is(
   (select pg_catalog.array_agg(h order by h) from interno.proximos_huecos('be000000-0000-4000-8000-000000000002',
      '2027-03-18 11:00-03', 3000, 'America/Argentina/Buenos_Aires', null, 3, 14) h),
-  array['2027-03-29 09:00-03', '2027-03-29 09:50-03', '2027-03-29 10:40-03']::timestamptz[],
-  'próximos huecos en otros días: saltea los jueves ocupados y el lunes 22 bloqueado por el feriado'
+  array['2027-03-29 09:00-03', '2027-03-29 09:50-03', '2027-03-29 11:50-03']::timestamptz[],
+  'próximos huecos en otros días: saltea los jueves ocupados, el lunes 22 bloqueado y el turno de las 11:00'
 );
 
 select * from finish();

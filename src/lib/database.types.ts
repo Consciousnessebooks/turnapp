@@ -143,14 +143,14 @@ isOneToOne: false
                   ]
                 },"feriados": {
                   Row: {
-                    "cargado": string,"fecha": string,"fuente_url": string | null,"nombre": string,"tipo": string
+                    "cargado": string,"fecha": string,"fuente_url": string | null,"nombre": string,"tipo": string,"verificado": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "cargado"?: string,"fecha": string,"fuente_url"?: string | null,"nombre": string,"tipo": string
+                    "cargado"?: string,"fecha": string,"fuente_url"?: string | null,"nombre": string,"tipo": string,"verificado"?: boolean
                   }
                   Update: {
-                    "cargado"?: string,"fecha"?: string,"fuente_url"?: string | null,"nombre"?: string,"tipo"?: string
+                    "cargado"?: string,"fecha"?: string,"fuente_url"?: string | null,"nombre"?: string,"tipo"?: string,"verificado"?: boolean
                   }
                   Relationships: [
                     

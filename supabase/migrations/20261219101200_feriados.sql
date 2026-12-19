@@ -4,6 +4,10 @@
 -- Nunca se cancela en silencio: un feriado solo cancela turnos por "No atiendo" o por el modo automático, y siempre
 -- con el bloqueo de día completo de crear_bloqueo (aviso a cada paciente y regla de cobertura).
 
+-- Expandir (N-24): solo una fecha verificada en la fuente oficial puede cancelar turnos sin preguntar (modo
+-- automático). Por defecto false: una fecha calculada (Carnaval, Semana Santa, trasladables) se pregunta.
+alter table public.feriados add column verificado boolean not null default false;
+
 -- El feriado cuenta para ese profesional: los no_laborables solo si los activó. null = no es feriado para él.
 create function interno.feriado_de(p_profesional_id uuid, p_fecha date)
 returns text
@@ -42,10 +46,11 @@ declare
   v_zona text;
 begin
   select p.zona_horaria into v_zona from public.profesionales p where p.id = p_profesional_id;
-  v_bloqueo := interno.crear_bloqueo(
-    p_profesional_id, 'dia', p_fecha, null, null, null,
-    'Ese día es feriado y no hay consultorio. Retomamos el {proxima}.', p_referencia
-  );
+  -- Sin mensaje propio: el texto del sistema no pasa por validar_mensaje_bloqueo (un consultorio llamado
+  -- "Consultorio" lo rechazaría). El bloqueo guarda el mensaje de §3.8 y los avisos se reescriben abajo (§4.8).
+  v_bloqueo := interno.crear_bloqueo(p_profesional_id, 'dia', p_fecha, null, null, null, null, p_referencia);
+  update public.bloqueos b set mensaje = 'Ese día es feriado y no hay consultorio. Retomamos el {proxima}.'
+  where b.id = (v_bloqueo ->> 'bloqueo_id')::uuid;
   insert into public.respuestas_feriado (profesional_id, fecha, respuesta, bloqueo_id, respondida)
   values (p_profesional_id, p_fecha, 'no_atiendo', (v_bloqueo ->> 'bloqueo_id')::uuid, p_referencia)
   on conflict (profesional_id, fecha) do update
@@ -119,7 +124,7 @@ $$;
 revoke execute on function interno.responder_feriado(uuid, date, text, timestamptz) from public, anon, authenticated;
 
 -- Job de un profesional (§3.8, §7.5), con el lock. Para cada feriado que le cuenta entre hoy y 14 días:
---   modo 'no_atiendo' (automático): si todavía no respondió, bloquea y avisa (aunque hoy no tenga turnos: el bloqueo
+--   modo 'no_atiendo' (automático) y fecha verificada: si todavía no respondió, bloquea y avisa (aunque hoy no tenga turnos: el bloqueo
 --     evita los que se agenden después);
 --   modo 'preguntar': si la respuesta sigue pendiente y ese día tiene turnos confirmados, pregunta 14, 7 y 1 día antes
 --     (pregunta n = 1, 2, 3; si una corrida se saltea, manda solo la que corresponde hoy). La pregunta es una alerta y
@@ -144,7 +149,7 @@ begin
   bloqueados := 0;
   select p.feriados_modo into v_modo from public.profesionales p where p.id = p_profesional_id;
   for f in
-    select x.fecha, x.nombre, r.respuesta, coalesce(r.preguntas_enviadas, 0) as enviadas
+    select x.fecha, x.nombre, x.verificado, r.respuesta, coalesce(r.preguntas_enviadas, 0) as enviadas
     from public.feriados x
     join public.profesionales p on p.id = p_profesional_id
     left join public.respuestas_feriado r on r.profesional_id = p_profesional_id and r.fecha = x.fecha
@@ -152,7 +157,8 @@ begin
     order by x.fecha
   loop
     continue when f.respuesta in ('atiendo', 'no_atiendo');
-    if v_modo = 'no_atiendo' then
+    -- Automático solo sobre fechas verificadas; una no verificada se pregunta como en "Preguntarme".
+    if v_modo = 'no_atiendo' and f.verificado then
       perform interno.bloquear_feriado(p_profesional_id, f.fecha, p_referencia);
       bloqueados := bloqueados + 1;
       continue;
@@ -250,7 +256,7 @@ exception when others then
   insert into public.alertas (profesional_id, tipo, titulo, detalle)
   values (
     null, 'plataforma', 'Fallaron los feriados de un consultorio',
-    pg_catalog.format('Consultorio %s, código %s.', p_profesional_id, sqlstate)
+    pg_catalog.format('Código %s.', sqlstate)
   );
   return sqlstate;
 end

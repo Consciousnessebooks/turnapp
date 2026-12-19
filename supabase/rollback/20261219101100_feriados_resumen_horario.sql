@@ -75,6 +75,7 @@ begin
   return null;
 end
 $$;
+alter table public.feriados drop column if exists verificado;
 drop function if exists interno.hueco_en_rango(uuid, timestamptz, timestamptz, integer, uuid);
 drop function if exists interno.rangos_atencion(uuid, date, text, boolean);
 

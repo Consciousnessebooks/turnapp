@@ -46,7 +46,10 @@ revoke execute on function interno.resumen_mes(uuid, uuid, date) from public, an
 
 -- Aviso de cambios cuando el resumen de ese mes ya salió (existe la notificación resumen_mensual:{paciente}:{AAAA-MM}).
 -- Función común: la llama el trigger de turnos para extras nuevas, turnos movidos, cambios de honorario y turnos
--- cancelados por un cambio de plan, en el mes viejo y en el nuevo. Un aviso por paciente, mes y transacción.
+-- cancelados por un cambio de plan, en el mes viejo y en el nuevo. Un paciente recibe un solo aviso por acción: si la
+-- misma transacción ya le encoló cualquier aviso (el propio de mover, extra, honorario con aviso, cambio de plan,
+-- borrar bloqueo, resolver conflicto o "No atiendo"), no encola nada. Dedupe por paciente, mes y día local: varias
+-- ediciones sueltas el mismo día dan un solo aviso.
 create function interno.avisar_cambio_resumen(p_profesional_id uuid, p_paciente_id uuid, p_mes date)
 returns void
 language plpgsql
@@ -57,13 +60,17 @@ declare
   v_zona text;
 begin
   if not exists (select 1 from public.notificaciones n
-                 where n.dedupe_key = 'resumen_mensual:' || p_paciente_id || ':' || v_mes) then
+                 where n.dedupe_key = 'resumen_mensual:' || p_paciente_id || ':' || v_mes)
+     or exists (select 1 from public.notificaciones n
+                where n.paciente_id = p_paciente_id and n.profesional_id = p_profesional_id
+                  and n.destinatario = 'paciente' and n.creada_en = pg_catalog.now()
+                  and n.dedupe_key not like 'resumen_mensual:%') then
     return;
   end if;
   select p.zona_horaria into v_zona from public.profesionales p where p.id = p_profesional_id;
   perform interno.encolar_aviso(
     p_profesional_id, p_paciente_id, null, 'cambio',
-    'resumen_cambio:' || p_paciente_id || ':' || v_mes || ':' || pg_catalog.txid_current(),
+    'resumen_cambio:' || p_paciente_id || ':' || v_mes || ':' || (pg_catalog.now() at time zone v_zona)::date,
     'Cambió tu turno',
     'Hay cambios en tus turnos de '
       || (array['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre',
@@ -103,8 +110,10 @@ end
 $$;
 revoke execute on function interno.turnos_cambio_resumen() from public, anon, authenticated;
 
-create trigger turnos_cambio_resumen
+-- Diferido al final de la transacción: así ve el aviso propio que la operación encola después de tocar el turno.
+create constraint trigger turnos_cambio_resumen
 after insert or update of inicio, estado, honorario on public.turnos
+deferrable initially deferred
 for each row execute function interno.turnos_cambio_resumen();
 
 -- ---------- RPC de public ----------

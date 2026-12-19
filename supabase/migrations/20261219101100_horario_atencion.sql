@@ -178,7 +178,7 @@ $$;
 revoke execute on function interno.fuera_de_horario(uuid, timestamptz, timestamptz, text) from public, anon, authenticated;
 
 -- Guarda el horario completo (reemplaza el anterior): [{"dia_semana":1,"desde":"09:00","hasta":"13:00"}, ...], hasta 21
--- rangos, desde < hasta, sin superposiciones en el mismo día. '[]' = sin horario. Error: 22023 horario_invalido.
+-- rangos, desde < hasta ("24:00" = hasta la medianoche), sin superposiciones en el mismo día. '[]' = sin horario. Error: 22023 horario_invalido.
 create function interno.guardar_horario_atencion(p_profesional_id uuid, p_horario jsonb)
 returns integer
 language plpgsql
@@ -198,7 +198,7 @@ begin
          and pg_catalog.jsonb_typeof(v_e -> 'desde') = 'string'
          and (v_e ->> 'desde') ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'
          and pg_catalog.jsonb_typeof(v_e -> 'hasta') = 'string'
-         and (v_e ->> 'hasta') ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$', false) then
+         and (v_e ->> 'hasta') ~ '^(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$', false) then
       raise exception using errcode = '22023', message = 'horario_invalido';
     end if;
     if (v_e ->> 'desde')::time >= (v_e ->> 'hasta')::time then

@@ -1,9 +1,9 @@
 # PROGRESO — TURNAPP
-Actualizado: 2026-12-19 (hora Argentina) — 2a: puerta APROBADA (4/4); PR #14 con CI verde en 69abc3d (run 50426985605); esperando merge de Martín
-Fase actual: 2a — Esquema y seguridad (§9 Fase 2; la 1c queda en pausa por N-12)
-Rama de trabajo: claude/stoic-ride-yk4por (base: 235c032)
-PR abierto: #14 (https://github.com/Consciousnessebooks/turnapp/pull/14)
-Último commit verificado: 0105f72 — npm ci, lint, typecheck, 995 unit, build, size 159,33/200 kB, audit high 0, secretos OK, db reset, db lint sin resultados, test:db "Files=5, Tests=209, Result: PASS", réplica de producción → migraciones → rollback → migraciones OK, tipos sin diff, e2e 234/234, gitleaks árbol y rango limpios, exit 0 (.verificacion/0105f72/)
+Actualizado: 2026-12-19 (hora Argentina) — 2b-1: puerta APROBADA (4/4); PR abierto, esperando CI y merge
+Fase actual: 2b-1 — Motor de generación de agenda (§9 Fase 2, §3.6; plan de la 2b en DECISIONES N-20)
+Rama de trabajo: claude/stoic-ride-yk4por (base: a3196d2)
+PR abierto: #16 (https://github.com/Consciousnessebooks/turnapp/pull/16)
+Último commit verificado: 46732a3 — npm ci, lint, typecheck, 995 unit, build, size 159,33/200 kB, audit high 0, secretos OK, db reset, db lint sin resultados, test:db "Files=11, Tests=356, Result: PASS" (dos veces), réplica OK, tipos sin diff, e2e 234/234, gitleaks árbol y rango limpios, exit 0 (.verificacion/46732a3-main/)
 ## Arranque (terminado 2026-11-16)
 - [x] 1. CLAUDE.md cargado; los 7 subagentes aparecen en la herramienta de agentes
 - [x] 2. `bash .claude/hooks/probar-guardia.sh` → "TODAS LAS PRUEBAS PASARON (118 casos)", exit 0. `git push origin main` real → "BLOQUEADO por .claude/hooks/guardia.sh: push a main prohibido"
@@ -34,18 +34,18 @@ PR abierto: #14 (https://github.com/Consciousnessebooks/turnapp/pull/14)
 - Admin propio sin datos de ejemplo, src/legado borrado, CSP `style-src 'self'`, `inert` en Modal, `motivo` en Btn; 5 revisores APROBADO; CI verde en dd6e75b (run 50209683177; la falla de db016f0 era una carrera del test de Enter, corregida). Producción: CSP sin 'unsafe-inline'; chunk PanelAdmin 200; Playwright 360 y 1280 en /, /ingresar, /inicio, /cualquier-cosa, /panel/hoy y /admin (→ /ingresar sin variables, N-10) y /legal/terminos: 200, textos esperados, sin scroll horizontal, 0 errores de consola ni de CSP
 ## Fase 1b-3c-2 (mergeada 2026-12-18, #13 → 235c032) — cierra la Fase 1b
 - Vitrina solo en previews (N-18), portal del paciente de presentación, capturas del manifest, filtro de pacientes por día (pedido de Martín), navegación de la vitrina; 6 revisores APROBADO; CI verde en 7657bd4 (run 50394624499). Producción: CSP `style-src 'self'` y HSTS; manifest con `screenshots` y /capturas/portal.png 200; Playwright 360 y 1280 en /, /ingresar, /inicio, /vitrina y /vitrina/portal ("Esta página no existe", sin vitrina), /panel/pacientes y /admin (→ /ingresar, N-10), /legal/terminos y /cualquier-cosa: 200, sin desborde, 0 errores de consola (una primera pasada a 1280 cayó durante el cambio de deploy y dio 404 de assets; repetida dos veces, limpia)
+## Fase 2a (mergeada 2026-12-19, #14 → a3196d2)
+- Esquema nuevo de §6.3 en modo expandir (lo viejo en `legado`), RLS, 209 asserts pgTAP, job `base` en CI con db lint y réplica de producción; 4 revisores APROBADO; CI verde en e8df313 (run 50427370749). Sin efecto en producción hasta la 2d.
 ## Checklist de la fase
-- [x] 1. Estrategia "Reconstruir" en modo expandir (N-19). Introspección: NO VERIFICADO — token de solo lectura da 401; vale el fixture de Fase 0
-- [x] 2. `supabase/config.toml`, migración de grants, esquema `interno`, tablas de §6.3 con FKs de tenant y columnas protegidas
-- [x] 3. RLS, vistas `security_invoker`, `admin_log` de solo inserción
-- [x] 4. Seed ficticio, tipos generados (`src/lib/database.types.ts`)
-- [x] 5. pgTAP: test de catálogo y matriz RLS (qa-testing), 90 asserts; job `base` en CI (01a1f3e). test de concurrencia del límite (002, dblink) y borrado de `suscripciones_push` (2bd2901, 114 asserts)
-- [x] 6. Puerta de revisión: arquitecto-supabase, auditor-seguridad, revisor-codigo y qa-testing APROBADO en 0105f72 (segunda vuelta; la primera sobre 2bd2901 pidió el arreglo del trigger de solo inserción, deduplicación de conflictos, CI con db lint y réplica, y la matriz A/B completa)
-- [ ] 7. PR #14, CI verde en 69abc3d (run 50426985605: verificar y base success); falta el merge
+- [x] 1. Diseño del motor con arquitecto-supabase: ocurrencias por patrón (§3.3, §3.4), `generar_turnos` con horizonte rodante, DST, exclusión → `conflictos_agenda`, bloqueos, idempotencia, lock por profesional
+- [x] 2. Migraciones 20261219100000..100200 (ocurrencias, generador, job pg_cron 06:15 UTC) y rollback (N-21)
+- [x] 3. Backtesting del piloto para patrones (4a49e76: Files=8, Tests=305; piloto 365 días en ~3 s) (§8.3: opciones 1–4 y alternativas, "Más", meses de 4 y 5 semanas, febrero 2027, 29/02/2028, cruce de año, dos pacientes por el mismo horario) con qa-testing
+- [x] 4. Puerta de revisión: arquitecto-supabase, auditor-seguridad, revisor-codigo y qa-testing APROBADO en c200afd (primera vuelta: job con commit por profesional, lock encapsulado, pg_cron en pg_catalog, limpieza y permisos de cron, test concurrente, fechas exactas, TESTS.md)
+- [ ] 5. PR #16 abierto; falta CI verde y merge
 ## Próximo paso
-CI verde del PR de la 2a y merge de Martín; después la 2b (funciones de agenda y adaptar src/services/panel.ts al esquema nuevo).
+CI verde del PR de la 2b-1 y merge de Martín; después la 2b-2 (operaciones de agenda).
 ## Esperando a Martín
-- Merge de #14 cuando el CI esté verde. M-20 (renovar el token de solo lectura de Supabase; no frena el merge, sí la 2d). M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
+- Merge de #16 cuando el CI esté verde. M-20 (renovar el token de solo lectura de Supabase; no frena la 2b, sí la 2d). M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
 ## Decisiones pendientes de Martín
 - Profesional piloto (se pregunta en la Puerta del piloto, M-16)
 ## Problemas conocidos e intentos fallidos
@@ -53,6 +53,7 @@ CI verde del PR de la 2a y merge de Martín; después la 2b (funciones de agenda
 - La API REST `repos/.../environments` responde 403 desde el proxy de la sesión: no se puede leer qué entornos hay.
 - Un comando de Bash que mezcla un GET a `*.supabase.co` con un POST cualquiera lo bloquea la guarda: separar los comandos.
 ## Historial (una línea por sesión, la más nueva arriba)
+- 2026-12-19 — Fase 2a mergeada (#14); 2b dividida en cuatro sub-PRs (N-20); empieza la 2b-1
 - 2026-12-19 — 2a: esquema nuevo, RLS, 209 asserts pgTAP, CI de base; puerta APROBADA; PR abierto
 - 2026-12-18 — Fase 1b-3c-2 mergeada (#13) y verificada en producción; termina la Fase 1b; empieza la 2a
 - 2026-12-18 — Fase 1b-3c-1 mergeada (#12) y verificada en producción; empieza la 1b-3c-2

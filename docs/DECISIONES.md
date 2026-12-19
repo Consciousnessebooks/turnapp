@@ -71,6 +71,49 @@ Martín sube el kit a `main` antes de la primera sesión (guía). Por eso `CLAUD
 ## Registro de decisiones nuevas (Claude Code)
 _(agregá acá, la más nueva arriba)_
 
+### N-21 · 2026-12-19 · Fase 2b-1: motor de generación
+- **Núcleo y entrada:** el núcleo es `interno.generar_turnos_profesional(id, hasta, referencia)`, que solo ejecuta el dueño y recibe la fecha de referencia como parámetro (reloj simulado del backtesting). `public.generar_turnos(id, hasta)` es la única RPC de `public` que puede ejecutar `authenticated` (el catálogo lo fija con una lista cerrada). Usa `now()`, rechaza con 42501 si el consultorio no es el propio y nunca pasa del horizonte.
+- **DST:**
+  - una hora inexistente pasa a la primera hora válida posterior (02:30 → 03:00), con `ajustado_dst`;
+  - una hora ambigua queda en la primera de las dos;
+  - `fin = inicio + minutos` es tiempo absoluto: nunca se suman días a un `timestamptz`.
+- **Qué no se genera:** ocurrencias que ya empezaron a la hora de referencia, ocurrencias dentro de un bloqueo, y sesiones movidas o canceladas (idempotencia por `(recurrencia_id, fecha_ocurrencia)`).
+- **Conflictos:** lo que ya está en la agenda siempre gana. Entre ocurrencias nuevas, el orden es fecha, después `hora_local` (gana la más temprana del día) y después `creada`/`id` (a igual hora, la serie más antigua). Antes de cada insert se chequea el solape con `exists`; el handler de `exclusion_violation` sigue como red ante carreras. Una ocurrencia con conflicto abierto no se reintenta sola, para que no ocupe un horario que se libera sin que el profesional lo decida; la resolución llega en la 2b-2.
+- **Job del horizonte** (cambio por revisor-codigo):
+  - `pg_cron` (creado `with schema pg_catalog`) llama a las 06:15 UTC (03:15 en Argentina) al procedure `interno.generar_horizonte_todos`.
+  - El procedure hace `commit` después de cada profesional. Si uno falla, deja su alerta y sigue con el siguiente; el lock de cada consultorio se libera antes de pasar al próximo (lo controla el test 040).
+  - Como un procedure con `set search_path` no puede hacer `commit`, fija el `search_path` con `set_config` local en cada transacción.
+  - El lock va por `interno.bloquear_profesional(uuid)`, que reutiliza la 2b-2.
+  - El job `limpiar-historial-cron` borra los domingos las corridas de más de 30 días.
+- **pg_cron y permisos** (auditor-seguridad):
+  - el catálogo controla que `anon`, `authenticated`, `authenticator` y `service_role` no tengan USAGE ni CREATE en `cron` ni grants propios sobre sus tablas;
+  - pg_cron le da SELECT a PUBLIC sobre `cron.job` y SELECT/DELETE sobre `job_run_details`. El grant es de `supabase_admin` y `postgres` no lo puede revocar. Sin USAGE del esquema esas tablas no se alcanzan, y además tienen RLS por usuario.
+- [VERIFICAR] en la 2d: que `pg_cron` se pueda crear en `pg_catalog` en producción y que los dos jobs aparezcan.
+- **Diferido a la 2b-2** (revisores):
+  - al cerrar una serie (cambio de plan) o dar de baja un paciente, marcar resueltos los conflictos abiertos desde esa fecha, con test;
+  - límite de llamadas a `generar_turnos`;
+  - validar `profesionales.zona_horaria` contra `pg_timezone_names`: hoy solo se valida el largo, y un consultorio con zona inválida no genera turnos aunque el job sigue (arquitecto-supabase);
+  - tests 040 y 060: confirman datos con dblink y los borran al empezar y al terminar; si fallan a mitad de camino, quedan filas de prueba en el stack local hasta la próxima corrida. Sumar `pacientes` y `auth.users` al control de limpieza del 060 (revisor-codigo y qa-testing);
+  - la baja de paciente va por función: hoy un `update` directo de `activo` deja los turnos futuros ya generados (qa-testing);
+  - la UI (2b-4/Fase 4) traduce a mensajes en español los errores que no son de exclusión.
+- **Backtesting:** vive en `supabase/tests/backtesting/` (`supabase test db` toma la subcarpeta, probado). El piloto corre 365 días × 60 pacientes en unos 3 s. Se probaron dos errores a propósito (sin saltear bloqueos y "último del mes" mal calculado) y los tests fallaron, como debían.
+- **Rollback:** `supabase/rollback/20261219100000_motor_agenda.sql`. `scripts/ci/replica-produccion.sh` lo corre antes del rollback de la 2a.
+- **Pendiente:**
+  - escala final 18 × 200 × 3 (etapa final);
+  - el escenario "primera sesión en 5ª semana como extra", que depende del alta (2b-2).
+
+### N-20 · 2026-12-19 · Fase 2b dividida en cuatro sub-PRs
+- **Por qué:** §3 completo más el backtesting del piloto superan largamente las ~1500 líneas por PR (regla 3). Cada sub-PR es mergeable solo y no rompe nada, porque producción recién recibe las migraciones en la 2d.
+- **2b-1 Motor de generación (§3.6):**
+  - ocurrencias por patrón, `generar_turnos` con horizonte rodante, DST, exclusión → `conflictos_agenda`, salteo de bloqueos, idempotencia y duración en cascada;
+  - backtesting del piloto para los patrones de §3.3 y §3.4 (12 meses × 60 pacientes).
+- **2b-2 Operaciones:**
+  - alta de paciente con series, extra, mover, cancelar con cobertura, bloqueos, realizado/ausente y honorario desde una fecha (§3.5, §3.9, §3.10, §3.14);
+  - `proponer_cambio_plan`/`aplicar_cambio_plan` (§3.7), con sus escenarios de backtesting.
+- **2b-3 Feriados y resumen (§3.8, §3.11, §3.12):** datos oficiales (con fuente verificada), preguntas y modo automático, `resumen_mes`, huecos según horario de atención, y el resto de los escenarios del backtesting.
+- **2b-4 Frontend:** `src/services/panel.ts` y la vitrina leen el esquema nuevo (siguen de solo lectura; la escritura desde la UI es de la Fase 4).
+- **§3.13 (migración de frecuencias viejas) no aplica:** con "Reconstruir" (N-11) y la decisión de Martín de que todos los datos actuales son de prueba, no se copian pacientes ni turnos viejos (N-19), así que no hay frecuencias que convertir. El escenario "migración de frecuencias viejas" de §8.3 queda fuera del backtesting por el mismo motivo. Si apareciera un profesional real antes de la 2d, se revisa.
+
 ### N-19 · 2026-12-18 · Fase 2a: esquema nuevo en modo expandir
 - **Estrategia "Reconstruir" (N-11) sin borrar nada:** las tablas, vistas y funciones viejas pasan al esquema `legado` con `set schema` (no expuesto por la API, todo revocado). `pagos`, `codigos_referido` y `lista_espera` también quedan en `legado`. El borrado va en un PR de contracción posterior con `-- APROBADO-POR-MARTIN`. Hay rollback probado en `supabase/rollback/20261218100300_legado.sql` (réplica de producción → migraciones → rollback → migraciones, todo exit 0, datos viejos intactos).
 - **Super Admin:** la fila de Martín se copia a la tabla nueva. Los profesionales y pacientes de prueba no se copian, porque son todos de prueba (decisión de Martín).

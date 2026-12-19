@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Prueba de compatibilidad con producción (ESPECIFICACION §5.4, CLAUDE.md regla 8) sobre el stack local de Supabase:
 #   réplica de producción (supabase/fixtures/esquema-produccion.sql) con datos de prueba
-#   → todas las migraciones → rollback (supabase/rollback/20261218100300_legado.sql) → todas las migraciones.
+#   → todas las migraciones → rollback (supabase/rollback/20261219100000_motor_agenda.sql y después
+#   supabase/rollback/20261218100300_legado.sql) → todas las migraciones.
 # En cada etapa controla que los datos viejos sigan intactos y que el esquema nuevo quede completo.
 # Al final deja la base como la deja `supabase db reset` (migraciones + seed).
 #
@@ -50,22 +51,34 @@ controlar_esquema_nuevo() {
     "$(v "select (nextval('legado.pacientes_numero_seq') > 0)::text")" "true"
   esperar "Super Admin copiado a la tabla nueva" \
     "$(v "select count(*) from public.super_admin where user_id = '00000000-0000-4000-a000-000000000001'")" "1"
+  esperar "motor de agenda instalado (Fase 2b-1)" \
+    "$(v "select (to_regprocedure('public.generar_turnos(uuid, date)') is not null
+                 and to_regprocedure('interno.generar_horizonte_todos(timestamptz, uuid[])') is not null)::text")" "true"
+  esperar "jobs del horizonte y de limpieza programados una sola vez" \
+    "$(v "select count(*) from cron.job where jobname in ('generar-horizonte-agenda', 'limpiar-historial-cron')")" "2"
+}
+
+# Rollback completo: primero la 2b-1 (saca funciones del esquema interno), después la 2a.
+rollback_completo() {
+  q -f supabase/rollback/20261219100000_motor_agenda.sql
+  q -f supabase/rollback/20261218100300_legado.sql
 }
 
 etapa "1. Base limpia con migraciones y seed"
 npx supabase db reset > /dev/null
 
 etapa "2. Volver al estado de producción antes de la Fase 2a"
-q -f supabase/rollback/20261218100300_legado.sql
+rollback_completo
 q <<'SQL'
 drop extension if exists btree_gist;
+drop extension if exists pg_cron;
 -- Producción no tiene privilegios por defecto propios: EXECUTE de funciones para PUBLIC, como de fábrica.
 alter default privileges for role postgres grant execute on functions to public;
-delete from supabase_migrations.schema_migrations where version like '20261218%';
+delete from supabase_migrations.schema_migrations where version like '20261218%' or version like '20261219%';
 SQL
 esperar "public vacío antes del fixture" "$(v "select count(*) from pg_tables where schemaname = 'public'")" "0"
-esperar "sin migraciones de la Fase 2a en el historial" \
-  "$(v "select count(*) from supabase_migrations.schema_migrations where version like '20261218%'")" "0"
+esperar "sin migraciones de la Fase 2a ni de la 2b en el historial" \
+  "$(v "select count(*) from supabase_migrations.schema_migrations where version like '20261218%' or version like '20261219%'")" "0"
 
 etapa "3. Réplica de producción con datos de prueba"
 q -f supabase/fixtures/esquema-produccion.sql
@@ -84,7 +97,9 @@ npx supabase migration up
 controlar_esquema_nuevo
 
 etapa "5. Rollback"
-q -f supabase/rollback/20261218100300_legado.sql
+rollback_completo
+esperar "jobs de la 2b-1 desprogramados" \
+  "$(v "select count(*) from cron.job where jobname in ('generar-horizonte-agenda', 'limpiar-historial-cron')")" "0"
 esperar "public vuelve a tener las 11 tablas viejas" \
   "$(v "select count(*) from pg_tables where schemaname = 'public'")" "11"
 esperar "el esquema legado ya no existe" "$(v "select count(*) from pg_namespace where nspname = 'legado'")" "0"

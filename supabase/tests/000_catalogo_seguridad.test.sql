@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(27);
+select plan(33);
 
 -- 1. RLS habilitada en toda tabla de public, interno y legado.
 select is_empty(
@@ -72,8 +72,30 @@ select is_empty(
      from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
      where n.nspname in ('public', 'interno')
        and not exists (select 1 from pg_catalog.pg_depend d where d.objid = p.oid and d.deptype = 'e')
+       and p.prokind <> 'p'
        and not coalesce(exists (select 1 from unnest(p.proconfig) s where s like 'search_path=%'), false) $$,
   'toda función propia (definer o invoker) fija search_path'
+);
+-- Procedimientos: un SET impide el commit, así que son una lista cerrada, invoker, y fijan el search_path vacío con
+-- set_config local en cada transacción (interno.generar_horizonte_todos, Fase 2b-1).
+select set_eq(
+  $$ select n.nspname || '.' || p.proname
+     from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+     where n.nspname in ('public', 'interno', 'legado') and p.prokind = 'p' $$,
+  array['interno.generar_horizonte_todos'],
+  'los únicos procedimientos propios son los previstos'
+);
+select is_empty(
+  $$ select n.nspname || '.' || p.proname
+     from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+     where n.nspname in ('public', 'interno') and p.prokind = 'p'
+       and (p.prosecdef
+            or (pg_catalog.length(p.prosrc) - pg_catalog.length(pg_catalog.replace(p.prosrc,
+                  'pg_catalog.set_config(''search_path'', '''', true)', '')))
+               / pg_catalog.length('pg_catalog.set_config(''search_path'', '''', true)')
+               < (pg_catalog.length(p.prosrc) - pg_catalog.length(pg_catalog.replace(p.prosrc, 'commit;', '')))
+                 / pg_catalog.length('commit;')) $$,
+  'cada procedimiento es invoker y fija search_path vacío al menos tantas veces como hace commit'
 );
 
 -- 5. anon sin privilegios en tablas, vistas, columnas ni secuencias de los esquemas propios.
@@ -127,6 +149,28 @@ select set_eq(
      where n.nspname = 'interno' and pg_catalog.has_function_privilege('authenticated', p.oid, 'EXECUTE') $$,
   array['profesional_actual_id', 'es_super_admin'],
   'authenticated solo ejecuta los auxiliares de RLS de interno (no los de triggers)'
+);
+-- RPC de public: authenticated ejecuta solo las previstas (lista cerrada; una función nueva hace fallar esto).
+select set_eq(
+  $$ select p.proname::text
+     from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public'
+       and not exists (select 1 from pg_catalog.pg_depend d where d.objid = p.oid and d.deptype = 'e')
+       and pg_catalog.has_function_privilege('authenticated', p.oid, 'EXECUTE') $$,
+  array['generar_turnos'],
+  'authenticated ejecuta solo las RPC previstas de public'
+);
+-- El generador, el horizonte y el job (Fase 2b-1) solo los ejecuta el dueño: ni authenticated ni service_role.
+select is_empty(
+  $$ select p.proname::text || ':' || r.rolname
+     from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+     cross join pg_catalog.pg_roles r
+     where n.nspname = 'interno'
+       and p.proname in ('ocurrencias', 'instante_local', 'horizonte_agenda', 'generar_turnos_profesional',
+                         'generar_horizonte_todos', 'generar_horizonte_uno', 'bloquear_profesional')
+       and r.rolname in ('anon', 'authenticated', 'service_role', 'authenticator')
+       and pg_catalog.has_function_privilege(r.oid, p.oid, 'EXECUTE') $$,
+  'las funciones del motor de agenda en interno no son ejecutables por ningún rol de la API'
 );
 
 -- 7. admin_log y turnos_eventos de solo inserción.
@@ -183,6 +227,27 @@ select is_empty(
      where r.rolname in ('anon', 'authenticated', 'service_role')
        and pg_catalog.has_schema_privilege(r.oid, 'interno', 'CREATE') $$,
   'ningún rol de la API puede crear objetos en interno'
+);
+
+-- 8b. pg_cron (Fase 2b-1): los roles de la API no usan el esquema cron ni tienen grants propios sobre sus tablas.
+-- pg_cron concede de fábrica a PUBLIC SELECT en cron.job y SELECT, DELETE en cron.job_run_details (lo concede
+-- supabase_admin y postgres no lo puede revocar): sin USAGE del esquema no se alcanzan, y además tienen RLS por usuario.
+select is_empty(
+  $$ select r.rolname from pg_catalog.pg_roles r
+     where r.rolname in ('anon', 'authenticated', 'authenticator', 'service_role')
+       and pg_catalog.has_schema_privilege(r.oid, 'cron', 'USAGE, CREATE') $$,
+  'anon, authenticated, authenticator y service_role sin USAGE ni CREATE en el esquema cron'
+);
+select is_empty(
+  $$ select c.relname || ':' || r.rolname
+     from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+     cross join pg_catalog.pg_roles r
+     where n.nspname = 'cron' and c.relkind in ('r', 'p', 'v', 'S')
+       and r.rolname in ('anon', 'authenticated', 'authenticator', 'service_role')
+       and (exists (select 1 from pg_catalog.aclexplode(c.relacl) a where a.grantee = r.oid)
+            or (c.relkind <> 'S' and (pg_catalog.has_table_privilege(r.oid, c.oid, 'INSERT, UPDATE, TRUNCATE, REFERENCES, TRIGGER')
+                                      or not c.relrowsecurity))) $$,
+  'tablas de cron: ningún grant propio a los roles de la API, nada más que lo de fábrica a PUBLIC, y RLS activa'
 );
 
 -- 9. Ninguna tabla nueva queda sin ser revisada: authenticated escribe solo donde la matriz lo espera.

@@ -71,6 +71,62 @@ Martín sube el kit a `main` antes de la primera sesión (guía). Por eso `CLAUD
 ## Registro de decisiones nuevas (Claude Code)
 _(agregá acá, la más nueva arriba)_
 
+### N-23 · 2026-12-19 · Fase 2b-2b: cambio de plan, conflictos y bloqueos
+- **Contexto:** §3.7 (regla 7) y los pendientes de N-22. Mismo patrón que la 2b-2: un núcleo en `interno` que recibe la fecha de referencia y una RPC pública `security definer` que cuenta la llamada.
+- **Alcance del cambio de plan:** reemplaza todas las series del paciente que siguen vigentes en `desde`; con `p_recurrencia_id`, solo esa serie ("cambiar día y hora").
+  - `nuevo_plan` usa el formato de series del alta, más un `ancla` opcional para elegir la opción.
+  - Se valida todo antes de tocar nada; cualquier error devuelve `series_invalidas`.
+  - `desde` toma por defecto la próxima sesión y no puede ser pasada.
+- **`proponer_cambio_plan`** (cuota `lectura`, solo lectura): mira desde `desde` hasta el horizonte, y como mínimo 8 semanas.
+  - Devuelve `sentido` (baja, sube o igual), las bajas y los horarios que se liberan.
+  - Las fechas nuevas vienen marcadas como libre, ocupado o bloqueado. Las ocupadas no traen datos del otro turno y sí un hueco sugerido.
+  - Las opciones aparecen solo al bajar: el ancla de "cada N semanas", o las semanas {1,3} o {2,4} del mes.
+  - Los turnos que se van a dar de baja no cuentan como ocupados.
+- **`aplicar_cambio_plan`** (con lock):
+  - cierra las series viejas con `vigente_hasta = desde - 1`;
+  - deja en `cancelado_cambio_plan` sus turnos futuros desde `desde`, sin tocar el pasado ni las extras;
+  - crea las series nuevas y genera;
+  - resuelve los conflictos abiertos de las series viejas;
+  - manda un solo aviso al paciente ("Desde el … cambian tus turnos. Tocá para ver tus fechas."), con la regla de cobertura de §7.6.
+  
+  El estado `cancelado_cambio_plan` ya existía en el CHECK, así que no hizo falta migración.
+  
+  Un cambio de plan nunca deja dos sesiones el mismo día. Si en `desde` hay un turno de la serie vieja que no se cancela (ya empezó, se realizó o el paciente faltó), la serie nueva arranca al día siguiente, y la propuesta no muestra esa fecha. Lo encontró qa-testing en el caso P5 de 080. Alternativa descartada: aceptar las dos sesiones y dejar que el profesional cancele una a mano.
+- **`resolver_conflicto`:**
+  - `descartar` deja un turno `cancelado_profesional` en el horario del patrón, para que el generador no lo reintente, y no avisa: el paciente nunca tuvo ese turno.
+  - `mover` valida choques y bloqueos, guarda `movido_desde` con el horario del patrón y avisa.
+- **`borrar_bloqueo`:** solo si el bloqueo todavía no empezó; si no, devuelve `bloqueo_empezado`.
+  - Lo que ese bloqueo canceló sigue cancelado, porque el paciente ya recibió el aviso y revivirlo en silencio confunde.
+  - El generador corre enseguida y crea lo que no tenía turno.
+  - Alternativa descartada: revivir los turnos cancelados, porque obligaría a mandar un segundo aviso de cada uno.
+- **`interno.texto_bloqueo_por_defecto`:** la plantilla del bloqueo pasó a una función, y el test de 120 caracteres la llama (BAJO de N-22). `crear_bloqueo` se redefine con `create or replace`.
+- **Arreglos de la puerta de la 2b-2b** (0f22042, 9ec7af4):
+  - **Borrar un bloqueo que ya avisó:** el generador crea turnos dentro del rango anterior. Cada paciente con turnos nuevos ahí recibe un solo aviso de cambio con la primera fecha nueva, más la cobertura, y lo ya cancelado sigue cancelado.
+  - **Mover un conflicto pasado:** el aviso vence al empezar el turno nuevo, no en el horario viejo.
+  - **`series_de_plan`:** valida los formatos antes de convertir y siempre responde `series_invalidas`. Las semanas válidas son 1 a 4, como el CHECK de `recurrencias`.
+  - **Paridad:** con `p_recurrencia_id`, el mismo N y sin ancla, se conserva la paridad de la serie vieja (`interno.plan_con_paridad`). Las opciones se devuelven para toda serie "cada N semanas".
+  - **Propuesta:** "ocupado" también contra ocurrencias sin turno de otras series. El aviso dice la fecha real de inicio (`nueva_desde`). No hay aviso si no cambia nada.
+  - **Conteos:** `sentido`, bajas y liberados se cuentan desde `nueva_desde` y sin ocurrencias bloqueadas o en conflicto. `turnos_cancelados` de `borrar_bloqueo` cuenta solo los de ese bloqueo: `crear_bloqueo` guarda `bloqueo_id` en el evento.
+  - **Concurrencia:** el lock advisory se toma antes de leer y cancelar. Test 090 con dblink contra el job.
+  - **Turnos descartados (pedido de producto):** se distinguen por el evento `conflicto_descartado` de `turnos_eventos`, que es solo inserción. El portal y las métricas (2c) tienen que excluirlos con `not exists (select 1 from public.turnos_eventos e where e.turno_id = t.id and e.profesional_id = t.profesional_id and e.evento = 'conflicto_descartado')`.
+- **Diferido:**
+  - **Registro de quién borró un bloqueo que no creó turnos:** no hay tabla adecuada, porque `turnos_eventos` exige un turno; los turnos recreados sí llevan el evento `bloqueo_borrado`. Va a la Fase 7 (auditoría).
+  - **Ocurrencias de un bloqueo borrado más allá del horizonte:** las crea el job después, sin aviso propio. El paciente ya recibió "Tocá para ver tus fechas"; se revisa en la Fase 6.
+  - **Pantalla (2b-4):** la confirmación de borrar un bloqueo tiene que listar los turnos que no vuelven; el cambio de plan tiene que avisar cuántas fechas quedan para resolver en Alertas (producto-negocio).
+  - **Tests de la 2b-3:** el alta de 005 y la aplicación de 006 usan fechas relativas a hoy. Con feriados automáticos, hay que fijar la referencia o descontarlos (qa-testing).
+  - **Segunda ronda de la puerta (5/5 APROBADO, solo BAJO):**
+    - El comentario de `cambio_plan.sql:224` dice que gana la serie "más antigua", pero el generador ordena por fecha, hora y `creada`. Si la serie nueva empieza más temprano ese día gana ella, y el conflicto le queda al otro paciente, registrado y con alerta. La propuesta ya lo marca como "ocupado" (arquitecto-supabase).
+    - El aviso de `borrar_bloqueo` también llega a pacientes con ocurrencias más allá del horizonte que nunca recibieron el aviso del bloqueo. Es seguro y se acepta así (arquitecto-supabase).
+    - `turnos_cancelados` devuelve 0 en bloqueos creados antes de la 100800, porque su evento no guarda `bloqueo_id`. Solo afecta el número que se devuelve, y en producción no hay bloqueos de la 2b-2 (revisor-codigo).
+    - Tests (qa-testing):
+      - el invariante de avisos de 080 no incluye los nombres de pila de los profesionales de prueba;
+      - 090 no se corrió contra el código sin el lock al principio. NO VERIFICADO que detecte la regresión; se cubre por diseño con el assert "espera el lock advisory".
+    - Con tutor, el aviso nuevo de `borrar_bloqueo` también lleva "Turno de {nombre}"; ya estaba diferido a la Fase 3 en N-22 (auditor-seguridad).
+- **Pendiente para la 2b-3:**
+  - el aviso de cambios cuando el resumen del día 25 ya salió;
+  - el "hueco más cercano" busca hoy solo en el mismo día: el horario de atención se suma con los feriados.
+- **Cómo se verifica:** `supabase/tests/006_cambio_plan_permisos.test.sql` y `supabase/tests/backtesting/080_cambio_plan.test.sql` (4→2, 2→4, 1→2 y cambio a mitad de mes con horario de verano en America/Santiago).
+
 ### N-22 · 2026-12-19 · Fase 2b-2: operaciones de agenda
 - **Estructura:** cada operación tiene un núcleo en `interno`, que recibe la fecha de referencia (así lo usa el backtesting), y una RPC `security definer` en `public`. La RPC toma el profesional de la sesión, cuenta la llamada y llama al núcleo con `now()`. Un turno o paciente de otro consultorio da 42501, el mismo error que uno inexistente, para no revelar que existe.
 - **Límite de llamadas** (`interno.cuotas_llamadas`):

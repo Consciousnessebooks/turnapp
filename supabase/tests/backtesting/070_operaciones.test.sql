@@ -362,17 +362,17 @@ select is(
   'texto por defecto con fechas cortas (§4.8)'
 );
 select is(
-  (select pg_catalog.max(pg_catalog.length(
-     interno.texto_rango_fechas(d, d + 30) || ' no hay turnos. Retomamos el '
-     || interno.texto_fecha_hora((d + 31 + time '23:59') at time zone 'America/Argentina/Buenos_Aires',
-                                 'America/Argentina/Buenos_Aires') || '.'))
-   from pg_catalog.generate_series(date '2027-01-01', date '2027-12-31', interval '1 day') as g (dd),
-        lateral (select g.dd::date as d) x) <= 120
-  and (select pg_catalog.max(pg_catalog.length(
-     'Se canceló tu turno del ' || interno.texto_fecha_hora(i, 'UTC') || '. Retomamos el '
-     || interno.texto_fecha_hora(i, 'UTC') || '.'))
-   from pg_catalog.generate_series(timestamptz '2027-01-01 23:59Z', '2027-12-31 23:59Z', interval '1 day') as g (i)) <= 120,
-  true, 'los textos por defecto del bloqueo entran en 120 caracteres en cualquier fecha del año'
+  (select pg_catalog.max(greatest(
+     pg_catalog.length(interno.texto_bloqueo_por_defecto('rango', x.d, x.d + 30, null, x.otro, x.zona)),
+     pg_catalog.length(interno.texto_bloqueo_por_defecto('dia', x.d, x.d, x.instante, x.otro, x.zona)),
+     pg_catalog.length(interno.texto_bloqueo_por_defecto('franja', x.d, x.d, x.instante, x.otro, x.zona))))
+   from pg_catalog.generate_series(date '2027-01-01', date '2027-12-31', interval '1 day') as g (dd)
+   cross join (values ('America/Argentina/Buenos_Aires')) as z (zona)
+   cross join lateral (
+     select g.dd::date as d, z.zona, (g.dd::date + time '23:59') at time zone z.zona as instante,
+            (g.dd::date + 30 + time '23:59') at time zone z.zona as otro
+   ) as x) <= 120,
+  true, 'interno.texto_bloqueo_por_defecto (el texto que se encola) entra en 120 caracteres en cualquier fecha del año'
 );
 select throws_ok(
   $$ select interno.crear_bloqueo('b7000000-0000-4000-8000-000000000001', 'dia', '2027-03-20', null, null, null,

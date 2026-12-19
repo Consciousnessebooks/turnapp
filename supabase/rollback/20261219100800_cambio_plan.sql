@@ -13,6 +13,7 @@ drop function if exists interno.resolver_conflicto(uuid, uuid, text, date, time,
 drop function if exists interno.borrar_bloqueo(uuid, uuid, timestamptz);
 drop function if exists interno.aplicar_cambio_plan(uuid, uuid, jsonb, date, uuid, timestamptz);
 drop function if exists interno.proponer_cambio_plan(uuid, uuid, jsonb, date, uuid, timestamptz);
+drop function if exists interno.plan_con_paridad(jsonb, uuid, uuid, date);
 drop function if exists interno.contexto_cambio_plan(uuid, uuid, date, uuid, text, timestamptz);
 drop function if exists interno.series_de_plan(jsonb, date);
 

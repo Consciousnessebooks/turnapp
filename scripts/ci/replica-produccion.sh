@@ -64,7 +64,8 @@ controlar_esquema_nuevo() {
   esperar "cambio de plan, conflictos y borrar bloqueo instalados (Fase 2b-2b)" \
     "$(v "select (to_regprocedure('public.aplicar_cambio_plan(uuid, jsonb, date, uuid)') is not null
                  and to_regprocedure('public.resolver_conflicto(uuid, text, date, time)') is not null
-                 and to_regprocedure('public.borrar_bloqueo(uuid)') is not null)::text")" "true"
+                 and to_regprocedure('public.borrar_bloqueo(uuid)') is not null
+                 and to_regprocedure('interno.plan_con_paridad(jsonb, uuid, uuid, date)') is not null)::text")" "true"
   esperar "jobs del horizonte y de limpieza programados una sola vez" \
     "$(v "select count(*) from cron.job where jobname in ('generar-horizonte-agenda', 'limpiar-historial-cron')")" "2"
 }

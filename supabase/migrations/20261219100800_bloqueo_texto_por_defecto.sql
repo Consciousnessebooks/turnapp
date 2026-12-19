@@ -92,7 +92,10 @@ begin
   loop
     v_antes := interno.foto_turno(t.id);
     update public.turnos x set estado = 'cancelado_bloqueo' where x.id = t.id;
-    perform interno.evento_turno(t.id, p_profesional_id, 'cancelado_bloqueo', v_antes);
+    -- El evento guarda qué bloqueo lo canceló (borrar_bloqueo cuenta solo los suyos).
+    insert into public.turnos_eventos (turno_id, profesional_id, actor, evento, antes, despues)
+    values (t.id, p_profesional_id, 'profesional', 'cancelado_bloqueo', v_antes,
+            interno.foto_turno(t.id) || pg_catalog.jsonb_build_object('bloqueo_id', v_bloqueo));
     v_cancelados := v_cancelados || t.id;
   end loop;
 

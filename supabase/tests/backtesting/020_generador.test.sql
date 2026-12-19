@@ -6,7 +6,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(46);
+select plan(48);
 
 insert into auth.users (id, email, aud, role) values
   ('a1000000-0000-4000-8000-00000000000a', 'gen.a@qa.test', 'authenticated', 'authenticated'),
@@ -63,7 +63,12 @@ insert into public.recurrencias (id, profesional_id, paciente_id, tipo, dia_sema
    'cada_n_semanas', 7, '01:30', null, '2027-10-31', 1, '2027-10-31', '2026-12-01'),
   -- Domingo 00:30 en Santiago: el 05/09/2027 esa hora no existe.
   ('d1000000-0000-4000-8000-0000000000f1', 'b1000000-0000-4000-8000-00000000000f', 'c1000000-0000-4000-8000-0000000000f1',
-   'cada_n_semanas', 7, '00:30', null, '2027-08-29', 1, '2027-08-29', '2026-12-01');
+   'cada_n_semanas', 7, '00:30', null, '2027-08-29', 1, '2027-08-29', '2026-12-01'),
+  -- Sábado 23:30 en Santiago: el 03/04/2027 esa hora existe dos veces (a las 24:00 vuelve a las 23:00).
+  ('d1000000-0000-4000-8000-0000000000f2', 'b1000000-0000-4000-8000-00000000000f', 'c1000000-0000-4000-8000-0000000000f1',
+   'cada_n_semanas', 6, '23:30', null, '2027-03-27', 1, '2027-03-27', '2026-12-01');
+-- La serie del sábado 23:30 termina en abril: en septiembre chocaría con la del domingo 00:30 corrida a la 01:00.
+update public.recurrencias set vigente_hasta = '2027-04-30' where id = 'd1000000-0000-4000-8000-0000000000f2';
 
 -- Bloqueos de A: día completo (martes 12/01), franja (martes 19/01 de 09:30 a 10:30) y rango (01/02 al 14/02).
 insert into public.bloqueos (profesional_id, tipo, inicio, fin) values
@@ -126,8 +131,11 @@ select is(
   array['2027-01-05', '2027-01-19', '2027-01-26', '2027-02-16', '2027-02-23', '2027-03-02', '2027-03-09']::date[],
   'P3 martes 12:00: la franja de las 09:30 no lo toca; el día y el rango sí'
 );
-select is(pg_temp.turnos_de('d1000000-0000-4000-8000-000000000032'), 7::bigint,
-  'P3 jueves 12:00: 10 jueves menos 2 del rango y 1 que choca con la extra de P6');
+select is(
+  (select array_agg(fecha_ocurrencia order by fecha_ocurrencia) from public.turnos
+   where recurrencia_id = 'd1000000-0000-4000-8000-000000000032'),
+  array['2027-01-07', '2027-01-14', '2027-01-21', '2027-02-18', '2027-02-25', '2027-03-04', '2027-03-11']::date[],
+  'P3 jueves 12:00: 10 jueves menos 04/02 y 11/02 (rango) y 28/01 (choca con la extra de P6)');
 select is(
   (select fecha_ocurrencia from public.conflictos_agenda where recurrencia_id = 'd1000000-0000-4000-8000-000000000032'),
   '2027-01-28'::date, 'P3: la ocurrencia que choca con la extra queda registrada'
@@ -163,8 +171,12 @@ select is_empty(
                  select s.hora_local from public.recurrencias s where s.id = recurrencia_id)) $$,
   'cada turno generado: origen serie, confirmado, en su fecha y hora local exactas'
 );
-select is(pg_temp.turnos_de('d1000000-0000-4000-8000-000000000004'), 8::bigint,
-  'P4 (miércoles 09:00): 10 miércoles menos 2 del rango');
+select is(
+  (select array_agg(fecha_ocurrencia order by fecha_ocurrencia) from public.turnos
+   where recurrencia_id = 'd1000000-0000-4000-8000-000000000004'),
+  array['2027-01-06', '2027-01-13', '2027-01-20', '2027-01-27', '2027-02-17', '2027-02-24', '2027-03-03',
+        '2027-03-10']::date[],
+  'P4 (miércoles 09:00): 10 miércoles menos 03/02 y 10/02 (rango)');
 select is(pg_temp.turnos_de('d1000000-0000-4000-8000-000000000005'), 0::bigint, 'paciente inactivo: ningún turno');
 select is(
   (select min(fecha_ocurrencia) from public.turnos where recurrencia_id = 'd1000000-0000-4000-8000-000000000007'),
@@ -307,6 +319,21 @@ select results_eq(
             ('2027-09-05'::date, '2027-09-05 04:00+00'::timestamptz, true),
             ('2027-09-12'::date, '2027-09-12 03:30+00'::timestamptz, false) $$,
   'hora inexistente (00:30 del 05/09 en Santiago): 01:00 con ajustado_dst'
+);
+select results_eq(
+  $$ select creados > 0 from interno.generar_turnos_profesional(
+       'b1000000-0000-4000-8000-00000000000f', null, '2027-03-20 00:00-03') $$,
+  $$ values (true) $$,
+  'Santiago en marzo, antes de volver a la hora de invierno'
+);
+select results_eq(
+  $$ select fecha_ocurrencia, inicio, ajustado_dst from public.turnos
+     where recurrencia_id = 'd1000000-0000-4000-8000-0000000000f2' and fecha_ocurrencia <= '2027-04-10'
+     order by fecha_ocurrencia $$,
+  $$ values ('2027-03-27'::date, '2027-03-28 02:30+00'::timestamptz, false),
+            ('2027-04-03'::date, '2027-04-04 02:30+00'::timestamptz, false),
+            ('2027-04-10'::date, '2027-04-11 03:30+00'::timestamptz, false) $$,
+  'hora ambigua (23:30 del 03/04 en Santiago): la primera de las dos (-03), no la de invierno (-04)'
 );
 
 -- ---------- Quién ejecuta ----------

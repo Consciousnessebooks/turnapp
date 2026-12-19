@@ -71,6 +71,62 @@ Martín sube el kit a `main` antes de la primera sesión (guía). Por eso `CLAUD
 ## Registro de decisiones nuevas (Claude Code)
 _(agregá acá, la más nueva arriba)_
 
+### N-22 · 2026-12-19 · Fase 2b-2: operaciones de agenda
+- **Estructura:** cada operación tiene un núcleo en `interno`, que recibe la fecha de referencia (así lo usa el backtesting), y una RPC `security definer` en `public`. La RPC toma el profesional de la sesión, cuenta la llamada y llama al núcleo con `now()`. Un turno o paciente de otro consultorio da 42501, el mismo error que uno inexistente, para no revelar que existe.
+- **Límite de llamadas** (`interno.cuotas_llamadas`):
+  - `generar_turnos`: 30 por hora;
+  - el resto de las operaciones de agenda: 600 por hora;
+  - las llamadas que fallan no cuentan, y la vista previa de bloqueos no tiene límite.
+- **Alta:** la primera sesión se agenda siempre en la fecha elegida. Si no encaja en el patrón, queda como extra y la serie arranca en la próxima ocurrencia (§3.2).
+- **Baja (`dar_de_baja_paciente`):**
+  - el paciente pasa a `activo = false`;
+  - los turnos futuros quedan `cancelado_profesional`;
+  - las series se cierran el día anterior a la baja y se resuelven sus conflictos abiertos;
+  - se borran sus suscripciones a avisos;
+  - no se avisa al paciente.
+- **`pacientes.activo`:** `authenticated` ya no puede hacer UPDATE directo. Se reactiva con `reactivar_paciente`, que no recupera las series.
+- **Choques:**
+  - un choque devuelve `23P01 choque_horario` con el próximo hueco libre del mismo día;
+  - otros rechazos: `en_bloqueo` y `fecha_pasada`;
+  - sugerir huecos según el horario de atención queda para la 2b-3.
+- **Cobertura (§7.6):** cada operación devuelve `avisos_activos`, `sin_avisos` o `ultimo_aviso_fallo`. En los dos últimos casos deja una alerta pendiente "Avisale por WhatsApp".
+- **Mensaje del bloqueo:**
+  - admite `{turno}`, `{proxima}`, `{desde}` y `{hasta}`;
+  - rechaza palabras prohibidas para avisos (regla 12);
+  - si el texto pasa de 120 caracteres, se rechaza con `mensaje_largo` (no se recorta: podría perderse la fecha de vuelta sin que el profesional lo vea). El texto por defecto usa fechas cortas y entra en 120 todo el año (test).
+- **Avisos con tutor:** el título es "Turno de {nombre}".
+- **Honorario desde una fecha:** se rechaza una fecha de inicio posterior al horizonte.
+- **Mover:** `movido_desde` guarda siempre el horario original, aunque el turno se mueva varias veces.
+- **Zona horaria:** un trigger la valida contra `pg_timezone_names` (pendiente de N-21).
+- **Tamaño:** el PR tiene unas 2170 líneas sin los tipos, más que el tope de ~1500: 1275 de migraciones y 779 de tests. Se dejó afuera el cambio de plan (§3.7), que pasa a la 2b-2b. Partirlo más dejaría operaciones a medias.
+- **Pendiente para la 2b-2b:**
+  - cambio de plan;
+  - funciones para resolver un conflicto a mano y para borrar un bloqueo.
+- **Arreglos de la puerta de la 2b-2:**
+  - `{proxima}` sale de `interno.proxima_sesion`, que mira también las series más allá del horizonte.
+  - `cambiar_honorario` rechaza fechas pasadas, y se revocó el UPDATE directo de `pacientes.honorario`.
+  - La vista previa de bloqueos tiene un grupo de cuota `lectura` de 1200 por hora.
+  - La lista de palabras prohibidas se amplió, e incluye el nombre, el apellido, el consultorio y la especialidad del profesional, como palabras completas.
+  - Una serie incompleta en el alta devuelve `series_invalidas`.
+  - `crear_bloqueo` marca resueltos los conflictos que cubre.
+  - La zona horaria se compara por nombre exacto con `pg_timezone_names`, así que `america/argentina/buenos_aires` se rechaza. La UI tiene que mandar siempre el nombre canónico (2b-4).
+- **Diferido a fases posteriores** (puerta de la 2b-2):
+  - **Fase 6:** la revalidación de §7.4 ("turno no cancelado ni movido → descartada") no puede valer para los avisos `cambio`, `cancelacion_profesional` y `bloqueo`, que justamente hablan de un turno movido o cancelado. La revalidación tiene que ser por tipo de aviso, con su test (arquitecto-supabase).
+  - **Fase 6:** las llamadas que fallan no cuentan en la cuota, porque el error deshace la transacción. Riesgo aceptado: la tabla no crece (una fila por profesional y grupo) y cada llamada está acotada. Se cubre con un límite en el borde (auditor-seguridad).
+  - **Fase del portal (3/2c):** la baja borra las suscripciones, pero no revoca `paciente_accesos` ni cancela avisos ya encolados. Las `portal_*` tienen que rechazar a los pacientes inactivos, o la baja tiene que revocar los accesos (auditor-seguridad).
+  - **Segunda ronda de la puerta (todos APROBADO, solo BAJO):**
+    - El filtro del nombre del profesional no ignora tildes ("Perez" pasa contra "Pérez") ni detecta "Lic" sin punto. Además, un apellido que es palabra común ("Paz", "Mayo", "Del") puede rechazar un mensaje propio legítimo. Es lo más seguro para los datos (rechaza, no filtra). En la 2b-4 la UI tiene que explicar `mensaje_no_permitido`; en la Fase 6, comparar con `unaccent` y `\mlic\M` (auditor-seguridad, revisor-codigo, arquitecto-supabase).
+    - `mensaje_largo` solo se controla cuando hay pacientes afectados. Si en el futuro se reenvía el mensaje de un bloqueo, hay que validar el largo también ahí (arquitecto-supabase).
+    - Tests (qa-testing, revisor-codigo):
+      - el test de los 120 caracteres copia la plantilla en vez de llamarla;
+      - falta el caso sin próxima sesión;
+      - en la 2b-3, el alta de 005 tiene que fijar la referencia o descontar feriados;
+      - hay tres líneas muertas en 005:173-175;
+      - falta un caso de `proxima_sesion` en una zona con horario de verano, para el backtesting final.
+      
+      Van a la 2b-2b.
+  - **Aviso de privacidad (Fase 3):** con tutor, el aviso "Turno de {nombre}" muestra el nombre del menor en la pantalla bloqueada (auditor-seguridad).
+
 ### N-21 · 2026-12-19 · Fase 2b-1: motor de generación
 - **Núcleo y entrada:** el núcleo es `interno.generar_turnos_profesional(id, hasta, referencia)`, que solo ejecuta el dueño y recibe la fecha de referencia como parámetro (reloj simulado del backtesting). `public.generar_turnos(id, hasta)` es la única RPC de `public` que puede ejecutar `authenticated` (el catálogo lo fija con una lista cerrada). Usa `now()`, rechaza con 42501 si el consultorio no es el propio y nunca pasa del horizonte.
 - **DST:**

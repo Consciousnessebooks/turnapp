@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(33);
+select plan(36);
 
 -- 1. RLS habilitada en toda tabla de public, interno y legado.
 select is_empty(
@@ -157,20 +157,49 @@ select set_eq(
      where n.nspname = 'public'
        and not exists (select 1 from pg_catalog.pg_depend d where d.objid = p.oid and d.deptype = 'e')
        and pg_catalog.has_function_privilege('authenticated', p.oid, 'EXECUTE') $$,
-  array['generar_turnos'],
+  array['generar_turnos', 'alta_paciente', 'dar_de_baja_paciente', 'reactivar_paciente', 'agregar_extra', 'mover_turno',
+        'cancelar_turno', 'marcar_asistencia', 'cambiar_honorario', 'vista_previa_bloqueo', 'crear_bloqueo'],
   'authenticated ejecuta solo las RPC previstas de public'
 );
--- El generador, el horizonte y el job (Fase 2b-1) solo los ejecuta el dueño: ni authenticated ni service_role.
+-- El motor de agenda (2b-1), los núcleos de las operaciones y sus auxiliares (2b-2) solo los ejecuta el dueño: ningún
+-- rol de la API ejecuta nada de interno salvo los dos auxiliares de RLS.
 select is_empty(
   $$ select p.proname::text || ':' || r.rolname
      from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
      cross join pg_catalog.pg_roles r
      where n.nspname = 'interno'
-       and p.proname in ('ocurrencias', 'instante_local', 'horizonte_agenda', 'generar_turnos_profesional',
-                         'generar_horizonte_todos', 'generar_horizonte_uno', 'bloquear_profesional')
+       and p.proname not in ('profesional_actual_id', 'es_super_admin')
        and r.rolname in ('anon', 'authenticated', 'service_role', 'authenticator')
        and pg_catalog.has_function_privilege(r.oid, p.oid, 'EXECUTE') $$,
-  'las funciones del motor de agenda en interno no son ejecutables por ningún rol de la API'
+  'las funciones de interno (salvo los auxiliares de RLS) no son ejecutables por ningún rol de la API'
+);
+-- Las RPC de public que escriben la agenda son security definer y no son ejecutables por PUBLIC ni anon (arriba).
+select is_empty(
+  $$ select p.proname::text
+     from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public'
+       and not exists (select 1 from pg_catalog.pg_depend d where d.objid = p.oid and d.deptype = 'e')
+       and pg_catalog.has_function_privilege('authenticated', p.oid, 'EXECUTE')
+       and not p.prosecdef $$,
+  'toda RPC de public ejecutable por authenticated es security definer'
+);
+-- interno.cuotas_llamadas (límite de llamadas, 2b-2): ningún rol de la API la alcanza.
+select is_empty(
+  $$ select c.relname || ':' || r.rolname
+     from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+     cross join pg_catalog.pg_roles r
+     where n.nspname = 'interno' and c.relkind in ('r', 'p', 'v', 'S')
+       and r.rolname in ('anon', 'authenticated', 'service_role', 'authenticator')
+       and (pg_catalog.has_table_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER')
+            or pg_catalog.has_any_column_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, REFERENCES')) $$,
+  'las tablas de interno no tienen privilegios para ningún rol de la API'
+);
+-- pacientes.activo y pacientes.honorario no son editables directo (baja, reactivación y cambio de honorario por
+-- función, 2b-2).
+select ok(
+  not pg_catalog.has_column_privilege('authenticated', 'public.pacientes', 'activo', 'UPDATE')
+  and not pg_catalog.has_column_privilege('authenticated', 'public.pacientes', 'honorario', 'UPDATE'),
+  'authenticated no actualiza pacientes.activo ni pacientes.honorario directo'
 );
 
 -- 7. admin_log y turnos_eventos de solo inserción.

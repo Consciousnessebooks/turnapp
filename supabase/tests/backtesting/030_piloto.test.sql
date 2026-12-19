@@ -256,8 +256,12 @@ select is(
 );
 
 -- ---------- Paso del job por profesional: su propio bloque de excepción (el procedimiento se prueba en 040) ----------
+-- Desde la 2b-2 una zona inexistente se rechaza al guardar (trigger profesionales_zona_horaria). Para probar que el job
+-- igual aguanta una fila mala (cargada antes de la validación), el trigger se apaga dentro de esta transacción.
+alter table public.profesionales disable trigger profesionales_zona_horaria;
 insert into public.profesionales (id, nombre, apellido, email, activo, zona_horaria) values
   ('b2000000-0000-4000-8000-000000000002', 'Zona', 'Rota', 'zona.rota@qa.test', true, 'Zona/Inexistente');
+alter table public.profesionales enable trigger profesionales_zona_horaria;
 select results_eq(
   $$ select interno.generar_horizonte_uno('b2000000-0000-4000-8000-000000000002', '2028-01-01 03:15-03'),
             interno.generar_horizonte_uno('b2000000-0000-4000-8000-000000000001', '2028-01-01 03:15-03') $$,

@@ -200,9 +200,12 @@ select is(
      select (select pg_catalog.count(*) from public.turnos where profesional_id::text like 'b6000000-%')
           + (select pg_catalog.count(*) from public.conflictos_agenda where profesional_id::text like 'b6000000-%')
           + (select pg_catalog.count(*) from public.alertas where profesional_id::text like 'b6000000-%')
-          + (select pg_catalog.count(*) from public.recurrencias where profesional_id::text like 'b6000000-%') $s$)
+          + (select pg_catalog.count(*) from public.recurrencias where profesional_id::text like 'b6000000-%')
+          + (select pg_catalog.count(*) from public.pacientes where id::text like 'c6000000-%')
+          + (select pg_catalog.count(*) from public.profesionales where id::text like 'b6000000-%')
+          + (select pg_catalog.count(*) from auth.users where id::text like 'a6000000-%') $s$)
      as t(n bigint)),
-  0::bigint, 'limpieza: no quedan datos del test'
+  0::bigint, 'limpieza: no quedan profesionales, pacientes, series, turnos, conflictos, alertas ni usuarios del test'
 );
 select extensions.dblink_disconnect(c) from (values ('qa_1'), ('qa_2'), ('qa_rpc'), ('qa_datos')) as v(c);
 

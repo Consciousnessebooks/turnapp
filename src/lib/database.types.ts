@@ -505,9 +505,41 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "generar_turnos":
+            "agregar_extra":
+{ Args: { "p_duracion_min"?: number,"p_fecha": string,"p_honorario"?: number,"p_hora": string,"p_paciente_id": string }; Returns: string
+                           },
+"alta_paciente":
+{ Args: { "p_paciente": Json,"p_primera"?: string,"p_primera_hora"?: string,"p_series"?: Json }; Returns: Json
+                           },
+"cambiar_honorario":
+{ Args: { "p_avisar"?: boolean,"p_desde": string,"p_honorario": number,"p_paciente_id": string }; Returns: number
+                           },
+"cancelar_turno":
+{ Args: { "p_turno_id": string }; Returns: Json
+                           },
+"crear_bloqueo":
+{ Args: { "p_desde": string,"p_hasta"?: string,"p_hora_desde"?: string,"p_hora_hasta"?: string,"p_mensaje"?: string,"p_tipo": string }; Returns: Json
+                           },
+"dar_de_baja_paciente":
+{ Args: { "p_paciente_id": string }; Returns: Json
+                           },
+"generar_turnos":
 { Args: { "p_hasta"?: string,"p_profesional_id": string }; Returns: {
               "conflictos": number,"creados": number
+            }[]
+                           },
+"marcar_asistencia":
+{ Args: { "p_estado": string,"p_turno_id": string }; Returns: undefined
+                           },
+"mover_turno":
+{ Args: { "p_fecha": string,"p_hora": string,"p_turno_id": string }; Returns: Json
+                           },
+"reactivar_paciente":
+{ Args: { "p_paciente_id": string }; Returns: undefined
+                           },
+"vista_previa_bloqueo":
+{ Args: { "p_desde": string,"p_hasta"?: string,"p_hora_desde"?: string,"p_hora_hasta"?: string,"p_tipo": string }; Returns: {
+              "cobertura": string,"fin": string,"inicio": string,"paciente_id": string,"turno_id": string
             }[]
                            }
           }

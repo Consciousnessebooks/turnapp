@@ -230,7 +230,9 @@ revoke execute on function interno.marcar_asistencia(uuid, uuid, text, timestamp
 
 -- Honorario "a partir del [fecha]" (§3.10): el del paciente (lo copian los turnos que se generen) y el de sus turnos
 -- confirmados que todavía no empezaron con fecha local >= p_desde. Los pasados y los cancelados quedan iguales.
--- p_desde no puede pasar del horizonte: más allá todavía no hay turnos y el del paciente ya sería el nuevo.
+-- p_desde va de hoy (en la zona del profesional) al horizonte: antes de hoy reescribiría el valor del día; más allá
+-- todavía no hay turnos y el del paciente ya sería el nuevo. Es la única forma de cambiar pacientes.honorario: authenticated
+-- no tiene UPDATE directo de esa columna (20261219100700).
 -- Con p_avisar, aviso inmediato "Cambió tu turno"; si no, se comunica en el próximo resumen del día 25.
 create function interno.cambiar_honorario(
   p_profesional_id uuid,
@@ -256,6 +258,9 @@ begin
   end if;
   if p_honorario is null or p_honorario < 0 or p_desde is null then
     raise exception using errcode = '22023', message = 'datos_invalidos';
+  end if;
+  if p_desde < (p_referencia at time zone v_zona)::date then
+    raise exception using errcode = '22023', message = 'fecha_pasada';
   end if;
   if p_desde > interno.horizonte_agenda(v_zona, p_referencia) then
     raise exception using errcode = '22023', message = 'fecha_fuera_de_horizonte';

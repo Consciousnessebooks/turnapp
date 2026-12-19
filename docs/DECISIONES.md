@@ -71,6 +71,25 @@ Martín sube el kit a `main` antes de la primera sesión (guía). Por eso `CLAUD
 ## Registro de decisiones nuevas (Claude Code)
 _(agregá acá, la más nueva arriba)_
 
+### N-24 · 2026-12-19 · Fase 2b-3: datos de feriados (`[VERIFICAR]` de §3.8)
+- **Fuentes oficiales leídas el 2026-12-19:**
+  - Ley 27.399, arts. 1, 6 y 7: https://www.argentina.gob.ar/normativa/nacional/ley-27399-281835/texto
+  - Decreto 614/2025 (trasladables que caen en fin de semana: los decide la Jefatura de Gabinete): https://www.argentina.gob.ar/normativa/nacional/decreto-614-2025-416911/texto
+  - Resolución JGM 164/2025 (no laborables turísticos 2026: 23/3, 10/7 y 7/12): https://www.argentina.gob.ar/normativa/nacional/resoluci%C3%B3n-164-2025-421799/texto
+- **NO VERIFICADO:**
+  - el calendario oficial ya armado: la página de Jefatura arma las fechas con JavaScript y la de 2027 da 404;
+  - las fechas de Carnaval y Semana Santa: se calculan desde la Pascua;
+  - la fecha efectiva de los trasladables: se calcula con el art. 6;
+  - el traslado del 20/11/2027 (cae sábado) y los días turísticos de 2027: no se encontró norma;
+  - boletinoficial.gob.ar no está en los hosts permitidos de la sesión.
+- **Decisión** (la más segura para los datos, que no frena el piloto):
+  - Se cargan los feriados que salen de la ley más los turísticos de 2026 por la Res. 164/2025. Los de fecha calculada llevan en `fuente_url` la URL de la ley.
+  - No se cargan el 20/11/2027 ni turísticos de 2027.
+  - Un feriado que falta nunca cancela nada: sin fila, no hay pregunta ni bloqueo, y el profesional atiende normal. El job del día 1 alerta al Super Admin.
+  - Los turísticos se cargan como `no_laborable` (la resolución los llama "días no laborables con fines turísticos"), así que solo cuentan si el profesional activa los no laborables.
+  - Jueves Santo: `no_laborable`. El 2/4/2026 coincide con Malvinas y queda como inamovible; la tabla tiene una fila por fecha.
+- **Pendiente:** Martín confirma el calendario 2027 con el navegador (M-23) antes del primer feriado con preguntas (14 días antes del 8/2/2027).
+
 ### N-23 · 2026-12-19 · Fase 2b-2b: cambio de plan, conflictos y bloqueos
 - **Contexto:** §3.7 (regla 7) y los pendientes de N-22. Mismo patrón que la 2b-2: un núcleo en `interno` que recibe la fecha de referencia y una RPC pública `security definer` que cuenta la llamada.
 - **Alcance del cambio de plan:** reemplaza todas las series del paciente que siguen vigentes en `desde`; con `p_recurrencia_id`, solo esa serie ("cambiar día y hora").

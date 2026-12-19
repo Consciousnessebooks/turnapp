@@ -104,7 +104,17 @@ _(agregá acá, la más nueva arriba)_
     - Se copia de `legado.profesionales`.
     - Sin horario cargado, `proximo_hueco` sigue usando el día entero, y `proximos_huecos` usa lunes a viernes de 8:00 a 18:00.
     - `fuera_de_horario` solo avisa: nunca impide agendar.
+- **Arreglos de la puerta de la 2b-3** (0574ba4):
+  - **Un solo aviso por acción:** `turnos_cambio_resumen` es un constraint trigger diferido. No encola si la misma transacción ya avisó a ese paciente, y su dedupe es por paciente, mes y día local.
+  - **`feriados.verificado`:** por defecto es false. Están en true las fechas fijas de la ley y diciembre de 2026; en false, Carnaval, Semana Santa y los trasladables calculados. El modo automático pregunta en las no verificadas. M-23 las pasa a true.
+  - **"No atiendo" y automático:** no pasan el texto del sistema por `validar_mensaje_bloqueo`.
+  - **Horario de atención:** acepta "24:00" como fin.
+  - **Alerta de `feriados_uno`:** ya no lleva el UUID del consultorio.
+  - **Diferido a la Fase 7:** la alerta de `generar_horizonte_uno` (de main) todavía lleva el UUID, porque la usan 040 y 060.
+  - **No se carga el 20/11/2027:** el Decreto 614/2025 deja que la Jefatura de Gabinete lo mueva al viernes o al lunes. Queda para M-23 y la alerta de faltantes lo mantiene visible.
+  - **`proximo_hueco` en un día sin horario cargado:** devuelve null, coherente con §3.12. La UI ofrece igual elegir día y hora.
 - **NO VERIFICADO:**
+  - el disparo del trigger diferido en un commit real (los tests usan `set constraints all immediate`);
   - el job `feriados-diario` disparado de verdad por pg_cron (los tests llaman al núcleo con reloj simulado);
   - `proximos_huecos` en una zona con horario de verano;
   - la copia desde `legado.profesionales` con datos reales.

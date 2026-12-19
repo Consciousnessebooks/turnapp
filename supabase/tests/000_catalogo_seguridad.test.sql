@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(24);
+select plan(27);
 
 -- 1. RLS habilitada en toda tabla de public, interno y legado.
 select is_empty(
@@ -195,6 +195,36 @@ select set_eq(
   array['profesionales', 'horarios_atencion', 'pacientes', 'paciente_notas', 'aceptaciones_legales',
         'suscripciones_push', 'alertas'],
   'authenticated solo escribe en las tablas previstas (agenda, accesos, cola y registros por funciones)'
+);
+
+-- 9b. Lectura: authenticated lee solo las tablas previstas (la RLS filtra por tenant; estas no tienen ningún SELECT:
+-- vinculaciones_pendientes, intentos_vinculacion, push_log, admin_log). Una tabla nueva con grant de lectura hace fallar esto.
+select set_eq(
+  $$ select c.relname::text
+     from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'public' and c.relkind in ('r', 'p')
+       and (pg_catalog.has_table_privilege('authenticated', c.oid, 'SELECT')
+            or pg_catalog.has_any_column_privilege('authenticated', c.oid, 'SELECT')) $$,
+  array['super_admin', 'profesionales', 'horarios_atencion', 'pacientes', 'paciente_notas', 'aceptaciones_legales',
+        'recurrencias', 'turnos', 'turnos_eventos', 'bloqueos', 'feriados', 'respuestas_feriado', 'conflictos_agenda',
+        'paciente_accesos', 'suscripciones_push', 'notificaciones', 'alertas'],
+  'authenticated lee solo las tablas previstas de public'
+);
+-- Columnas legibles de las tablas con secretos: ni token_hash ni endpoint/p256dh/auth.
+select set_eq(
+  $$ select a.attname::text from pg_catalog.pg_attribute a
+     where a.attrelid = 'public.paciente_accesos'::regclass and a.attnum > 0 and not a.attisdropped
+       and pg_catalog.has_column_privilege('authenticated', a.attrelid, a.attnum, 'SELECT') $$,
+  array['id', 'paciente_id', 'profesional_id', 'origen', 'creado', 'revocado', 'ultimo_uso'],
+  'paciente_accesos: authenticated lee solo las columnas de estado (nunca token_hash)'
+);
+select set_eq(
+  $$ select a.attname::text from pg_catalog.pg_attribute a
+     where a.attrelid = 'public.suscripciones_push'::regclass and a.attnum > 0 and not a.attisdropped
+       and pg_catalog.has_column_privilege('authenticated', a.attrelid, a.attnum, 'SELECT') $$,
+  array['id', 'profesional_id', 'paciente_id', 'acceso_id', 'plataforma', 'creada', 'ultimo_visto', 'ultimo_ok',
+        'fallos_consecutivos', 'activa'],
+  'suscripciones_push: authenticated lee solo el estado (nunca endpoint, p256dh ni auth)'
 );
 
 -- 10. Realtime: ninguna tabla publicada fuera de la lista blanca de DECISIONES.md (hoy vacía; la única candidata

@@ -1,12 +1,12 @@
 -- Rollback de la Fase 2b-2 (migraciones 20261219100300 a 20261219100700). Solo con el "sí" de Martín (ESPECIFICACION §5.4).
 -- Saca las operaciones de agenda, sus auxiliares, la cuota de llamadas y la validación de zona horaria; devuelve
--- public.generar_turnos a su versión de la 2b-1 y el UPDATE de pacientes.activo a authenticated.
+-- public.generar_turnos a su versión de la 2b-1 y el UPDATE de pacientes.activo y honorario a authenticated.
 -- No borra pacientes, turnos, bloqueos, eventos, avisos ni alertas ya creados.
 -- Va antes del rollback de la 2b-1 (supabase/rollback/20261219100000_motor_agenda.sql).
 -- Probado en CI: scripts/ci/replica-produccion.sh.
 begin;
 
-grant update (activo) on public.pacientes to authenticated;
+grant update (activo, honorario) on public.pacientes to authenticated;
 
 drop function if exists public.alta_paciente(jsonb, jsonb, date, time);
 drop function if exists public.dar_de_baja_paciente(uuid);
@@ -25,6 +25,9 @@ drop function if exists interno.reactivar_paciente(uuid, uuid);
 drop function if exists interno.vista_previa_bloqueo(uuid, text, date, date, time, time, timestamptz);
 drop function if exists interno.crear_bloqueo(uuid, text, date, date, time, time, text, timestamptz);
 drop function if exists interno.rango_bloqueo(text, text, date, date, time, time);
+drop function if exists interno.proxima_sesion(uuid, uuid, timestamptz, text);
+drop function if exists interno.validar_mensaje_bloqueo(uuid, text);
+drop function if exists interno.texto_rango_fechas(date, date);
 drop function if exists interno.agregar_extra(uuid, uuid, date, time, smallint, numeric, timestamptz);
 drop function if exists interno.mover_turno(uuid, uuid, date, time, timestamptz);
 drop function if exists interno.cancelar_turno(uuid, uuid, timestamptz);

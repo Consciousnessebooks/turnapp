@@ -6,7 +6,8 @@
 -- Alta con una o más series (§3.2, §3.4) y la primera sesión.
 --   p_paciente: {apellido, nombre, telefono, email, nombre_tutor, telefono_tutor, honorario, duracion_min, modalidad,
 --               link_videollamada}; honorario por defecto, el del profesional.
---   p_series:   [{tipo, dia_semana, hora_local, intervalo_semanas, ordinal, semanas, duracion_min}], hasta 10;
+--   p_series:   [{tipo, dia_semana, hora_local, intervalo_semanas, ordinal, semanas, duracion_min}], hasta 10; tipo,
+--               dia_semana y hora_local obligatorios (si no, 22023 series_invalidas);
 --               '[]' = "Sin horario fijo". Sin ordinal, mensual_ordinal toma el de la primera fecha de su día
 --               (la 5ª semana pasa a -1, "el último", §3.3).
 --   p_primera / p_primera_hora: la primera sesión. Siempre se agenda en esa fecha (§3.2): si encaja en el patrón de una
@@ -55,7 +56,9 @@ begin
   end if;
   if pg_catalog.jsonb_typeof(v_series) <> 'array' or pg_catalog.jsonb_array_length(v_series) > 10 or exists (
        select 1 from pg_catalog.jsonb_array_elements(v_series) e
-       where pg_catalog.jsonb_typeof(e) <> 'object' or exists (
+       where pg_catalog.jsonb_typeof(e) <> 'object'
+         or e ->> 'tipo' is null or e ->> 'dia_semana' is null or e ->> 'hora_local' is null
+         or exists (
          select 1 from pg_catalog.jsonb_object_keys(e) k
          where k not in ('tipo', 'dia_semana', 'hora_local', 'intervalo_semanas', 'ordinal', 'semanas', 'duracion_min')
        )) then
@@ -290,5 +293,7 @@ grant execute on function public.alta_paciente(jsonb, jsonb, date, time) to auth
 grant execute on function public.dar_de_baja_paciente(uuid) to authenticated;
 grant execute on function public.reactivar_paciente(uuid) to authenticated;
 
--- activo deja de ser editable directo (columna protegida, §6.3): baja y reactivación solo por las funciones de arriba.
-revoke update (activo) on public.pacientes from authenticated;
+-- activo y honorario dejan de ser editables directo (columnas protegidas, §6.3): baja y reactivación solo por las
+-- funciones de arriba; el honorario, por public.cambiar_honorario (desde una fecha, §3.10), para que los turnos
+-- futuros no queden con un valor distinto del paciente.
+revoke update (activo, honorario) on public.pacientes from authenticated;

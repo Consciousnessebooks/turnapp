@@ -1,9 +1,9 @@
 # PROGRESO — TURNAPP
-Actualizado: 2026-12-19 (hora Argentina) — 2a: puerta de revisión en curso; arreglos del trigger, conflictos, legado, rollback y CI hechos; qa completa la matriz RLS
+Actualizado: 2026-12-19 (hora Argentina) — 2a: puerta de revisión APROBADA (4/4); PR abierto, esperando CI y merge
 Fase actual: 2a — Esquema y seguridad (§9 Fase 2; la 1c queda en pausa por N-12)
 Rama de trabajo: claude/stoic-ride-yk4por (base: 235c032)
 PR abierto: ninguno
-Último commit verificado: 01a1f3e — npm ci, lint, typecheck, 995 unit, build, size, e2e 234/234, audit 0, secretos OK, supabase start, db reset, test:db "Files=2, Tests=90, Result: PASS", tipos sin diff, gitleaks árbol y rango limpios, exit 0 (.verificacion/01a1f3e/)
+Último commit verificado: 0105f72 — npm ci, lint, typecheck, 995 unit, build, size 159,33/200 kB, audit high 0, secretos OK, db reset, db lint sin resultados, test:db "Files=5, Tests=209, Result: PASS", réplica de producción → migraciones → rollback → migraciones OK, tipos sin diff, e2e 234/234, gitleaks árbol y rango limpios, exit 0 (.verificacion/0105f72/)
 ## Arranque (terminado 2026-11-16)
 - [x] 1. CLAUDE.md cargado; los 7 subagentes aparecen en la herramienta de agentes
 - [x] 2. `bash .claude/hooks/probar-guardia.sh` → "TODAS LAS PRUEBAS PASARON (118 casos)", exit 0. `git push origin main` real → "BLOQUEADO por .claude/hooks/guardia.sh: push a main prohibido"
@@ -40,10 +40,10 @@ PR abierto: ninguno
 - [x] 3. RLS, vistas `security_invoker`, `admin_log` de solo inserción
 - [x] 4. Seed ficticio, tipos generados (`src/lib/database.types.ts`)
 - [x] 5. pgTAP: test de catálogo y matriz RLS (qa-testing), 90 asserts; job `base` en CI (01a1f3e). test de concurrencia del límite (002, dblink) y borrado de `suscripciones_push` (2bd2901, 114 asserts)
-- [ ] 6. Puerta de revisión (arquitecto-supabase, auditor-seguridad, revisor-codigo, qa-testing). Primera vuelta sobre 2bd2901: auditor y revisor APROBADO; arquitecto y qa CAMBIOS REQUERIDOS. Arreglos: 16f9d5d, a4be38f, 8cd6457, d8ba670, 6f7463e, 19de816; falta matriz A/B de 11 tablas y TESTS.md (qa)
+- [x] 6. Puerta de revisión: arquitecto-supabase, auditor-seguridad, revisor-codigo y qa-testing APROBADO en 0105f72 (segunda vuelta; la primera sobre 2bd2901 pidió el arreglo del trigger de solo inserción, deduplicación de conflictos, CI con db lint y réplica, y la matriz A/B completa)
 - [ ] 7. PR, CI verde y merge
 ## Próximo paso
-qa termina la matriz RLS; verificación completa; segunda vuelta de los revisores que pidieron cambios; PR.
+CI verde del PR de la 2a y merge de Martín; después la 2b (funciones de agenda y adaptar src/services/panel.ts al esquema nuevo).
 ## Esperando a Martín
 - Nada que frene. Al abrir el PR: renovar el token de solo lectura de Supabase del entorno (da 401). M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
 ## Decisiones pendientes de Martín
@@ -53,6 +53,7 @@ qa termina la matriz RLS; verificación completa; segunda vuelta de los revisore
 - La API REST `repos/.../environments` responde 403 desde el proxy de la sesión: no se puede leer qué entornos hay.
 - Un comando de Bash que mezcla un GET a `*.supabase.co` con un POST cualquiera lo bloquea la guarda: separar los comandos.
 ## Historial (una línea por sesión, la más nueva arriba)
+- 2026-12-19 — 2a: esquema nuevo, RLS, 209 asserts pgTAP, CI de base; puerta APROBADA; PR abierto
 - 2026-12-18 — Fase 1b-3c-2 mergeada (#13) y verificada en producción; termina la Fase 1b; empieza la 2a
 - 2026-12-18 — Fase 1b-3c-1 mergeada (#12) y verificada en producción; empieza la 1b-3c-2
 - 2026-12-17 — Fase 1b-3b mergeada (#11) y verificada en producción; empieza la 1b-3c

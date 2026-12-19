@@ -5,7 +5,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(38);
+select plan(39);
 
 insert into auth.users (id, email, aud, role) values
   ('a8000000-0000-4000-8000-00000000000a', 'op.a@qa.test', 'authenticated', 'authenticated'),
@@ -104,14 +104,17 @@ select is(
 select is(
   (select llamadas from interno.cuotas_llamadas
    where profesional_id = 'b8000000-0000-4000-8000-00000000000a' and grupo = 'agenda'),
-  2, 'el alta y el bloqueo de A cuentan dos llamadas; la vista previa y los rechazos no suman'
+  2, 'el alta y el bloqueo de A cuentan dos llamadas en agenda; los rechazos no suman'
 );
+
 
 -- ---------- Límite de llamadas ----------
 update interno.cuotas_llamadas set llamadas = 600
 where profesional_id = 'b8000000-0000-4000-8000-00000000000a' and grupo = 'agenda';
 insert into interno.cuotas_llamadas (profesional_id, grupo, ventana, llamadas)
 values ('b8000000-0000-4000-8000-00000000000a', 'generar', pg_catalog.now(), 30);
+insert into interno.cuotas_llamadas (profesional_id, grupo, ventana, llamadas)
+values ('b8000000-0000-4000-8000-00000000000a', 'lectura', pg_catalog.now(), 1200);
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"a8000000-0000-4000-8000-00000000000a","role":"authenticated","aal":"aal1"}';
 select throws_ok(
@@ -122,10 +125,18 @@ select throws_ok(
   $$ select * from public.generar_turnos('b8000000-0000-4000-8000-00000000000a') $$,
   'P0001', 'limite_llamadas', 'generar_turnos: la llamada 31 de la hora se rechaza'
 );
-select lives_ok(
+select throws_ok(
   $$ select * from public.vista_previa_bloqueo('dia', (select futura from qa_fechas)) $$,
-  'la vista previa (solo lectura) no tiene límite'
+  'P0001', 'limite_llamadas', 'vista previa: la lectura 1201 de la hora se rechaza (grupo propio)'
 );
+reset role;
+select is(
+  (select pg_catalog.string_agg(grupo || '=' || llamadas, ' ' order by grupo) from interno.cuotas_llamadas
+   where profesional_id = 'b8000000-0000-4000-8000-00000000000a'),
+  'agenda=600 generar=30 lectura=1200', 'cada grupo lleva su cuenta y los rechazos no la mueven'
+);
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"a8000000-0000-4000-8000-00000000000a","role":"authenticated","aal":"aal1"}';
 reset role;
 update interno.cuotas_llamadas set ventana = pg_catalog.now() - interval '61 minutes'
 where profesional_id = 'b8000000-0000-4000-8000-00000000000a';

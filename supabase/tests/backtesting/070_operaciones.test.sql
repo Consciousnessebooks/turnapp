@@ -9,7 +9,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(81);
+select plan(91);
 
 insert into public.profesionales (id, nombre, apellido, email, activo, honorario, duracion_min, zona_horaria, plan, limite)
 values
@@ -138,6 +138,16 @@ select throws_ok(
   $$ select interno.alta_paciente('b7000000-0000-4000-8000-000000000001', '{"apellido":"Nueve","nombre":"P"}', '[]',
        '2027-01-07', null, '2027-01-01 03:15-03') $$,
   '22023', 'hora_requerida', 'sin horario fijo, la primera sesión necesita hora'
+);
+select is(
+  (select pg_catalog.string_agg(pg_temp.error_de(pg_catalog.format(
+     $q$ select interno.alta_paciente('b7000000-0000-4000-8000-000000000001', '{"apellido":"Diez","nombre":"P"}',
+           %L, null, null, '2027-01-01 03:15-03') $q$, v.series)), ',')
+   from (values ('[{"dia_semana":2,"hora_local":"10:00","intervalo_semanas":1}]'),
+                ('[{"tipo":"cada_n_semanas","hora_local":"10:00","intervalo_semanas":1}]'),
+                ('[{"tipo":"cada_n_semanas","dia_semana":2,"intervalo_semanas":1}]')) as v (series)),
+  '22023 series_invalidas ,22023 series_invalidas ,22023 series_invalidas ',
+  'una serie sin tipo, día o hora responde series_invalidas (no 23502)'
 );
 
 -- ======================= R1: sesiones extra =======================
@@ -327,16 +337,62 @@ select is(
   '2,2', 'bloqueo de un rango: dos pacientes con dos turnos cada uno'
 );
 select is(
-  (select pg_catalog.count(*) || ' | ' || pg_catalog.min(titulo) || ' | ' || pg_catalog.min(cuerpo)
+  (select pg_catalog.string_agg(titulo || ' | ' || cuerpo, ' || ' order by cuerpo)
    from public.notificaciones where tipo = 'bloqueo'
      and dedupe_key like 'bloqueo:' || (select r ->> 'bloqueo_id' from altas where clave = 'b_rango') || ':%'),
-  '2 | No hay turnos esos días | No voy a atender del lunes 1 de marzo al viernes 12 de marzo. Retomamos el próximo turno que acordemos.',
-  'un aviso por paciente con el mensaje editable y sus reemplazos'
+  'No hay turnos esos días | No voy a atender del lunes 1 de marzo al viernes 12 de marzo. Retomamos el martes 23 de marzo a las 10:00.'
+    || ' || No hay turnos esos días | No voy a atender del lunes 1 de marzo al viernes 12 de marzo. Retomamos el viernes 19 de marzo a las 15:00.',
+  'un aviso por paciente con el mensaje editable; {proxima} sale de la serie más allá del horizonte y saltea el 16/03 ocupado'
+);
+select throws_ok(
+  $$ select interno.crear_bloqueo('b7000000-0000-4000-8000-000000000001', 'dia', '2027-02-09', null, null, null,
+       'Hola. Esta semana no voy a poder atender porque estoy de viaje por un congreso. Retomamos el {proxima}. Cualquier '
+       || 'cosa me escribís.', '2027-01-01 03:15-03') $$,
+  '22023', 'mensaje_largo', 'un mensaje propio que pasa de 120 caracteres con los reemplazos rechaza el bloqueo'
+);
+select is(
+  (select estado from public.turnos where id = pg_temp.turno('p1', '2027-02-09 10:00-03'))
+    || ' ' || (select pg_catalog.count(*) from public.bloqueos where profesional_id = 'b7000000-0000-4000-8000-000000000001'),
+  'confirmado 3', 'el bloqueo rechazado no deja nada'
+);
+select is(
+  interno.texto_rango_fechas('2027-01-02', '2027-01-02') || ' / ' || interno.texto_rango_fechas('2027-01-02', '2027-01-15')
+    || ' / ' || interno.texto_rango_fechas('2027-12-28', '2028-01-08'),
+  'El 2 de enero / Del 2 al 15 de enero / Del 28 de diciembre al 8 de enero',
+  'texto por defecto con fechas cortas (§4.8)'
+);
+select is(
+  (select pg_catalog.max(pg_catalog.length(
+     interno.texto_rango_fechas(d, d + 30) || ' no hay turnos. Retomamos el '
+     || interno.texto_fecha_hora((d + 31 + time '23:59') at time zone 'America/Argentina/Buenos_Aires',
+                                 'America/Argentina/Buenos_Aires') || '.'))
+   from pg_catalog.generate_series(date '2027-01-01', date '2027-12-31', interval '1 day') as g (dd),
+        lateral (select g.dd::date as d) x) <= 120
+  and (select pg_catalog.max(pg_catalog.length(
+     'Se canceló tu turno del ' || interno.texto_fecha_hora(i, 'UTC') || '. Retomamos el '
+     || interno.texto_fecha_hora(i, 'UTC') || '.'))
+   from pg_catalog.generate_series(timestamptz '2027-01-01 23:59Z', '2027-12-31 23:59Z', interval '1 day') as g (i)) <= 120,
+  true, 'los textos por defecto del bloqueo entran en 120 caracteres en cualquier fecha del año'
 );
 select throws_ok(
   $$ select interno.crear_bloqueo('b7000000-0000-4000-8000-000000000001', 'dia', '2027-03-20', null, null, null,
        'Esta semana no hay sesión', '2027-01-01 03:15-03') $$,
   '22023', 'mensaje_no_permitido', 'el mensaje no puede llevar palabras prohibidas en los avisos'
+);
+select is(
+  (select pg_catalog.string_agg(pg_temp.error_de(pg_catalog.format(
+     $q$ select interno.crear_bloqueo('b7000000-0000-4000-8000-000000000001', 'dia', '2027-03-20', null, null, null,
+           %L, '2027-01-01 03:15-03') $q$, m)), ',')
+   from (values ('Sigue el tratamiento'), ('No hay consulta'), ('Saludos, Lic. Pérez'), ('Te escribe la Dra. Pérez'),
+                ('Te escribe el Dr. Pérez'), ('Hablá con tu terapeuta'), ('Saludos, operaciones'),
+                ('Saludos, BACKTEST')) as v (m)),
+  pg_catalog.rtrim(pg_catalog.repeat('22023 mensaje_no_permitido ,', 8), ','),
+  'rechaza tratamiento, consulta, títulos, terapeuta y el nombre y apellido del propio profesional'
+);
+select lives_ok(
+  $$ select interno.validar_mensaje_bloqueo('b7000000-0000-4000-8000-000000000001',
+       'Mañana no hay consultorio. Retomamos el {proxima}.') $$,
+  'las palabras se comparan completas: "consultorio" no es "consulta"'
 );
 select throws_ok(
   $$ select interno.crear_bloqueo('b7000000-0000-4000-8000-000000000001', 'dia', '2026-12-30', null, null, null, null,
@@ -431,6 +487,11 @@ select throws_ok(
        false, '2027-02-01 03:15-03') $$,
   '22023', 'fecha_fuera_de_horizonte', 'un cambio de honorario más allá del horizonte se rechaza'
 );
+select throws_ok(
+  $$ select interno.cambiar_honorario('b7000000-0000-4000-8000-000000000001', pg_temp.pac('p1'), 13000, '2027-01-31',
+       false, '2027-02-01 03:15-03') $$,
+  '22023', 'fecha_pasada', 'un cambio de honorario desde antes de hoy se rechaza'
+);
 
 -- ======================= R2: baja =======================
 create temporary table avisos_antes as
@@ -468,6 +529,27 @@ select lives_ok(
   'reactivar un paciente dado de baja'
 );
 
+-- ======================= R2: bloqueos con conflictos y más allá del horizonte =======================
+insert into altas
+select 'b_conflicto', interno.crear_bloqueo('b7000000-0000-4000-8000-000000000001', 'dia', '2027-03-16', null, null, null,
+                                            null, '2027-02-01 03:15-03');
+select is(
+  (select (r ->> 'conflictos_resueltos') || ' ' || pg_catalog.jsonb_array_length(r -> 'afectados') from altas
+   where clave = 'b_conflicto')
+    || ' ' || (select (resuelto is not null)::text from public.conflictos_agenda
+               where paciente_id = pg_temp.pac('p1') and fecha_ocurrencia = '2027-03-16'),
+  '1 1 true', 'un bloqueo resuelve el conflicto abierto de la ocurrencia que cae adentro (y cancela la extra del día)'
+);
+insert into altas
+select 'b_abril', interno.crear_bloqueo('b7000000-0000-4000-8000-000000000001', 'rango', '2027-04-12', '2027-04-13', null,
+                                        null, null, '2027-02-01 03:15-03');
+select is(
+  (select titulo || ' | ' || cuerpo from public.notificaciones
+   where dedupe_key = 'bloqueo:' || (select r ->> 'bloqueo_id' from altas where clave = 'b_abril') || ':' || pg_temp.pac('p1')),
+  'No hay turnos esos días | Del 12 al 13 de abril no hay turnos. Retomamos el martes 20 de abril a las 10:00.',
+  'texto por defecto del rango con fechas cortas; {proxima} es una ocurrencia que todavía no tiene turno'
+);
+
 -- ======================= R3: el generador después de bajas y cambios =======================
 select is(pg_temp.generar('2027-03-01 03:15-03'), '5/0', 'R3: P1 (4 martes) y P3 (último viernes de abril) siguen');
 select is(
@@ -488,7 +570,7 @@ select 'm_tutor', interno.mover_turno('b7000000-0000-4000-8000-000000000001', (s
                                       '2027-01-14', '09:00', '2027-01-01 03:15-03');
 select is(
   (select r ->> 'cobertura' from altas where clave = 'm_tutor')
-    || ' | ' || (select titulo from public.notificaciones where paciente_id = pg_temp.pac('p4')),
+    || ' | ' || (select titulo from public.notificaciones where paciente_id = pg_temp.pac('p4') and tipo = 'cambio'),
   'sin_avisos | Turno de P', 'con tutor, el título del aviso dice de quién es el turno'
 );
 
@@ -516,7 +598,7 @@ select is_empty(
 select is(
   (select pg_catalog.count(*) from public.turnos where profesional_id = 'b7000000-0000-4000-8000-000000000001'
      and recurrencia_id is not null and estado = 'cancelado_bloqueo'),
-  6::bigint, 'las seis sesiones de serie bloqueadas siguen canceladas (no se regeneraron)'
+  7::bigint, 'las siete sesiones de serie bloqueadas siguen canceladas (no se regeneraron)'
 );
 select is_empty(
   $$ select n.id from public.notificaciones n

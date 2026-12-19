@@ -5,7 +5,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(76);
+select plan(77);
 
 -- ---------- Datos (como dueño, sin RLS) ----------
 insert into auth.users (id, email, aud, role) values
@@ -162,7 +162,7 @@ select results_eq(
 );
 -- Escrituras sobre B: 0 filas o 42501.
 select results_eq(
-  $$ with x as (update public.pacientes set honorario = 1 where id = 'c0000000-0000-4000-8000-0000000000b1' returning 1)
+  $$ with x as (update public.pacientes set nombre = 'X' where id = 'c0000000-0000-4000-8000-0000000000b1' returning 1)
      select count(*) from x $$,
   $$ values (0::bigint) $$, 'A no modifica pacientes de B'
 );
@@ -235,6 +235,10 @@ select throws_ok(
 select throws_ok(
   $$ update public.pacientes set activo = true where id = 'c0000000-0000-4000-8000-0000000000b3' $$,
   '42501', null, 'B no cambia activo directo: baja y reactivación solo por función (2b-2)'
+);
+select throws_ok(
+  $$ update public.pacientes set honorario = 1 where id = 'c0000000-0000-4000-8000-0000000000b1' $$,
+  '42501', null, 'B no cambia el honorario directo: solo con cambiar_honorario desde una fecha (2b-2)'
 );
 select lives_ok(
   $$ insert into public.pacientes (profesional_id, apellido, nombre, activo) values ('b0000000-0000-4000-8000-00000000000b', 'Nuevo', 'Inactivo', false) $$,

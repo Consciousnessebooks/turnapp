@@ -194,10 +194,12 @@ select is_empty(
             or pg_catalog.has_any_column_privilege(r.oid, c.oid, 'SELECT, INSERT, UPDATE, REFERENCES')) $$,
   'las tablas de interno no tienen privilegios para ningún rol de la API'
 );
--- pacientes.activo no es editable directo (baja y reactivación por función, 2b-2).
+-- pacientes.activo y pacientes.honorario no son editables directo (baja, reactivación y cambio de honorario por
+-- función, 2b-2).
 select ok(
-  not pg_catalog.has_column_privilege('authenticated', 'public.pacientes', 'activo', 'UPDATE'),
-  'authenticated no actualiza pacientes.activo directo'
+  not pg_catalog.has_column_privilege('authenticated', 'public.pacientes', 'activo', 'UPDATE')
+  and not pg_catalog.has_column_privilege('authenticated', 'public.pacientes', 'honorario', 'UPDATE'),
+  'authenticated no actualiza pacientes.activo ni pacientes.honorario directo'
 );
 
 -- 7. admin_log y turnos_eventos de solo inserción.

@@ -1,9 +1,9 @@
 # PROGRESO — TURNAPP
-Actualizado: 2026-12-19 (hora Argentina) — 2b-2: operaciones hechas (fbd26eb, 481 asserts); puerta de revisión en curso; el cambio de plan pasa a la 2b-2b
+Actualizado: 2026-12-19 (hora Argentina) — 2b-2: puerta de revisión cerrada (4 APROBADO, 61bbbb5, 517 asserts); se abre el PR
 Fase actual: 2b-2 — Operaciones de agenda (§3.2, §3.5, §3.7, §3.9, §3.10, §3.14; plan en DECISIONES N-20, pendientes de N-21)
 Rama de trabajo: claude/stoic-ride-yk4por (base: 671cfc7)
 PR abierto: ninguno
-Último commit verificado: fbd26eb — npm ci, lint, typecheck, 995 unit, build, size, audit high 0, secretos OK, db reset, db lint sin resultados, test:db "Files=13, Tests=481, Result: PASS" (dos veces), réplica OK, tipos sin diff, e2e 234/234, gitleaks árbol y rango limpios, exit 0 (.verificacion/fbd26eb-main/)
+Último commit verificado: 61bbbb5 (después solo docs) — npm ci, lint, typecheck, 995 unit, build, size, audit high 0, secretos OK, db reset, db lint sin resultados, test:db "Files=13, Tests=517, Result: PASS" (dos veces), réplica OK, tipos sin diff, e2e 234/234, gitleaks árbol y rango limpios, exit 0 (.verificacion/61bbbb5/)
 ## Arranque (terminado 2026-11-16)
 - [x] 1. CLAUDE.md cargado; los 7 subagentes aparecen en la herramienta de agentes
 - [x] 2. `bash .claude/hooks/probar-guardia.sh` → "TODAS LAS PRUEBAS PASARON (118 casos)", exit 0. `git push origin main` real → "BLOQUEADO por .claude/hooks/guardia.sh: push a main prohibido"
@@ -43,10 +43,10 @@ PR abierto: ninguno
 - [ ] 2. `proponer_cambio_plan`/`aplicar_cambio_plan` (§3.7): pasa a la 2b-2b por tamaño (N-22)
 - [x] 3. Pendientes de N-21: conflictos resueltos al cerrar serie o dar de baja, límite de llamadas, validación de zona horaria, limpieza de los tests 040/060
 - [x] 4. Backtesting de las operaciones (§8.3) y matriz RLS de las funciones nuevas, con qa-testing
-- [ ] 5. Verificación completa y puerta de revisión (arquitecto-supabase, auditor-seguridad, revisor-codigo, qa-testing)
+- [x] 5. Verificación completa y puerta de revisión: primera ronda (qa CAMBIOS, 3 APROBADO) → arreglos baf63a9 y 61bbbb5 → segunda ronda 4/4 APROBADO, solo BAJO diferidos (DECISIONES N-22)
 - [ ] 6. PR, CI verde y merge
 ## Próximo paso
-Puerta de revisión de la 2b-2 (paso 5); después PR y la 2b-2b (cambio de plan).
+PR de la 2b-2 con CI verde y merge de Martín; mientras tanto, la 2b-2b (cambio de plan) apilada.
 ## Esperando a Martín
 - M-20 (renovar el token de solo lectura de Supabase; no frena la 2b, sí la 2d). M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
 ## Decisiones pendientes de Martín

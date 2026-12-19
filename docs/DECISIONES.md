@@ -114,6 +114,17 @@ _(agregá acá, la más nueva arriba)_
   - **Fase 6:** la revalidación de §7.4 ("turno no cancelado ni movido → descartada") no puede valer para los avisos `cambio`, `cancelacion_profesional` y `bloqueo`, que justamente hablan de un turno movido o cancelado. La revalidación tiene que ser por tipo de aviso, con su test (arquitecto-supabase).
   - **Fase 6:** las llamadas que fallan no cuentan en la cuota, porque el error deshace la transacción. Riesgo aceptado: la tabla no crece (una fila por profesional y grupo) y cada llamada está acotada. Se cubre con un límite en el borde (auditor-seguridad).
   - **Fase del portal (3/2c):** la baja borra las suscripciones, pero no revoca `paciente_accesos` ni cancela avisos ya encolados. Las `portal_*` tienen que rechazar a los pacientes inactivos, o la baja tiene que revocar los accesos (auditor-seguridad).
+  - **Segunda ronda de la puerta (todos APROBADO, solo BAJO):**
+    - El filtro del nombre del profesional no ignora tildes ("Perez" pasa contra "Pérez") ni detecta "Lic" sin punto. Además, un apellido que es palabra común ("Paz", "Mayo", "Del") puede rechazar un mensaje propio legítimo. Es lo más seguro para los datos (rechaza, no filtra). En la 2b-4 la UI tiene que explicar `mensaje_no_permitido`; en la Fase 6, comparar con `unaccent` y `\mlic\M` (auditor-seguridad, revisor-codigo, arquitecto-supabase).
+    - `mensaje_largo` solo se controla cuando hay pacientes afectados. Si en el futuro se reenvía el mensaje de un bloqueo, hay que validar el largo también ahí (arquitecto-supabase).
+    - Tests (qa-testing, revisor-codigo):
+      - el test de los 120 caracteres copia la plantilla en vez de llamarla;
+      - falta el caso sin próxima sesión;
+      - en la 2b-3, el alta de 005 tiene que fijar la referencia o descontar feriados;
+      - hay tres líneas muertas en 005:173-175;
+      - falta un caso de `proxima_sesion` en una zona con horario de verano, para el backtesting final.
+      
+      Van a la 2b-2b.
   - **Aviso de privacidad (Fase 3):** con tutor, el aviso "Turno de {nombre}" muestra el nombre del menor en la pantalla bloqueada (auditor-seguridad).
 
 ### N-21 · 2026-12-19 · Fase 2b-1: motor de generación

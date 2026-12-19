@@ -8,7 +8,7 @@ begin;
 do $$
 begin
   if exists (select 1 from pg_catalog.pg_extension where extname = 'pg_cron') then
-    perform cron.unschedule(j.jobid) from cron.job j where j.jobname = 'generar-horizonte-agenda';
+    perform cron.unschedule(j.jobid) from cron.job j where j.jobname in ('generar-horizonte-agenda', 'limpiar-historial-cron');
   end if;
 end
 $$;

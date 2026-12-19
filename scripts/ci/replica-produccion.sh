@@ -54,8 +54,8 @@ controlar_esquema_nuevo() {
   esperar "motor de agenda instalado (Fase 2b-1)" \
     "$(v "select (to_regprocedure('public.generar_turnos(uuid, date)') is not null
                  and to_regprocedure('interno.generar_horizonte_todos(timestamptz, uuid[])') is not null)::text")" "true"
-  esperar "job del horizonte programado una sola vez" \
-    "$(v "select count(*) from cron.job where jobname = 'generar-horizonte-agenda'")" "1"
+  esperar "jobs del horizonte y de limpieza programados una sola vez" \
+    "$(v "select count(*) from cron.job where jobname in ('generar-horizonte-agenda', 'limpiar-historial-cron')")" "2"
 }
 
 # Rollback completo: primero la 2b-1 (saca funciones del esquema interno), después la 2a.
@@ -98,8 +98,8 @@ controlar_esquema_nuevo
 
 etapa "5. Rollback"
 rollback_completo
-esperar "job del horizonte desprogramado" \
-  "$(v "select count(*) from cron.job where jobname = 'generar-horizonte-agenda'")" "0"
+esperar "jobs de la 2b-1 desprogramados" \
+  "$(v "select count(*) from cron.job where jobname in ('generar-horizonte-agenda', 'limpiar-historial-cron')")" "0"
 esperar "public vuelve a tener las 11 tablas viejas" \
   "$(v "select count(*) from pg_tables where schemaname = 'public'")" "11"
 esperar "el esquema legado ya no existe" "$(v "select count(*) from pg_namespace where nspname = 'legado'")" "0"

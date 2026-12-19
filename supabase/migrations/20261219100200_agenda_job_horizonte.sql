@@ -53,6 +53,11 @@ end
 $$;
 revoke execute on procedure interno.generar_horizonte_todos(timestamptz, uuid[]) from public, anon, authenticated;
 
-create extension if not exists pg_cron;
+create extension if not exists pg_cron with schema pg_catalog;
 -- Todos los días a las 06:15 UTC (03:15 en Buenos Aires), como el dueño del procedimiento (postgres).
 select cron.schedule('generar-horizonte-agenda', '15 6 * * *', $$call interno.generar_horizonte_todos()$$);
+-- Retención del historial de pg_cron: los domingos a las 06:45 UTC borra las corridas de más de 30 días.
+select cron.schedule(
+  'limpiar-historial-cron', '45 6 * * 0',
+  $$delete from cron.job_run_details where end_time < pg_catalog.now() - interval '30 days'$$
+);

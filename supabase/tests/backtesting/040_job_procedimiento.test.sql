@@ -74,9 +74,12 @@ select is(
   (select count(*) from public.turnos where profesional_id::text not like 'b4000000-%'),
   (select otros from antes), 'con p_profesionales, no toca a ningún otro consultorio'
 );
-select is(
-  (select command from cron.job where jobname = 'generar-horizonte-agenda'),
-  'call interno.generar_horizonte_todos()', 'pg_cron llama al procedimiento con call'
+select set_eq(
+  $$ select jobname || ' ' || schedule || ' ' || command from cron.job
+     where jobname in ('generar-horizonte-agenda', 'limpiar-historial-cron') $$,
+  array['generar-horizonte-agenda 15 6 * * * call interno.generar_horizonte_todos()',
+        'limpiar-historial-cron 45 6 * * 0 delete from cron.job_run_details where end_time < pg_catalog.now() - interval ''30 days'''],
+  'pg_cron llama al procedimiento con call todos los días y limpia su historial cada semana'
 );
 
 drop trigger turnos_espia_qa on public.turnos;

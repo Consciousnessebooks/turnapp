@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(31);
+select plan(33);
 
 -- 1. RLS habilitada en toda tabla de public, interno y legado.
 select is_empty(
@@ -227,6 +227,27 @@ select is_empty(
      where r.rolname in ('anon', 'authenticated', 'service_role')
        and pg_catalog.has_schema_privilege(r.oid, 'interno', 'CREATE') $$,
   'ningún rol de la API puede crear objetos en interno'
+);
+
+-- 8b. pg_cron (Fase 2b-1): los roles de la API no usan el esquema cron ni tienen grants propios sobre sus tablas.
+-- pg_cron concede de fábrica a PUBLIC SELECT en cron.job y SELECT, DELETE en cron.job_run_details (lo concede
+-- supabase_admin y postgres no lo puede revocar): sin USAGE del esquema no se alcanzan, y además tienen RLS por usuario.
+select is_empty(
+  $$ select r.rolname from pg_catalog.pg_roles r
+     where r.rolname in ('anon', 'authenticated', 'authenticator', 'service_role')
+       and pg_catalog.has_schema_privilege(r.oid, 'cron', 'USAGE, CREATE') $$,
+  'anon, authenticated, authenticator y service_role sin USAGE ni CREATE en el esquema cron'
+);
+select is_empty(
+  $$ select c.relname || ':' || r.rolname
+     from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+     cross join pg_catalog.pg_roles r
+     where n.nspname = 'cron' and c.relkind in ('r', 'p', 'v', 'S')
+       and r.rolname in ('anon', 'authenticated', 'authenticator', 'service_role')
+       and (exists (select 1 from pg_catalog.aclexplode(c.relacl) a where a.grantee = r.oid)
+            or (c.relkind <> 'S' and (pg_catalog.has_table_privilege(r.oid, c.oid, 'INSERT, UPDATE, TRUNCATE, REFERENCES, TRIGGER')
+                                      or not c.relrowsecurity))) $$,
+  'tablas de cron: ningún grant propio a los roles de la API, nada más que lo de fábrica a PUBLIC, y RLS activa'
 );
 
 -- 9. Ninguna tabla nueva queda sin ser revisada: authenticated escribe solo donde la matriz lo espera.

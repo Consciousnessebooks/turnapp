@@ -93,7 +93,7 @@ _(agregá acá, la más nueva arriba)_
 - **Mensaje del bloqueo:**
   - admite `{turno}`, `{proxima}`, `{desde}` y `{hasta}`;
   - rechaza palabras prohibidas para avisos (regla 12);
-  - si el texto pasa de 120 caracteres, el aviso lleva la versión corta.
+  - si el texto pasa de 120 caracteres, se rechaza con `mensaje_largo` (no se recorta: podría perderse la fecha de vuelta sin que el profesional lo vea). El texto por defecto usa fechas cortas y entra en 120 todo el año (test).
 - **Avisos con tutor:** el título es "Turno de {nombre}".
 - **Honorario desde una fecha:** se rechaza una fecha de inicio posterior al horizonte.
 - **Mover:** `movido_desde` guarda siempre el horario original, aunque el turno se mueva varias veces.
@@ -102,6 +102,14 @@ _(agregá acá, la más nueva arriba)_
 - **Pendiente para la 2b-2b:**
   - cambio de plan;
   - funciones para resolver un conflicto a mano y para borrar un bloqueo.
+- **Arreglos de la puerta de la 2b-2:**
+  - `{proxima}` sale de `interno.proxima_sesion`, que mira también las series más allá del horizonte.
+  - `cambiar_honorario` rechaza fechas pasadas, y se revocó el UPDATE directo de `pacientes.honorario`.
+  - La vista previa de bloqueos tiene un grupo de cuota `lectura` de 1200 por hora.
+  - La lista de palabras prohibidas se amplió, e incluye el nombre, el apellido, el consultorio y la especialidad del profesional, como palabras completas.
+  - Una serie incompleta en el alta devuelve `series_invalidas`.
+  - `crear_bloqueo` marca resueltos los conflictos que cubre.
+  - La zona horaria se compara por nombre exacto con `pg_timezone_names`, así que `america/argentina/buenos_aires` se rechaza. La UI tiene que mandar siempre el nombre canónico (2b-4).
 - **Diferido a fases posteriores** (puerta de la 2b-2):
   - **Fase 6:** la revalidación de §7.4 ("turno no cancelado ni movido → descartada") no puede valer para los avisos `cambio`, `cancelacion_profesional` y `bloqueo`, que justamente hablan de un turno movido o cancelado. La revalidación tiene que ser por tipo de aviso, con su test (arquitecto-supabase).
   - **Fase 6:** las llamadas que fallan no cuentan en la cuota, porque el error deshace la transacción. Riesgo aceptado: la tabla no crece (una fila por profesional y grupo) y cada llamada está acotada. Se cubre con un límite en el borde (auditor-seguridad).

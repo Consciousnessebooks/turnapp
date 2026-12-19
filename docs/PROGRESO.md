@@ -1,5 +1,5 @@
 # PROGRESO — TURNAPP
-Actualizado: 2026-12-19 (hora Argentina) — 2a: puerta de revisión APROBADA (4/4); PR abierto, esperando CI y merge
+Actualizado: 2026-12-19 (hora Argentina) — 2a: puerta APROBADA (4/4); PR #14 con CI verde en 69abc3d (run 50426985605); esperando merge de Martín
 Fase actual: 2a — Esquema y seguridad (§9 Fase 2; la 1c queda en pausa por N-12)
 Rama de trabajo: claude/stoic-ride-yk4por (base: 235c032)
 PR abierto: #14 (https://github.com/Consciousnessebooks/turnapp/pull/14)
@@ -41,7 +41,7 @@ PR abierto: #14 (https://github.com/Consciousnessebooks/turnapp/pull/14)
 - [x] 4. Seed ficticio, tipos generados (`src/lib/database.types.ts`)
 - [x] 5. pgTAP: test de catálogo y matriz RLS (qa-testing), 90 asserts; job `base` en CI (01a1f3e). test de concurrencia del límite (002, dblink) y borrado de `suscripciones_push` (2bd2901, 114 asserts)
 - [x] 6. Puerta de revisión: arquitecto-supabase, auditor-seguridad, revisor-codigo y qa-testing APROBADO en 0105f72 (segunda vuelta; la primera sobre 2bd2901 pidió el arreglo del trigger de solo inserción, deduplicación de conflictos, CI con db lint y réplica, y la matriz A/B completa)
-- [ ] 7. PR, CI verde y merge
+- [ ] 7. PR #14, CI verde en 69abc3d (run 50426985605: verificar y base success); falta el merge
 ## Próximo paso
 CI verde del PR de la 2a y merge de Martín; después la 2b (funciones de agenda y adaptar src/services/panel.ts al esquema nuevo).
 ## Esperando a Martín

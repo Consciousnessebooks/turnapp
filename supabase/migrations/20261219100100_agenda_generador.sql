@@ -2,19 +2,39 @@
 -- Núcleo en interno (solo el dueño lo ejecuta: el job y las funciones de la 2b-2); RPC en public para el profesional
 -- sobre su propio consultorio. Fecha de referencia como parámetro del núcleo (reloj simulado, §8.3).
 
+-- Serialización por consultorio (§3.6): toda función que crea, mueve o cancela turnos o bloqueos empieza con esto.
+-- Lock de transacción: se libera en el commit o el rollback. Con null no bloquearía nada, así que se rechaza.
+create function interno.bloquear_profesional(p_profesional_id uuid)
+returns void
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if p_profesional_id is null then
+    raise exception using errcode = '22004', message = 'profesional_nulo';
+  end if;
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_profesional_id::text, 0));
+end
+$$;
+revoke execute on function interno.bloquear_profesional(uuid) from public, anon, authenticated;
+
 -- Genera los turnos de todas las series vigentes de un profesional activo, desde la fecha local de p_referencia
 -- hasta p_hasta (como mucho el horizonte rodante; null = el horizonte).
 -- Reglas:
---   * serializa con el lock por profesional, como toda función que crea, mueve o cancela turnos o bloqueos;
+--   * serializa con interno.bloquear_profesional, como toda función que crea, mueve o cancela turnos o bloqueos;
 --   * solo profesional activo y pacientes activos;
 --   * idempotente: no crea una ocurrencia que ya tiene turno, en cualquier estado (movido, cancelado, realizado...);
 --   * saltea ocurrencias que ya empezaron (inicio < p_referencia) o que se superponen con un bloqueo;
 --   * duración serie → paciente → profesional; honorario del paciente copiado al turno;
---   * inserta fila por fila: un choque (exclusión) queda en conflictos_agenda con una alerta al profesional;
+--   * inserta fila por fila: si el horario se superpone con un turno activo (chequeo previo con exists o, ante una
+--     carrera, la exclusión), la ocurrencia queda en conflictos_agenda con una alerta al profesional;
 --   * una ocurrencia con conflicto abierto no se reintenta (ni alerta de nuevo, ni entra sola si el horario se
 --     libera): la decide el profesional. Al resolverlo, la 2b-2 deja un turno para esa ocurrencia (movido o
 --     cancelado); si queda resuelto sin turno, la próxima corrida lo vuelve a intentar.
--- El orden (fecha, hora, alta de la serie) hace que, entre dos series que compiten, gane la más antigua.
+-- Quién gana un horario disputado: lo que ya está en la agenda (turnos de corridas anteriores, extras, movidos)
+-- siempre gana. Entre ocurrencias nuevas de la misma corrida se inserta por fecha, después por hora_local y recién
+-- después por alta de la serie (creada, id): gana la de hora más temprana del día y, a igual hora, la serie más
+-- antigua. La que pierde queda registrada como conflicto.
 create function interno.generar_turnos_profesional(
   p_profesional_id uuid,
   p_hasta date,
@@ -34,9 +54,10 @@ declare
   v_fin timestamptz;
   v_ajustado boolean;
   v_conflicto uuid;
+  v_choca boolean;
   r record;
 begin
-  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_profesional_id::text, 0));
+  perform interno.bloquear_profesional(p_profesional_id);
   creados := 0;
   conflictos := 0;
 
@@ -87,14 +108,28 @@ begin
       where b.profesional_id = p_profesional_id and b.inicio < v_fin and b.fin > v_inicio
     );
 
-    begin
-      insert into public.turnos (
-        profesional_id, paciente_id, recurrencia_id, fecha_ocurrencia, origen, inicio, fin, honorario, ajustado_dst
-      ) values (
-        p_profesional_id, r.paciente_id, r.recurrencia_id, r.fecha, 'serie', v_inicio, v_fin, r.honorario, v_ajustado
-      );
-      creados := creados + 1;
-    exception when exclusion_violation then
+    -- Chequeo previo (mismo predicado que turnos_sin_solape): un choque no llega a fallar el insert.
+    v_choca := exists (
+      select 1 from public.turnos t
+      where t.profesional_id = p_profesional_id
+        and t.estado in ('confirmado', 'realizado', 'ausente')
+        and t.inicio < v_fin and t.fin > v_inicio
+    );
+    if not v_choca then
+      begin
+        insert into public.turnos (
+          profesional_id, paciente_id, recurrencia_id, fecha_ocurrencia, origen, inicio, fin, honorario, ajustado_dst
+        ) values (
+          p_profesional_id, r.paciente_id, r.recurrencia_id, r.fecha, 'serie', v_inicio, v_fin, r.honorario, v_ajustado
+        );
+        creados := creados + 1;
+      exception when exclusion_violation then
+        -- Red ante carreras con escrituras que no tomaron el lock del profesional.
+        v_choca := true;
+      end;
+    end if;
+
+    if v_choca then
       v_conflicto := null;
       -- El on conflict es sobre el índice de conflictos abiertos (no sobre la exclusión de turnos): solo evita
       -- duplicar el registro si dos caminos llegan a la misma ocurrencia.
@@ -115,7 +150,7 @@ begin
           )
         );
       end if;
-    end;
+    end if;
   end loop;
 end
 $$;

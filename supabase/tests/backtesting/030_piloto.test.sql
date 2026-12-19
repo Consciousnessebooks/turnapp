@@ -7,7 +7,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(17);
+select plan(19);
 
 insert into public.profesionales (id, nombre, apellido, email, activo, honorario, duracion_min, zona_horaria) values
   ('b2000000-0000-4000-8000-000000000001', 'Piloto', 'QA', 'piloto@qa.test', true, 8000, 50,
@@ -165,6 +165,46 @@ select is_empty(
      group by 1, 2
      having count(*) <> case when s.tipo = 'mensual_ordinal' then 1 else cardinality(s.semanas) end $$,
   'cantidad exacta por mes donde el patrón la fija (1, "1ª y 3ª", 3, "máximo 4"), de febrero a diciembre sin julio'
+);
+-- Julio (los tres bloqueos) contra un oráculo independiente: los días de julio que cumplen el patrón (fórmula de
+-- §3.6, sin interno.ocurrencias), de pacientes activos, menos los que se superponen con un bloqueo. Cada uno tiene que
+-- ser un turno o un conflicto abierto, una sola vez (bag_eq), y nada más. El paciente 4 se dio de baja el 01/06 con
+-- un update directo: conserva lo generado hasta el horizonte del día anterior (14/07); cancelar lo futuro en la baja
+-- es una operación de la 2b-2.
+select bag_eq(
+  $$ select t.recurrencia_id, t.fecha_ocurrencia from public.turnos t
+     where t.profesional_id = 'b2000000-0000-4000-8000-000000000001'
+       and t.fecha_ocurrencia between '2027-07-01' and '2027-07-31'
+     union all
+     select c.recurrencia_id, c.fecha_ocurrencia from public.conflictos_agenda c
+     where c.profesional_id = 'b2000000-0000-4000-8000-000000000001' and c.resuelto is null
+       and c.fecha_ocurrencia between '2027-07-01' and '2027-07-31' $$,
+  $$ select s.id, x.d
+     from public.recurrencias s
+     join public.pacientes pa on pa.id = s.paciente_id
+     cross join lateral (select g::date as d, (extract(day from g)::integer + 6) / 7 as n
+                         from generate_series(date '2027-07-01', date '2027-07-31', interval '1 day') g) x
+     cross join lateral (select (x.d + s.hora_local) at time zone 'America/Argentina/Buenos_Aires' as inicio) i
+     where s.profesional_id = 'b2000000-0000-4000-8000-000000000001'
+       and (pa.activo or (pa.id = 'c2000000-0000-4000-8000-000000000004'
+                          and x.d <= interno.horizonte_agenda('America/Argentina/Buenos_Aires', '2027-05-31 03:15-03')))
+       and extract(isodow from x.d) = s.dia_semana and x.d >= s.vigente_desde
+       and case s.tipo
+             when 'cada_n_semanas' then (x.d - s.ancla) % (7 * s.intervalo_semanas) = 0
+             when 'mensual_ordinal' then case when s.ordinal = -1 then extract(month from x.d + 7) <> 7
+                                              else x.n = s.ordinal end
+             else x.n = any (s.semanas) end
+       and not exists (
+         select 1 from public.bloqueos b
+         where b.profesional_id = s.profesional_id
+           and b.inicio < i.inicio + make_interval(mins => coalesce(s.duracion_min, pa.duracion_min, 50))
+           and b.fin > i.inicio) $$,
+  'julio: exactamente lo esperado por patrón menos lo bloqueado (día 05/07, rango 12 al 23/07, franja del 28/07)'
+);
+select is(
+  (select array_agg(fecha_ocurrencia order by fecha_ocurrencia) from public.turnos
+   where recurrencia_id = 'd2000000-0000-4000-8000-000000000001' and fecha_ocurrencia between '2027-07-01' and '2027-07-31'),
+  array['2027-07-26']::date[], 'julio del lunes semanal 08:00: el 05 (día) y el 12 y 19 (rango) bloqueados, queda el 26'
 );
 select is(
   (select count(*) from public.turnos t join public.recurrencias s on s.id = t.recurrencia_id

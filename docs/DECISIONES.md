@@ -71,6 +71,18 @@ Martín sube el kit a `main` antes de la primera sesión (guía). Por eso `CLAUD
 ## Registro de decisiones nuevas (Claude Code)
 _(agregá acá, la más nueva arriba)_
 
+### N-20 · 2026-12-19 · Fase 2b dividida en cuatro sub-PRs
+- **Por qué:** §3 completo más el backtesting del piloto superan largamente las ~1500 líneas por PR (regla 3). Cada sub-PR es mergeable solo y no rompe nada, porque producción recién recibe las migraciones en la 2d.
+- **2b-1 Motor de generación (§3.6):**
+  - ocurrencias por patrón, `generar_turnos` con horizonte rodante, DST, exclusión → `conflictos_agenda`, salteo de bloqueos, idempotencia y duración en cascada;
+  - backtesting del piloto para los patrones de §3.3 y §3.4 (12 meses × 60 pacientes).
+- **2b-2 Operaciones:**
+  - alta de paciente con series, extra, mover, cancelar con cobertura, bloqueos, realizado/ausente y honorario desde una fecha (§3.5, §3.9, §3.10, §3.14);
+  - `proponer_cambio_plan`/`aplicar_cambio_plan` (§3.7), con sus escenarios de backtesting.
+- **2b-3 Feriados y resumen (§3.8, §3.11, §3.12):** datos oficiales (con fuente verificada), preguntas y modo automático, `resumen_mes`, huecos según horario de atención, y el resto de los escenarios del backtesting.
+- **2b-4 Frontend:** `src/services/panel.ts` y la vitrina leen el esquema nuevo (siguen de solo lectura; la escritura desde la UI es de la Fase 4).
+- **§3.13 (migración de frecuencias viejas) no aplica:** con "Reconstruir" (N-11) y la decisión de Martín de que todos los datos actuales son de prueba, no se copian pacientes ni turnos viejos (N-19), así que no hay frecuencias que convertir. El escenario "migración de frecuencias viejas" de §8.3 queda fuera del backtesting por el mismo motivo. Si apareciera un profesional real antes de la 2d, se revisa.
+
 ### N-19 · 2026-12-18 · Fase 2a: esquema nuevo en modo expandir
 - **Estrategia "Reconstruir" (N-11) sin borrar nada:** las tablas, vistas y funciones viejas pasan al esquema `legado` con `set schema` (no expuesto por la API, todo revocado). `pagos`, `codigos_referido` y `lista_espera` también quedan en `legado`. El borrado va en un PR de contracción posterior con `-- APROBADO-POR-MARTIN`. Hay rollback probado en `supabase/rollback/20261218100300_legado.sql` (réplica de producción → migraciones → rollback → migraciones, todo exit 0, datos viejos intactos).
 - **Super Admin:** la fila de Martín se copia a la tabla nueva. Los profesionales y pacientes de prueba no se copian, porque son todos de prueba (decisión de Martín).

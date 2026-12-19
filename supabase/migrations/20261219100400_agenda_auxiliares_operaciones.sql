@@ -2,11 +2,13 @@
 -- Todo en interno (no expuesto) y sin EXECUTE para ningún rol de la API: lo usan, como dueño, las funciones de la 2b-2.
 
 -- Límite de llamadas por consultorio (N-21, propuesta mínima; §6.8 hace lo mismo para las portal_*). Ventana fija por
--- grupo: 'generar' (public.generar_turnos) y 'agenda' (alta, baja, extra, mover, cancelar, bloqueos, asistencia,
--- honorario). Solo lo tocan funciones del dueño; RLS activa y sin políticas.
+-- grupo: 'generar' (public.generar_turnos), 'agenda' (alta, baja, extra, mover, cancelar, bloqueos, asistencia,
+-- honorario) y 'lectura' (vista previa de bloqueos). Solo lo tocan funciones del dueño; RLS activa y sin políticas.
+-- Riesgo aceptado: una llamada que falla deshace también su conteo (misma transacción), así que los rechazos no suman.
+-- Lo cubre el límite en el borde de la Fase 6.
 create table interno.cuotas_llamadas (
   profesional_id uuid not null references public.profesionales (id) on delete cascade,
-  grupo text not null check (grupo in ('generar', 'agenda')),
+  grupo text not null check (grupo in ('generar', 'agenda', 'lectura')),
   ventana timestamptz not null,
   llamadas integer not null check (llamadas >= 0),
   constraint cuotas_llamadas_pkey primary key (profesional_id, grupo)
@@ -14,14 +16,15 @@ create table interno.cuotas_llamadas (
 alter table interno.cuotas_llamadas enable row level security;
 
 -- 'generar': 30 por hora (la agenda ya se genera sola en cada alta y en el job). 'agenda': 600 por hora (alcanza para
--- "Pegar lista" de 60 pacientes y una tarde entera de cambios). Al pasarse: P0001 limite_llamadas.
+-- "Pegar lista" de 60 pacientes y una tarde entera de cambios). 'lectura': 1200 por hora (la vista previa se pide cada
+-- vez que cambian las fechas del bloqueo: 20 por minuto sostenidos). Al pasarse: P0001 limite_llamadas.
 create function interno.controlar_cuota(p_profesional_id uuid, p_grupo text)
 returns void
 language plpgsql
 set search_path = ''
 as $$
 declare
-  v_max integer := case p_grupo when 'generar' then 30 else 600 end;
+  v_max integer := case p_grupo when 'generar' then 30 when 'lectura' then 1200 else 600 end;
   v_llamadas integer;
 begin
   insert into interno.cuotas_llamadas as c (profesional_id, grupo, ventana, llamadas)
@@ -38,8 +41,8 @@ end
 $$;
 revoke execute on function interno.controlar_cuota(uuid, text) from public, anon, authenticated;
 
--- Profesional de la sesión para las RPC de public: activo (profesional_actual_id lo exige) o 42501; con grupo, además
--- cuenta la llamada. Lo llaman las RPC security definer en su primera línea.
+-- Profesional de la sesión para las RPC de public: activo (profesional_actual_id lo exige) o 42501; además cuenta la
+-- llamada en su grupo. Lo llaman las RPC security definer en su primera línea.
 create function interno.profesional_de_sesion(p_grupo text)
 returns uuid
 language plpgsql

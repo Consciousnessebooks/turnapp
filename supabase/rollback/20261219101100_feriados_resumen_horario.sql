@@ -1,7 +1,7 @@
--- Rollback de la Fase 2b-3 (migraciones 20261219101100 a 20261219101300). Solo con el "sí" de Martín (ESPECIFICACION §5.4).
+-- Rollback de la Fase 2b-3 (migraciones 20261219101100 a 20261219101400). Solo con el "sí" de Martín (ESPECIFICACION §5.4).
 -- Saca el horario de atención (funciones y RPC), los feriados con pregunta (funciones, job y RPC), el resumen del mes y
 -- el aviso de cambios después del resumen; devuelve interno.proximo_hueco a su versión de la 2b-2 (20261219100400).
--- No borra horarios, respuestas, bloqueos, avisos ni alertas ya creados.
+-- No borra horarios, respuestas, bloqueos, avisos, alertas ni los feriados cargados por 20261219101400 (datos).
 -- Va antes del rollback de la 2b-2b (supabase/rollback/20261219100800_cambio_plan.sql).
 -- Probado en CI: scripts/ci/replica-produccion.sh.
 begin;
@@ -82,7 +82,7 @@ do $$
 begin
   if pg_catalog.to_regclass('supabase_migrations.schema_migrations') is not null then
     delete from supabase_migrations.schema_migrations
-    where version between '20261219101100' and '20261219101300';
+    where version between '20261219101100' and '20261219101400';
   end if;
 end
 $$;

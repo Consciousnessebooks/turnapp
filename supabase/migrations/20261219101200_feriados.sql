@@ -39,7 +39,9 @@ set search_path = ''
 as $$
 declare
   v_bloqueo jsonb;
+  v_zona text;
 begin
+  select p.zona_horaria into v_zona from public.profesionales p where p.id = p_profesional_id;
   v_bloqueo := interno.crear_bloqueo(
     p_profesional_id, 'dia', p_fecha, null, null, null,
     'Ese día es feriado y no hay consultorio. Retomamos el {proxima}.', p_referencia
@@ -48,6 +50,20 @@ begin
   values (p_profesional_id, p_fecha, 'no_atiendo', (v_bloqueo ->> 'bloqueo_id')::uuid, p_referencia)
   on conflict (profesional_id, fecha) do update
     set respuesta = 'no_atiendo', bloqueo_id = excluded.bloqueo_id, respondida = excluded.respondida;
+  -- El aviso al paciente usa el texto de §4.8 "Feriado sin consultorio" (el mensaje del bloqueo sigue siendo el de
+  -- §3.8): "Cambió tu turno" / "El {día} no hay turno (feriado). Retomamos el {próxima}." (sin próxima, sin
+  -- "Retomamos"). Los avisos recién encolados por crear_bloqueo todavía no salieron (misma transacción).
+  update public.notificaciones n
+  set titulo = case when n.titulo like 'Turno de %' then n.titulo else 'Cambió tu turno' end,
+      cuerpo = 'El ' || interno.texto_fecha(p_fecha) || ' no hay turno (feriado).'
+               || coalesce(' Retomamos el ' || interno.texto_fecha_hora(x.proxima, v_zona) || '.', '')
+  from (
+    select n2.id, interno.proxima_sesion(p_profesional_id, n2.paciente_id,
+             (select i.inicio from interno.instante_local(p_fecha + 1, '00:00', v_zona) i), v_zona) as proxima
+    from public.notificaciones n2
+    where n2.dedupe_key like 'bloqueo:' || (v_bloqueo ->> 'bloqueo_id') || ':%'
+  ) x
+  where n.id = x.id;
   return v_bloqueo;
 end
 $$;
@@ -200,6 +216,19 @@ begin
       insert into public.alertas (profesional_id, tipo, titulo, detalle)
       values (null, 'plataforma', 'Revisá los feriados de ' || v_anio,
               'La tabla de feriados no tiene fechas de ' || v_anio || '. Cargalas por migración desde la fuente oficial.');
+      v_n := v_n + 1;
+    -- Año cargado desde enero pero con menos de los 4 trasladables de la ley 27.399 (17/6, 17/8, 12/10 y 20/11):
+    -- falta alguno (N-24: el 20/11/2027 no se cargó). Un año cargado a medias (desde diciembre) no se revisa así.
+    elsif exists (select 1 from public.feriados f where f.fecha between pg_catalog.make_date(v_anio, 1, 1)
+                                                                    and pg_catalog.make_date(v_anio, 1, 31))
+       and (select pg_catalog.count(*) from public.feriados f
+            where extract(year from f.fecha) = v_anio and f.tipo = 'trasladable') < 4
+       and not exists (select 1 from public.alertas a
+                       where a.profesional_id is null and a.titulo = 'Revisá los feriados de ' || v_anio
+                         and a.leida is null) then
+      insert into public.alertas (profesional_id, tipo, titulo, detalle)
+      values (null, 'plataforma', 'Revisá los feriados de ' || v_anio,
+              'Faltan feriados trasladables de ' || v_anio || '. Cargalos por migración desde la fuente oficial.');
       v_n := v_n + 1;
     end if;
   end loop;

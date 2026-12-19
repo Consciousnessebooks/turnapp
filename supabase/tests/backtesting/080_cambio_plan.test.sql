@@ -7,7 +7,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(63);
+select plan(64);
 
 insert into public.profesionales (id, nombre, apellido, email, activo, honorario, duracion_min, zona_horaria) values
   ('ba000000-0000-4000-8000-000000000001', 'Cambio', 'Plan', 'cambio.plan@qa.test', true, 9000, 50,
@@ -373,22 +373,27 @@ create temporary table p5_antes as
 select t.id, t.estado, t.inicio, t.fin, t.honorario from public.turnos t
 where t.paciente_id = pg_temp.pac('p5') and (t.origen = 'extra' or t.inicio < '2027-03-12 12:20-03');
 -- Referencia: viernes 12/03 a las 12:20, con la sesión de las 12:00 ya empezada; el cambio va desde ese mismo día.
--- HALLAZGO reportado a la sesión principal (qa-testing, 2b-2b): con desde = hoy y la sesión de hoy ya empezada, esa sesión
--- queda (no es futura) y la serie nueva también agenda el 12/03 a las 16:00: el paciente queda con dos sesiones ese día.
--- Los valores esperados de abajo describen el comportamiento actual; si se decide cambiarlo, se actualizan acá.
+-- N-23: la sesión de las 12:00 queda y la serie nueva arranca el 13/03 (nunca dos sesiones de plan el mismo día).
+select is(
+  (select pg_catalog.count(*) from pg_catalog.jsonb_array_elements(interno.proponer_cambio_plan(
+     'ba000000-0000-4000-8000-000000000001', pg_temp.pac('p5'),
+     '[{"tipo":"cada_n_semanas","intervalo_semanas":2,"dia_semana":5,"hora_local":"16:00"}]', '2027-03-12', null,
+     '2027-03-12 12:20-03') -> 'nuevas') x where x ->> 'fecha' = '2027-03-12'),
+  0::bigint, 'P5: la propuesta no lista el 12/03 como fecha nueva (ese día ya tiene su sesión empezada)'
+);
 insert into r select 'apl_p5', interno.aplicar_cambio_plan('ba000000-0000-4000-8000-000000000001', pg_temp.pac('p5'),
   '[{"tipo":"cada_n_semanas","intervalo_semanas":2,"dia_semana":5,"hora_local":"16:00"}]', '2027-03-12', null,
   '2027-03-12 12:20-03');
 select is(
   (select v - 'series_nuevas' from r where clave = 'apl_p5'),
-  '{"desde": "2027-03-12", "turnos_cancelados": 8, "series_cerradas": 1, "conflictos_resueltos": 0, "turnos_nuevos": 4,
+  '{"desde": "2027-03-12", "turnos_cancelados": 8, "series_cerradas": 1, "conflictos_resueltos": 0, "turnos_nuevos": 3,
     "conflictos": 0, "cobertura": "sin_avisos"}'::jsonb,
-  'P5: 8 viernes futuros cancelados (19/03 a 14/05 sin el 26/03 bloqueado) y 4 nuevos cada 2 semanas a las 16:00'
+  'P5: 8 viernes futuros cancelados (19/03 a 14/05 sin el 26/03 bloqueado) y 3 nuevos cada 2 semanas a las 16:00'
 );
 select is(
   pg_temp.fechas('p5', 'realizado') || ' | ' || pg_temp.fechas('p5', 'confirmado'),
-  '03-05 | 03-12,03-12,03-17,04-09,04-23,05-07',
-  'el pasado y el turno que ya empezó quedan, la extra sigue y la serie nueva arranca el 12/03 a las 16:00 (sin el 26/03 bloqueado)'
+  '03-05 | 03-12,03-17,04-09,04-23,05-07',
+  'el pasado y el turno que ya empezó quedan, la extra sigue y la serie nueva arranca el 13/03 (9/04, 23/04 y 7/05; el 26/03 está bloqueado)'
 );
 select is_empty(
   $$ select id, estado, inicio, fin, honorario from p5_antes

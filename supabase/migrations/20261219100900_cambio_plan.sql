@@ -61,6 +61,10 @@ revoke execute on function interno.series_de_plan(jsonb, date) from public, anon
 
 -- Contexto común de la propuesta y la aplicación: paciente del consultorio (42501) y activo, fecha desde (por defecto la
 -- próxima sesión, interno.proxima_sesion; nunca antes de hoy) y series afectadas (vigentes en o después de desde).
+-- nueva_desde (N-23): un cambio de plan nunca deja al paciente con dos sesiones de plan el mismo día. Si en desde queda
+-- un turno activo de las series afectadas que no se cancela (ya empezó, realizado o ausente, o es una ocurrencia
+-- anterior movida a ese día), la serie nueva arranca al día siguiente. Las viejas igual cierran en desde - 1 y el ancla
+-- de la nueva se sigue calculando desde desde (la paridad cuenta ese día).
 create function interno.contexto_cambio_plan(
   p_profesional_id uuid,
   p_paciente_id uuid,
@@ -69,7 +73,8 @@ create function interno.contexto_cambio_plan(
   p_zona text,
   p_referencia timestamptz,
   out desde date,
-  out afectadas uuid[]
+  out afectadas uuid[],
+  out nueva_desde date
 )
 language plpgsql
 stable
@@ -103,6 +108,13 @@ begin
   if p_recurrencia_id is not null and pg_catalog.cardinality(afectadas) = 0 then
     raise exception using errcode = '42501', message = 'sin_permiso';
   end if;
+  nueva_desde := desde + case when exists (
+    select 1 from public.turnos t
+    where t.recurrencia_id = any (afectadas) and t.profesional_id = p_profesional_id
+      and t.estado in ('confirmado', 'realizado', 'ausente')
+      and (t.inicio at time zone p_zona)::date = desde
+      and (t.estado <> 'confirmado' or t.inicio < p_referencia or t.fecha_ocurrencia < desde)
+  ) then 1 else 0 end;
 end
 $$;
 revoke execute on function interno.contexto_cambio_plan(uuid, uuid, date, uuid, text, timestamptz)
@@ -144,7 +156,7 @@ begin
   if not found then
     raise exception using errcode = '42501', message = 'sin_permiso';
   end if;
-  select c.desde, c.afectadas into v_ctx
+  select c.desde, c.afectadas, c.nueva_desde into v_ctx
   from interno.contexto_cambio_plan(p_profesional_id, p_paciente_id, p_desde, p_recurrencia_id, v_zona, p_referencia) c;
   v_hasta := greatest(interno.horizonte_agenda(v_zona, p_referencia), v_ctx.desde + 56);
   select coalesce(pa.duracion_min, pr.duracion_min) into v_duracion
@@ -189,7 +201,8 @@ begin
            end as estado
     from interno.series_de_plan(p_plan, v_ctx.desde) s
     cross join lateral interno.ocurrencias(
-      s.tipo, s.dia_semana, s.ancla, s.intervalo_semanas, s.ordinal, s.semanas, v_ctx.desde, null, v_ctx.desde, v_hasta
+      s.tipo, s.dia_semana, s.ancla, s.intervalo_semanas, s.ordinal, s.semanas, v_ctx.nueva_desde, null,
+      v_ctx.nueva_desde, v_hasta
     ) as o (fecha)
     cross join lateral interno.instante_local(o.fecha, s.hora_local, v_zona) as i
     cross join lateral (
@@ -209,7 +222,7 @@ begin
                'serie', s.n, 'ancla', s.ancla + 7 * k,
                'fechas', (select coalesce(pg_catalog.jsonb_agg(o.fecha order by o.fecha), '[]'::jsonb)
                           from interno.ocurrencias(s.tipo, s.dia_semana, s.ancla + 7 * k, s.intervalo_semanas, null, null,
-                                                   v_ctx.desde, null, v_ctx.desde, v_hasta) as o (fecha))) as opcion
+                                                   v_ctx.nueva_desde, null, v_ctx.nueva_desde, v_hasta) as o (fecha))) as opcion
       from interno.series_de_plan(p_plan, v_ctx.desde) s
       cross join lateral pg_catalog.generate_series(0, s.intervalo_semanas - 1) as k
       where s.tipo = 'cada_n_semanas' and s.intervalo_semanas > 1
@@ -218,7 +231,7 @@ begin
                'serie', s.n, 'semanas', pg_catalog.to_jsonb(g.semanas),
                'fechas', (select coalesce(pg_catalog.jsonb_agg(o.fecha order by o.fecha), '[]'::jsonb)
                           from interno.ocurrencias(s.tipo, s.dia_semana, s.ancla, null, null, g.semanas,
-                                                   v_ctx.desde, null, v_ctx.desde, v_hasta) as o (fecha)))
+                                                   v_ctx.nueva_desde, null, v_ctx.nueva_desde, v_hasta) as o (fecha)))
       from interno.series_de_plan(p_plan, v_ctx.desde) s
       cross join (values (0, array[1, 3]::smallint[]), (1, array[2, 4]::smallint[])) as g (orden, semanas)
       where s.tipo = 'semanas_del_mes' and pg_catalog.cardinality(s.semanas) = 2
@@ -268,7 +281,7 @@ begin
   perform 1 from public.pacientes pa
   where pa.id = p_paciente_id and pa.profesional_id = p_profesional_id
   for update;
-  select c.desde, c.afectadas into v_ctx
+  select c.desde, c.afectadas, c.nueva_desde into v_ctx
   from interno.contexto_cambio_plan(p_profesional_id, p_paciente_id, p_desde, p_recurrencia_id, v_zona, p_referencia) c;
   -- Valida el plan antes de tocar nada.
   perform 1 from interno.series_de_plan(p_plan, v_ctx.desde);
@@ -301,7 +314,7 @@ begin
       semanas, vigente_desde
     )
     select p_profesional_id, p_paciente_id, s.tipo, s.dia_semana, s.hora_local, s.duracion_min, s.ancla,
-           s.intervalo_semanas, s.ordinal, s.semanas, v_ctx.desde
+           s.intervalo_semanas, s.ordinal, s.semanas, v_ctx.nueva_desde
     from interno.series_de_plan(p_plan, v_ctx.desde) s
     order by s.n
     returning id

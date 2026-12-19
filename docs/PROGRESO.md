@@ -2,7 +2,7 @@
 Actualizado: 2026-12-19 (hora Argentina) — 2a: puerta de revisión APROBADA (4/4); PR abierto, esperando CI y merge
 Fase actual: 2a — Esquema y seguridad (§9 Fase 2; la 1c queda en pausa por N-12)
 Rama de trabajo: claude/stoic-ride-yk4por (base: 235c032)
-PR abierto: ninguno
+PR abierto: #14 (https://github.com/Consciousnessebooks/turnapp/pull/14)
 Último commit verificado: 0105f72 — npm ci, lint, typecheck, 995 unit, build, size 159,33/200 kB, audit high 0, secretos OK, db reset, db lint sin resultados, test:db "Files=5, Tests=209, Result: PASS", réplica de producción → migraciones → rollback → migraciones OK, tipos sin diff, e2e 234/234, gitleaks árbol y rango limpios, exit 0 (.verificacion/0105f72/)
 ## Arranque (terminado 2026-11-16)
 - [x] 1. CLAUDE.md cargado; los 7 subagentes aparecen en la herramienta de agentes
@@ -45,7 +45,7 @@ PR abierto: ninguno
 ## Próximo paso
 CI verde del PR de la 2a y merge de Martín; después la 2b (funciones de agenda y adaptar src/services/panel.ts al esquema nuevo).
 ## Esperando a Martín
-- Nada que frene. Al abrir el PR: renovar el token de solo lectura de Supabase del entorno (da 401). M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
+- Merge de #14 cuando el CI esté verde. M-20 (renovar el token de solo lectura de Supabase; no frena el merge, sí la 2d). M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
 ## Decisiones pendientes de Martín
 - Profesional piloto (se pregunta en la Puerta del piloto, M-16)
 ## Problemas conocidos e intentos fallidos

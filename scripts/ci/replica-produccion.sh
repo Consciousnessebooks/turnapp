@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Prueba de compatibilidad con producción (ESPECIFICACION §5.4, CLAUDE.md regla 8) sobre el stack local de Supabase:
 #   réplica de producción (supabase/fixtures/esquema-produccion.sql) con datos de prueba
-#   → todas las migraciones → rollback (supabase/rollback/20261219100300_operaciones_agenda.sql, después
+#   → todas las migraciones → rollback (supabase/rollback/20261219100800_cambio_plan.sql, después
+#   supabase/rollback/20261219100300_operaciones_agenda.sql, después
 #   supabase/rollback/20261219100000_motor_agenda.sql y después supabase/rollback/20261218100300_legado.sql)
 #   → todas las migraciones.
 # En cada etapa controla que los datos viejos sigan intactos y que el esquema nuevo quede completo.
@@ -60,12 +61,17 @@ controlar_esquema_nuevo() {
                  and to_regprocedure('public.crear_bloqueo(text, date, date, time, time, text)') is not null
                  and to_regclass('interno.cuotas_llamadas') is not null
                  and not has_column_privilege('authenticated', 'public.pacientes', 'activo', 'UPDATE'))::text")" "true"
+  esperar "cambio de plan, conflictos y borrar bloqueo instalados (Fase 2b-2b)" \
+    "$(v "select (to_regprocedure('public.aplicar_cambio_plan(uuid, jsonb, date, uuid)') is not null
+                 and to_regprocedure('public.resolver_conflicto(uuid, text, date, time)') is not null
+                 and to_regprocedure('public.borrar_bloqueo(uuid)') is not null)::text")" "true"
   esperar "jobs del horizonte y de limpieza programados una sola vez" \
     "$(v "select count(*) from cron.job where jobname in ('generar-horizonte-agenda', 'limpiar-historial-cron')")" "2"
 }
 
-# Rollback completo, del más nuevo al más viejo: 2b-2 y 2b-1 (sacan funciones del esquema interno), después la 2a.
+# Rollback completo, del más nuevo al más viejo: 2b-2b, 2b-2 y 2b-1 (sacan funciones del esquema interno), después la 2a.
 rollback_completo() {
+  q -f supabase/rollback/20261219100800_cambio_plan.sql
   q -f supabase/rollback/20261219100300_operaciones_agenda.sql
   q -f supabase/rollback/20261219100000_motor_agenda.sql
   q -f supabase/rollback/20261218100300_legado.sql

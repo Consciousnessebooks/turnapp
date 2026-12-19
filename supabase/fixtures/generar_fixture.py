@@ -1,11 +1,11 @@
-# Genera supabase/tests/fixtures/esquema-produccion.sql desde la introspección de ESPECIFICACION §13.1.
-# Uso: python3 -I supabase/tests/fixtures/generar_fixture.py <esquema.json sin redactar> <salida.sql>
+# Genera supabase/fixtures/esquema-produccion.sql desde la introspección de ESPECIFICACION §13.1.
+# Uso: python3 -I supabase/fixtures/generar_fixture.py <esquema.json sin redactar> <salida.sql>
 import json,sys,re
 d=json.load(open(sys.argv[1])); out=[]
 w=out.append
 w("-- Estructura de producción (proyecto hszobstcatbyzijbdnpv), solo estructura, sin datos.")
 w(f"-- Generado el 2026-11-16 desde la introspección de solo lectura (ESPECIFICACION §13.1). {d['version_postgres'].split(' on ')[0]}.")
-w("-- No editar a mano: lo genera supabase/tests/fixtures/generar_fixture.py desde la introspección completa (sin redactar),")
+w("-- No editar a mano: lo genera supabase/fixtures/generar_fixture.py desde la introspección completa (sin redactar),")
 w("-- que queda fuera del repo en .verificacion/diagnostico/esquema-AAAA-MM-DD.json.")
 w("-- Las tablas no tienen grants para anon/authenticated/service_role (relacl nulo en todas, 0 filas de pg_default_acl en public;")
 w("-- consultas de solo lectura del 2026-11-16). El final de este archivo revoca lo que el stack local agrega; tras el revoke")

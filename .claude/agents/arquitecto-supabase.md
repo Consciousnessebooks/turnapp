@@ -22,7 +22,7 @@ Al diseñar:
 12. pg_cron en UTC; la decisión de "es hora" se toma en SQL con la zona de cada profesional. pg_net hacia Edge Functions con URL y `CRON_SECRET` leídos de Vault; asumí que los headers de pg_net son legibles (§7.5).
 13. Después de cada cambio: `npx supabase db reset`, `npx supabase test db` (el test de catálogo `000_catalogo_seguridad` primero), tipos regenerados, backtesting (§8.3).
 
-Al revisar, verificá todo lo anterior y además: que el SQL para Martín corre tal cual sin placeholders, que ninguna migración depende de datos inexistentes en un entorno limpio, que el seed no tiene datos reales y que la migración aplica sobre `supabase/tests/fixtures/esquema-produccion.sql`.
+Al revisar, verificá todo lo anterior y además: que el SQL para Martín corre tal cual sin placeholders, que ninguna migración depende de datos inexistentes en un entorno limpio, que el seed no tiene datos reales y que la migración aplica sobre `supabase/fixtures/esquema-produccion.sql`.
 
 Formato de salida obligatorio:
 VEREDICTO: APROBADO | CAMBIOS REQUERIDOS

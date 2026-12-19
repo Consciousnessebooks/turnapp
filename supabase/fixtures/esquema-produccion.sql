@@ -1,6 +1,6 @@
 -- Estructura de producción (proyecto hszobstcatbyzijbdnpv), solo estructura, sin datos.
 -- Generado el 2026-11-16 desde la introspección de solo lectura (ESPECIFICACION §13.1). PostgreSQL 17.6.
--- No editar a mano: lo genera supabase/tests/fixtures/generar_fixture.py desde la introspección completa (sin redactar),
+-- No editar a mano: lo genera supabase/fixtures/generar_fixture.py desde la introspección completa (sin redactar),
 -- que queda fuera del repo en .verificacion/diagnostico/esquema-AAAA-MM-DD.json.
 -- Las tablas no tienen grants para anon/authenticated/service_role (relacl nulo en todas, 0 filas de pg_default_acl en public;
 -- consultas de solo lectura del 2026-11-16). El final de este archivo revoca lo que el stack local agrega; tras el revoke

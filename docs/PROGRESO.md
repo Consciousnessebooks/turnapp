@@ -1,9 +1,9 @@
 # PROGRESO — TURNAPP
-Actualizado: 2026-12-19 (hora Argentina) — 2b-1 mergeada (#16 → 671cfc7); empieza la 2b-2 (operaciones de agenda)
+Actualizado: 2026-12-19 (hora Argentina) — 2b-2: operaciones hechas (fbd26eb, 481 asserts); puerta de revisión en curso; el cambio de plan pasa a la 2b-2b
 Fase actual: 2b-2 — Operaciones de agenda (§3.2, §3.5, §3.7, §3.9, §3.10, §3.14; plan en DECISIONES N-20, pendientes de N-21)
 Rama de trabajo: claude/stoic-ride-yk4por (base: 671cfc7)
 PR abierto: ninguno
-Último commit verificado: 46732a3 — npm ci, lint, typecheck, 995 unit, build, size 159,33/200 kB, audit high 0, secretos OK, db reset, db lint sin resultados, test:db "Files=11, Tests=356, Result: PASS" (dos veces), réplica OK, tipos sin diff, e2e 234/234, gitleaks árbol y rango limpios, exit 0 (.verificacion/46732a3-main/)
+Último commit verificado: fbd26eb — npm ci, lint, typecheck, 995 unit, build, size, audit high 0, secretos OK, db reset, db lint sin resultados, test:db "Files=13, Tests=481, Result: PASS" (dos veces), réplica OK, tipos sin diff, e2e 234/234, gitleaks árbol y rango limpios, exit 0 (.verificacion/fbd26eb-main/)
 ## Arranque (terminado 2026-11-16)
 - [x] 1. CLAUDE.md cargado; los 7 subagentes aparecen en la herramienta de agentes
 - [x] 2. `bash .claude/hooks/probar-guardia.sh` → "TODAS LAS PRUEBAS PASARON (118 casos)", exit 0. `git push origin main` real → "BLOQUEADO por .claude/hooks/guardia.sh: push a main prohibido"
@@ -39,14 +39,14 @@ PR abierto: ninguno
 ## Fase 2b-1 (mergeada 2026-12-19, #16 → 671cfc7)
 - Motor de generación (ocurrencias por patrón, horizonte rodante con pg_cron, DST, conflictos, bloqueos), 356 asserts con backtesting del piloto; 4 revisores APROBADO; CI verde en 80edc58 (run 50437584340). Sin efecto en producción hasta la 2d.
 ## Checklist de la fase
-- [ ] 1. Operaciones con arquitecto-supabase: alta de paciente con series (primera sesión fuera de patrón como extra), baja por función, extra, mover, cancelar con cobertura (§7.6), bloqueos (día, franja, rango) que cancelan y encolan avisos, realizado/ausente, honorario desde una fecha, `turnos_eventos` en cada operación
-- [ ] 2. `proponer_cambio_plan`/`aplicar_cambio_plan` (§3.7)
-- [ ] 3. Pendientes de N-21: conflictos resueltos al cerrar serie o dar de baja, límite de llamadas, validación de zona horaria, limpieza de los tests 040/060
-- [ ] 4. Backtesting de las operaciones (§8.3) y matriz RLS de las funciones nuevas, con qa-testing
+- [x] 1. Operaciones con arquitecto-supabase: alta de paciente con series (primera sesión fuera de patrón como extra), baja por función, extra, mover, cancelar con cobertura (§7.6), bloqueos (día, franja, rango) que cancelan y encolan avisos, realizado/ausente, honorario desde una fecha, `turnos_eventos` en cada operación
+- [ ] 2. `proponer_cambio_plan`/`aplicar_cambio_plan` (§3.7): pasa a la 2b-2b por tamaño (N-22)
+- [x] 3. Pendientes de N-21: conflictos resueltos al cerrar serie o dar de baja, límite de llamadas, validación de zona horaria, limpieza de los tests 040/060
+- [x] 4. Backtesting de las operaciones (§8.3) y matriz RLS de las funciones nuevas, con qa-testing
 - [ ] 5. Verificación completa y puerta de revisión (arquitecto-supabase, auditor-seguridad, revisor-codigo, qa-testing)
 - [ ] 6. PR, CI verde y merge
 ## Próximo paso
-Paso 1 de la 2b-2: arquitecto-supabase lee §3 y §7.6 y propone el diseño de las funciones.
+Puerta de revisión de la 2b-2 (paso 5); después PR y la 2b-2b (cambio de plan).
 ## Esperando a Martín
 - M-20 (renovar el token de solo lectura de Supabase; no frena la 2b, sí la 2d). M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
 ## Decisiones pendientes de Martín

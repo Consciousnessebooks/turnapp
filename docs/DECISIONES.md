@@ -71,6 +71,38 @@ Martín sube el kit a `main` antes de la primera sesión (guía). Por eso `CLAUD
 ## Registro de decisiones nuevas (Claude Code)
 _(agregá acá, la más nueva arriba)_
 
+### N-22 · 2026-12-19 · Fase 2b-2: operaciones de agenda
+- **Estructura:** cada operación tiene un núcleo en `interno`, que recibe la fecha de referencia (así lo usa el backtesting), y una RPC `security definer` en `public`. La RPC toma el profesional de la sesión, cuenta la llamada y llama al núcleo con `now()`. Un turno o paciente de otro consultorio da 42501, el mismo error que uno inexistente, para no revelar que existe.
+- **Límite de llamadas** (`interno.cuotas_llamadas`):
+  - `generar_turnos`: 30 por hora;
+  - el resto de las operaciones de agenda: 600 por hora;
+  - las llamadas que fallan no cuentan, y la vista previa de bloqueos no tiene límite.
+- **Alta:** la primera sesión se agenda siempre en la fecha elegida. Si no encaja en el patrón, queda como extra y la serie arranca en la próxima ocurrencia (§3.2).
+- **Baja (`dar_de_baja_paciente`):**
+  - el paciente pasa a `activo = false`;
+  - los turnos futuros quedan `cancelado_profesional`;
+  - las series se cierran el día anterior a la baja y se resuelven sus conflictos abiertos;
+  - se borran sus suscripciones a avisos;
+  - no se avisa al paciente.
+- **`pacientes.activo`:** `authenticated` ya no puede hacer UPDATE directo. Se reactiva con `reactivar_paciente`, que no recupera las series.
+- **Choques:**
+  - un choque devuelve `23P01 choque_horario` con el próximo hueco libre del mismo día;
+  - otros rechazos: `en_bloqueo` y `fecha_pasada`;
+  - sugerir huecos según el horario de atención queda para la 2b-3.
+- **Cobertura (§7.6):** cada operación devuelve `avisos_activos`, `sin_avisos` o `ultimo_aviso_fallo`. En los dos últimos casos deja una alerta pendiente "Avisale por WhatsApp".
+- **Mensaje del bloqueo:**
+  - admite `{turno}`, `{proxima}`, `{desde}` y `{hasta}`;
+  - rechaza palabras prohibidas para avisos (regla 12);
+  - si el texto pasa de 120 caracteres, el aviso lleva la versión corta.
+- **Avisos con tutor:** el título es "Turno de {nombre}".
+- **Honorario desde una fecha:** se rechaza una fecha de inicio posterior al horizonte.
+- **Mover:** `movido_desde` guarda siempre el horario original, aunque el turno se mueva varias veces.
+- **Zona horaria:** un trigger la valida contra `pg_timezone_names` (pendiente de N-21).
+- **Tamaño:** el PR tiene unas 2170 líneas sin los tipos, más que el tope de ~1500: 1275 de migraciones y 779 de tests. Se dejó afuera el cambio de plan (§3.7), que pasa a la 2b-2b. Partirlo más dejaría operaciones a medias.
+- **Pendiente para la 2b-2b:**
+  - cambio de plan;
+  - funciones para resolver un conflicto a mano y para borrar un bloqueo.
+
 ### N-21 · 2026-12-19 · Fase 2b-1: motor de generación
 - **Núcleo y entrada:** el núcleo es `interno.generar_turnos_profesional(id, hasta, referencia)`, que solo ejecuta el dueño y recibe la fecha de referencia como parámetro (reloj simulado del backtesting). `public.generar_turnos(id, hasta)` es la única RPC de `public` que puede ejecutar `authenticated` (el catálogo lo fija con una lista cerrada). Usa `now()`, rechaza con 42501 si el consultorio no es el propio y nunca pasa del horizonte.
 - **DST:**

@@ -505,7 +505,11 @@ isOneToOne: false
                 }
           }
           Functions: {
-            [_ in never]: never
+            "generar_turnos":
+{ Args: { "p_hasta"?: string,"p_profesional_id": string }; Returns: {
+              "conflictos": number,"creados": number
+            }[]
+                           }
           }
           Enums: {
             [_ in never]: never

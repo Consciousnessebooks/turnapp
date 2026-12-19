@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(27);
+select plan(29);
 
 -- 1. RLS habilitada en toda tabla de public, interno y legado.
 select is_empty(
@@ -127,6 +127,28 @@ select set_eq(
      where n.nspname = 'interno' and pg_catalog.has_function_privilege('authenticated', p.oid, 'EXECUTE') $$,
   array['profesional_actual_id', 'es_super_admin'],
   'authenticated solo ejecuta los auxiliares de RLS de interno (no los de triggers)'
+);
+-- RPC de public: authenticated ejecuta solo las previstas (lista cerrada; una función nueva hace fallar esto).
+select set_eq(
+  $$ select p.proname::text
+     from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public'
+       and not exists (select 1 from pg_catalog.pg_depend d where d.objid = p.oid and d.deptype = 'e')
+       and pg_catalog.has_function_privilege('authenticated', p.oid, 'EXECUTE') $$,
+  array['generar_turnos'],
+  'authenticated ejecuta solo las RPC previstas de public'
+);
+-- El generador, el horizonte y el job (Fase 2b-1) solo los ejecuta el dueño: ni authenticated ni service_role.
+select is_empty(
+  $$ select p.proname::text || ':' || r.rolname
+     from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+     cross join pg_catalog.pg_roles r
+     where n.nspname = 'interno'
+       and p.proname in ('ocurrencias', 'instante_local', 'horizonte_agenda', 'generar_turnos_profesional',
+                         'generar_horizonte_todos')
+       and r.rolname in ('anon', 'authenticated', 'service_role', 'authenticator')
+       and pg_catalog.has_function_privilege(r.oid, p.oid, 'EXECUTE') $$,
+  'las funciones del motor de agenda en interno no son ejecutables por ningún rol de la API'
 );
 
 -- 7. admin_log y turnos_eventos de solo inserción.

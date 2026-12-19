@@ -74,10 +74,122 @@ $$;
 revoke execute on function interno.vista_previa_bloqueo(uuid, text, date, date, time, time, timestamptz)
   from public, anon, authenticated;
 
+-- Rango de fechas corto para el texto por defecto (§4.8): "El 2 de enero", "Del 2 al 15 de enero",
+-- "Del 28 de diciembre al 8 de enero". Con él, el aviso por defecto entra siempre en 120 caracteres.
+create function interno.texto_rango_fechas(p_desde date, p_hasta date)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  with m (meses) as (
+    select array['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre',
+                 'noviembre', 'diciembre']
+  )
+  select case
+    when p_desde = p_hasta
+      then 'El ' || extract(day from p_desde)::integer::text || ' de ' || m.meses[extract(month from p_desde)::integer]
+    when pg_catalog.date_trunc('month', p_desde) = pg_catalog.date_trunc('month', p_hasta)
+      then 'Del ' || extract(day from p_desde)::integer::text || ' al ' || extract(day from p_hasta)::integer::text
+           || ' de ' || m.meses[extract(month from p_hasta)::integer]
+    else 'Del ' || extract(day from p_desde)::integer::text || ' de ' || m.meses[extract(month from p_desde)::integer]
+         || ' al ' || extract(day from p_hasta)::integer::text || ' de ' || m.meses[extract(month from p_hasta)::integer]
+  end
+  from m
+$$;
+revoke execute on function interno.texto_rango_fechas(date, date) from public, anon, authenticated;
+
+-- "Mensaje para tus pacientes" (§3.9) sin lo que un aviso no puede llevar (§4.8, CLAUDE.md regla 12): palabras de la
+-- especialidad o del tratamiento, títulos ("Lic.", "Dra.", "Dr.") y el nombre, apellido, consultorio o especialidad del
+-- propio profesional (como palabras completas, sin distinguir mayúsculas). Rechaza con 22023 mensaje_no_permitido.
+create function interno.validar_mensaje_bloqueo(p_profesional_id uuid, p_mensaje text)
+returns void
+language plpgsql
+stable
+set search_path = ''
+as $$
+declare
+  v_dato text;
+begin
+  if p_mensaje is null then
+    return;
+  end if;
+  if pg_catalog.length(pg_catalog.btrim(p_mensaje)) = 0
+     or p_mensaje ~* ('(terapia|terapeuta|tratamiento|\mconsultas?\M|psic[oó]log|psiquiatr|sesi[oó]n|diagn[oó]stic'
+                      || '|especialidad|\mlic\.|\mlicenciad[oa]s?\M|\mdra?\.|\mdoctora?\M)') then
+    raise exception using errcode = '22023', message = 'mensaje_no_permitido';
+  end if;
+  for v_dato in
+    select d from public.profesionales p
+    cross join lateral (values (p.nombre), (p.apellido), (p.nombre_consultorio), (p.especialidad)) as x (d)
+    where p.id = p_profesional_id and pg_catalog.length(pg_catalog.btrim(x.d)) >= 2
+  loop
+    if p_mensaje ~* ('\m' || pg_catalog.regexp_replace(pg_catalog.btrim(v_dato), '([^[:alnum:] ])', '\\\1', 'g')
+                     || '\M') then
+      raise exception using errcode = '22023', message = 'mensaje_no_permitido';
+    end if;
+  end loop;
+end
+$$;
+revoke execute on function interno.validar_mensaje_bloqueo(uuid, text) from public, anon, authenticated;
+
+-- Próxima sesión de un paciente desde p_desde ({proxima}): el primer turno confirmado o, si es antes, la primera
+-- ocurrencia de sus series vigentes que todavía no tiene turno (más allá del horizonte, por ejemplo). Saltea las
+-- ocurrencias con conflicto abierto, las que caen en un bloqueo y las que se superponen con un turno activo, como haría
+-- el generador. Busca hasta 400 días. null = no hay.
+create function interno.proxima_sesion(p_profesional_id uuid, p_paciente_id uuid, p_desde timestamptz, p_zona text)
+returns timestamptz
+language sql
+stable
+set search_path = ''
+as $$
+  select pg_catalog.min(x.inicio)
+  from (
+    select t.inicio from public.turnos t
+    where t.paciente_id = p_paciente_id and t.profesional_id = p_profesional_id
+      and t.estado = 'confirmado' and t.inicio >= p_desde
+    union all
+    select c.inicio
+    from public.recurrencias s
+    join public.pacientes pa on pa.id = s.paciente_id and pa.profesional_id = s.profesional_id
+    join public.profesionales pr on pr.id = s.profesional_id
+    cross join lateral interno.ocurrencias(
+      s.tipo, s.dia_semana, s.ancla, s.intervalo_semanas, s.ordinal, s.semanas, s.vigente_desde, s.vigente_hasta,
+      (p_desde at time zone p_zona)::date, (p_desde at time zone p_zona)::date + 400
+    ) as o (fecha)
+    cross join lateral interno.instante_local(o.fecha, s.hora_local, p_zona) as i
+    cross join lateral (
+      select i.inicio,
+             i.inicio + pg_catalog.make_interval(mins => coalesce(s.duracion_min, pa.duracion_min, pr.duracion_min)) as fin
+    ) as c
+    where s.paciente_id = p_paciente_id and s.profesional_id = p_profesional_id and pa.activo
+      and c.inicio >= p_desde
+      and not exists (select 1 from public.turnos t where t.recurrencia_id = s.id and t.fecha_ocurrencia = o.fecha)
+      and not exists (
+        select 1 from public.conflictos_agenda k
+        where k.recurrencia_id = s.id and k.fecha_ocurrencia = o.fecha and k.resuelto is null
+      )
+      and not exists (
+        select 1 from public.bloqueos b
+        where b.profesional_id = p_profesional_id and b.inicio < c.fin and b.fin > c.inicio
+      )
+      and not exists (
+        select 1 from public.turnos t
+        where t.profesional_id = p_profesional_id and t.estado in ('confirmado', 'realizado', 'ausente')
+          and t.inicio < c.fin and t.fin > c.inicio
+      )
+  ) x
+$$;
+revoke execute on function interno.proxima_sesion(uuid, uuid, timestamptz, text) from public, anon, authenticated;
+
 -- Crea el bloqueo. p_mensaje es el "Mensaje para tus pacientes" (editable): admite {turno} (el primer turno cancelado
--- del paciente), {proxima} (su próximo turno después del bloqueo), {desde} y {hasta}. Sin mensaje, el texto de §4.8.
--- Rechaza mensajes con palabras que los avisos no pueden llevar (§4.8, CLAUDE.md regla 12).
--- Devuelve {bloqueo_id, afectados: [{paciente_id, turnos, cobertura}]}.
+-- del paciente), {proxima} (su próxima sesión después del bloqueo, interno.proxima_sesion), {desde} y {hasta}.
+-- Sin mensaje, el texto de §4.8 con fechas cortas, que siempre entra en 120 caracteres.
+-- Un mensaje propio que, con los reemplazos de algún paciente, pasa de 120 caracteres rechaza el bloqueo entero con
+-- 22023 mensaje_largo (DETAIL con el largo): el profesional lo escribió y prometió algo a sus pacientes, así que no se
+-- recorta ni se cambia en silencio; lo acorta y vuelve a guardar. Rechaza palabras prohibidas (validar_mensaje_bloqueo).
+-- Marca resueltos los conflictos abiertos de ocurrencias que caen dentro del bloqueo (ya no hay que decidirlas).
+-- Devuelve {bloqueo_id, conflictos_resueltos, afectados: [{paciente_id, turnos, cobertura}]}.
 create function interno.crear_bloqueo(
   p_profesional_id uuid,
   p_tipo text,
@@ -101,16 +213,13 @@ declare
   v_afectados jsonb := '[]'::jsonb;
   v_cancelados uuid[] := '{}'::uuid[];
   v_proxima timestamptz;
+  v_conflictos integer;
   v_cuerpo text;
   v_antes jsonb;
   t record;
   p record;
 begin
-  if p_mensaje is not null and (
-       pg_catalog.length(pg_catalog.btrim(p_mensaje)) = 0
-       or p_mensaje ~* '(terapia|psic[oó]log|psiquiatr|sesi[oó]n)') then
-    raise exception using errcode = '22023', message = 'mensaje_no_permitido';
-  end if;
+  perform interno.validar_mensaje_bloqueo(p_profesional_id, p_mensaje);
   select r.inicio, r.fin into v_inicio, v_fin
   from interno.rango_bloqueo(v_zona, p_tipo, p_desde, p_hasta, p_hora_desde, p_hora_hasta) r;
   if v_fin <= p_referencia then
@@ -120,6 +229,21 @@ begin
   insert into public.bloqueos (profesional_id, tipo, inicio, fin, mensaje)
   values (p_profesional_id, p_tipo, v_inicio, v_fin, p_mensaje)
   returning id into v_bloqueo;
+
+  update public.conflictos_agenda k set resuelto = p_referencia
+  where k.id in (
+    select c.id
+    from public.conflictos_agenda c
+    join public.recurrencias r on r.id = c.recurrencia_id
+    join public.pacientes pa on pa.id = r.paciente_id and pa.profesional_id = r.profesional_id
+    join public.profesionales pr on pr.id = r.profesional_id
+    cross join lateral interno.instante_local(c.fecha_ocurrencia, r.hora_local, v_zona) as i
+    where c.profesional_id = p_profesional_id and c.resuelto is null
+      and i.inicio < v_fin
+      and i.inicio + pg_catalog.make_interval(mins => coalesce(r.duracion_min, pa.duracion_min, pr.duracion_min))
+          > v_inicio
+  );
+  get diagnostics v_conflictos = row_count;
 
   for t in
     select x.id from public.turnos x
@@ -146,15 +270,12 @@ begin
     where e.orden = 1
     order by e.inicio
   loop
-    select pg_catalog.min(x.inicio) into v_proxima
-    from public.turnos x
-    where x.paciente_id = p.paciente_id and x.profesional_id = p_profesional_id
-      and x.estado = 'confirmado' and x.inicio >= v_fin;
+    v_proxima := interno.proxima_sesion(p_profesional_id, p.paciente_id, v_fin, v_zona);
 
     v_cuerpo := coalesce(
       p_mensaje,
       case when p_tipo = 'rango'
-        then 'Del ' || interno.texto_fecha(p_desde) || ' al ' || interno.texto_fecha(v_hasta) || ' no hay turnos.'
+        then interno.texto_rango_fechas(p_desde, v_hasta) || ' no hay turnos.'
         else 'Se canceló tu turno del {turno}.' end
       || case when v_proxima is not null then ' Retomamos el {proxima}.' else '' end
     );
@@ -163,6 +284,10 @@ begin
       coalesce(interno.texto_fecha_hora(v_proxima, v_zona), 'próximo turno que acordemos'));
     v_cuerpo := pg_catalog.replace(v_cuerpo, '{desde}', interno.texto_fecha(p_desde));
     v_cuerpo := pg_catalog.replace(v_cuerpo, '{hasta}', interno.texto_fecha(v_hasta));
+    if p_mensaje is not null and pg_catalog.length(v_cuerpo) > 120 then
+      raise exception using errcode = '22023', message = 'mensaje_largo',
+        detail = pg_catalog.format('El mensaje queda en %s caracteres y el máximo es 120.', pg_catalog.length(v_cuerpo));
+    end if;
 
     perform interno.encolar_aviso(
       p_profesional_id, p.paciente_id, p.primer_turno, 'bloqueo', 'bloqueo:' || v_bloqueo || ':' || p.paciente_id,
@@ -178,7 +303,9 @@ begin
     ));
   end loop;
 
-  return pg_catalog.jsonb_build_object('bloqueo_id', v_bloqueo, 'afectados', v_afectados);
+  return pg_catalog.jsonb_build_object(
+    'bloqueo_id', v_bloqueo, 'conflictos_resueltos', v_conflictos, 'afectados', v_afectados
+  );
 end
 $$;
 revoke execute on function interno.crear_bloqueo(uuid, text, date, date, time, time, text, timestamptz)
@@ -199,7 +326,7 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_profesional uuid := interno.profesional_de_sesion(null);
+  v_profesional uuid := interno.profesional_de_sesion('lectura');
 begin
   return query
     select v.turno_id, v.paciente_id, v.inicio, v.fin, v.cobertura

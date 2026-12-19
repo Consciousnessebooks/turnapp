@@ -102,6 +102,11 @@ _(agregá acá, la más nueva arriba)_
 - **Pendiente para la 2b-2b:**
   - cambio de plan;
   - funciones para resolver un conflicto a mano y para borrar un bloqueo.
+- **Diferido a fases posteriores** (puerta de la 2b-2):
+  - **Fase 6:** la revalidación de §7.4 ("turno no cancelado ni movido → descartada") no puede valer para los avisos `cambio`, `cancelacion_profesional` y `bloqueo`, que justamente hablan de un turno movido o cancelado. La revalidación tiene que ser por tipo de aviso, con su test (arquitecto-supabase).
+  - **Fase 6:** las llamadas que fallan no cuentan en la cuota, porque el error deshace la transacción. Riesgo aceptado: la tabla no crece (una fila por profesional y grupo) y cada llamada está acotada. Se cubre con un límite en el borde (auditor-seguridad).
+  - **Fase del portal (3/2c):** la baja borra las suscripciones, pero no revoca `paciente_accesos` ni cancela avisos ya encolados. Las `portal_*` tienen que rechazar a los pacientes inactivos, o la baja tiene que revocar los accesos (auditor-seguridad).
+  - **Aviso de privacidad (Fase 3):** con tutor, el aviso "Turno de {nombre}" muestra el nombre del menor en la pantalla bloqueada (auditor-seguridad).
 
 ### N-21 · 2026-12-19 · Fase 2b-1: motor de generación
 - **Núcleo y entrada:** el núcleo es `interno.generar_turnos_profesional(id, hasta, referencia)`, que solo ejecuta el dueño y recibe la fecha de referencia como parámetro (reloj simulado del backtesting). `public.generar_turnos(id, hasta)` es la única RPC de `public` que puede ejecutar `authenticated` (el catálogo lo fija con una lista cerrada). Usa `now()`, rechaza con 42501 si el consultorio no es el propio y nunca pasa del horizonte.

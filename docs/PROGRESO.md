@@ -2,7 +2,7 @@
 Actualizado: 2026-12-19 (hora Argentina) — 2b-2: puerta de revisión cerrada (4 APROBADO, 61bbbb5, 517 asserts); se abre el PR
 Fase actual: 2b-2 — Operaciones de agenda (§3.2, §3.5, §3.7, §3.9, §3.10, §3.14; plan en DECISIONES N-20, pendientes de N-21)
 Rama de trabajo: claude/stoic-ride-yk4por (base: 671cfc7)
-PR abierto: ninguno
+PR abierto: #17 (Fase 2b-2)
 Último commit verificado: 61bbbb5 (después solo docs) — npm ci, lint, typecheck, 995 unit, build, size, audit high 0, secretos OK, db reset, db lint sin resultados, test:db "Files=13, Tests=517, Result: PASS" (dos veces), réplica OK, tipos sin diff, e2e 234/234, gitleaks árbol y rango limpios, exit 0 (.verificacion/61bbbb5/)
 ## Arranque (terminado 2026-11-16)
 - [x] 1. CLAUDE.md cargado; los 7 subagentes aparecen en la herramienta de agentes

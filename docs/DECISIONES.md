@@ -78,8 +78,22 @@ _(agregá acá, la más nueva arriba)_
   - una hora ambigua queda en la primera de las dos;
   - `fin = inicio + minutos` es tiempo absoluto: nunca se suman días a un `timestamptz`.
 - **Qué no se genera:** ocurrencias que ya empezaron a la hora de referencia, ocurrencias dentro de un bloqueo, y sesiones movidas o canceladas (idempotencia por `(recurrencia_id, fecha_ocurrencia)`).
-- **Conflictos:** gana la serie más antigua. Una ocurrencia con conflicto abierto no se reintenta sola, para que no ocupe un horario que se libera sin que el profesional lo decida; la resolución llega en la 2b-2.
-- **Job del horizonte:** `pg_cron` se crea por migración y programa el job a las 06:15 UTC (03:15 en Argentina), profesional por profesional con su propio bloque de excepción. [VERIFICAR] en la 2d que `pg_cron` esté habilitado en el proyecto de producción y que el job aparezca.
+- **Conflictos:** lo que ya está en la agenda siempre gana. Entre ocurrencias nuevas, el orden es fecha, después `hora_local` (gana la más temprana del día) y después `creada`/`id` (a igual hora, la serie más antigua). Antes de cada insert se chequea el solape con `exists`; el handler de `exclusion_violation` sigue como red ante carreras. Una ocurrencia con conflicto abierto no se reintenta sola, para que no ocupe un horario que se libera sin que el profesional lo decida; la resolución llega en la 2b-2.
+- **Job del horizonte** (cambio por revisor-codigo):
+  - `pg_cron` (creado `with schema pg_catalog`) llama a las 06:15 UTC (03:15 en Argentina) al procedure `interno.generar_horizonte_todos`.
+  - El procedure hace `commit` después de cada profesional. Si uno falla, deja su alerta y sigue con el siguiente; el lock de cada consultorio se libera antes de pasar al próximo (lo controla el test 040).
+  - Como un procedure con `set search_path` no puede hacer `commit`, fija el `search_path` con `set_config` local en cada transacción.
+  - El lock va por `interno.bloquear_profesional(uuid)`, que reutiliza la 2b-2.
+  - El job `limpiar-historial-cron` borra los domingos las corridas de más de 30 días.
+- **pg_cron y permisos** (auditor-seguridad):
+  - el catálogo controla que `anon`, `authenticated`, `authenticator` y `service_role` no tengan USAGE ni CREATE en `cron` ni grants propios sobre sus tablas;
+  - pg_cron le da SELECT a PUBLIC sobre `cron.job` y SELECT/DELETE sobre `job_run_details`. El grant es de `supabase_admin` y `postgres` no lo puede revocar. Sin USAGE del esquema esas tablas no se alcanzan, y además tienen RLS por usuario.
+- [VERIFICAR] en la 2d: que `pg_cron` se pueda crear en `pg_catalog` en producción y que los dos jobs aparezcan.
+- **Diferido a la 2b-2** (revisores):
+  - al cerrar una serie (cambio de plan) o dar de baja un paciente, marcar resueltos los conflictos abiertos desde esa fecha, con test;
+  - límite de llamadas a `generar_turnos`;
+  - la baja de paciente va por función: hoy un `update` directo de `activo` deja los turnos futuros ya generados (qa-testing);
+  - la UI (2b-4/Fase 4) traduce a mensajes en español los errores que no son de exclusión.
 - **Backtesting:** vive en `supabase/tests/backtesting/` (`supabase test db` toma la subcarpeta, probado). El piloto corre 365 días × 60 pacientes en unos 3 s. Se probaron dos errores a propósito (sin saltear bloqueos y "último del mes" mal calculado) y los tests fallaron, como debían.
 - **Rollback:** `supabase/rollback/20261219100000_motor_agenda.sql`. `scripts/ci/replica-produccion.sh` lo corre antes del rollback de la 2a.
 - **Pendiente:**

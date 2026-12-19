@@ -158,7 +158,8 @@ select set_eq(
        and not exists (select 1 from pg_catalog.pg_depend d where d.objid = p.oid and d.deptype = 'e')
        and pg_catalog.has_function_privilege('authenticated', p.oid, 'EXECUTE') $$,
   array['generar_turnos', 'alta_paciente', 'dar_de_baja_paciente', 'reactivar_paciente', 'agregar_extra', 'mover_turno',
-        'cancelar_turno', 'marcar_asistencia', 'cambiar_honorario', 'vista_previa_bloqueo', 'crear_bloqueo'],
+        'cancelar_turno', 'marcar_asistencia', 'cambiar_honorario', 'vista_previa_bloqueo', 'crear_bloqueo',
+        'proponer_cambio_plan', 'aplicar_cambio_plan', 'resolver_conflicto', 'borrar_bloqueo'],
   'authenticated ejecuta solo las RPC previstas de public'
 );
 -- El motor de agenda (2b-1), los núcleos de las operaciones y sus auxiliares (2b-2) solo los ejecuta el dueño: ningún

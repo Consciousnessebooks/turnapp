@@ -7,7 +7,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(45);
+select plan(63);
 
 insert into public.profesionales (id, nombre, apellido, email, activo, honorario, duracion_min, zona_horaria) values
   ('ba000000-0000-4000-8000-000000000001', 'Cambio', 'Plan', 'cambio.plan@qa.test', true, 9000, 50,
@@ -306,6 +306,171 @@ select is(
   (select pg_catalog.count(*) from public.turnos t where t.paciente_id = pg_temp.pac('scl')
      and t.estado = 'cancelado_cambio_plan'),
   9::bigint, 'los 9 lunes a las 10:00 desde el 15/03 hasta el horizonte (14/05) quedan cancelado_cambio_plan'
+);
+
+-- ======================= Santiago: próxima sesión cruzando el fin del horario de verano (N-22) =======================
+-- El domingo 4/04/2027 Santiago pasa de -03 a -04. La serie nueva de Scl es cada 2 semanas los lunes a las 18:00.
+select is(
+  interno.proxima_sesion('ba000000-0000-4000-8000-000000000002', pg_temp.pac('scl'), '2027-03-30 00:00-03',
+                         'America/Santiago'),
+  '2027-04-12 18:00-04'::timestamptz, 'proxima_sesion después del cambio de hora: 18:00 locales con el offset -04'
+);
+select is(
+  interno.proxima_sesion('ba000000-0000-4000-8000-000000000002', pg_temp.pac('scl'), '2027-05-11 00:00-04',
+                         'America/Santiago'),
+  '2027-05-24 18:00-04'::timestamptz, 'más allá del horizonte sale de la serie, con la misma paridad y hora local'
+);
+insert into r select 'scl_bloq', interno.crear_bloqueo('ba000000-0000-4000-8000-000000000002', 'rango', '2027-03-29',
+  '2027-04-05', null, null, null, '2027-03-01 09:00-03');
+select is(
+  (select titulo || ' | ' || cuerpo from public.notificaciones
+   where dedupe_key = 'bloqueo:' || (select v ->> 'bloqueo_id' from r where clave = 'scl_bloq') || ':' || pg_temp.pac('scl')),
+  'No hay turnos esos días | Del 29 de marzo al 5 de abril no hay turnos. Retomamos el lunes 12 de abril a las 18:00.',
+  'el aviso de un bloqueo que cruza el cambio de hora retoma a las 18:00 locales'
+);
+
+-- ======================= Bloqueo sin próxima sesión (N-22) =======================
+-- Pacientes sin horario fijo con una sola extra, que cae adentro del bloqueo: no hay próxima sesión.
+insert into r select 'p6', interno.alta_paciente('ba000000-0000-4000-8000-000000000001', '{"apellido":"Seis","nombre":"P"}',
+  '[]', '2027-03-24', '11:00', '2027-03-01 03:15-03');
+insert into r select 'p7', interno.alta_paciente('ba000000-0000-4000-8000-000000000001', '{"apellido":"Siete","nombre":"P"}',
+  '[]', '2027-03-26', '11:00', '2027-03-01 03:15-03');
+insert into r select 'b_p6', interno.crear_bloqueo('ba000000-0000-4000-8000-000000000001', 'dia', '2027-03-24', null, null,
+  null, 'No atiendo ese día. Seguimos en el {proxima}.', '2027-03-01 03:15-03');
+insert into r select 'b_p7', interno.crear_bloqueo('ba000000-0000-4000-8000-000000000001', 'dia', '2027-03-26', null, null,
+  null, null, '2027-03-01 03:15-03');
+select is(
+  (select pg_catalog.jsonb_array_length(v -> 'afectados') from r where clave = 'b_p6')
+    || ' ' || (select pg_catalog.jsonb_array_length(v -> 'afectados') from r where clave = 'b_p7'),
+  '1 1', 'cada bloqueo afecta solo al paciente de la extra'
+);
+select is(
+  (select cuerpo from public.notificaciones
+   where dedupe_key = 'bloqueo:' || (select v ->> 'bloqueo_id' from r where clave = 'b_p6') || ':' || pg_temp.pac('p6')),
+  'No atiendo ese día. Seguimos en el próximo turno que acordemos.',
+  'mensaje propio con {proxima} y sin próxima sesión: "próximo turno que acordemos"'
+);
+select is(
+  (select cuerpo from public.notificaciones
+   where dedupe_key = 'bloqueo:' || (select v ->> 'bloqueo_id' from r where clave = 'b_p7') || ':' || pg_temp.pac('p7')),
+  'Se canceló tu turno del viernes 26 de marzo a las 11:00.',
+  'texto por defecto sin próxima sesión: no dice "Retomamos"'
+);
+
+-- ======================= Cambio de plan: no toca el pasado, las extras ni el turno que ya empezó =======================
+insert into r select 'p5', interno.alta_paciente('ba000000-0000-4000-8000-000000000001', '{"apellido":"Cinco","nombre":"P"}',
+  '[{"tipo":"cada_n_semanas","intervalo_semanas":1,"dia_semana":5,"hora_local":"12:00"}]', '2027-03-05', null,
+  '2027-03-01 03:15-03');
+select lives_ok(
+  $$ select interno.agregar_extra('ba000000-0000-4000-8000-000000000001', pg_temp.pac('p5'), '2027-03-17', '12:00', null,
+       null, '2027-03-01 03:15-03'),
+            interno.marcar_asistencia('ba000000-0000-4000-8000-000000000001',
+       (select id from public.turnos where paciente_id = pg_temp.pac('p5') and fecha_ocurrencia = '2027-03-05'),
+       'realizado', '2027-03-06 03:15-03') $$,
+  'P5: una extra el 17/03 y la primera sesión marcada realizada'
+);
+create temporary table p5_antes as
+select t.id, t.estado, t.inicio, t.fin, t.honorario from public.turnos t
+where t.paciente_id = pg_temp.pac('p5') and (t.origen = 'extra' or t.inicio < '2027-03-12 12:20-03');
+-- Referencia: viernes 12/03 a las 12:20, con la sesión de las 12:00 ya empezada; el cambio va desde ese mismo día.
+-- HALLAZGO reportado a la sesión principal (qa-testing, 2b-2b): con desde = hoy y la sesión de hoy ya empezada, esa sesión
+-- queda (no es futura) y la serie nueva también agenda el 12/03 a las 16:00: el paciente queda con dos sesiones ese día.
+-- Los valores esperados de abajo describen el comportamiento actual; si se decide cambiarlo, se actualizan acá.
+insert into r select 'apl_p5', interno.aplicar_cambio_plan('ba000000-0000-4000-8000-000000000001', pg_temp.pac('p5'),
+  '[{"tipo":"cada_n_semanas","intervalo_semanas":2,"dia_semana":5,"hora_local":"16:00"}]', '2027-03-12', null,
+  '2027-03-12 12:20-03');
+select is(
+  (select v - 'series_nuevas' from r where clave = 'apl_p5'),
+  '{"desde": "2027-03-12", "turnos_cancelados": 8, "series_cerradas": 1, "conflictos_resueltos": 0, "turnos_nuevos": 4,
+    "conflictos": 0, "cobertura": "sin_avisos"}'::jsonb,
+  'P5: 8 viernes futuros cancelados (19/03 a 14/05 sin el 26/03 bloqueado) y 4 nuevos cada 2 semanas a las 16:00'
+);
+select is(
+  pg_temp.fechas('p5', 'realizado') || ' | ' || pg_temp.fechas('p5', 'confirmado'),
+  '03-05 | 03-12,03-12,03-17,04-09,04-23,05-07',
+  'el pasado y el turno que ya empezó quedan, la extra sigue y la serie nueva arranca el 12/03 a las 16:00 (sin el 26/03 bloqueado)'
+);
+select is_empty(
+  $$ select id, estado, inicio, fin, honorario from p5_antes
+     except
+     select t.id, t.estado, t.inicio, t.fin, t.honorario from public.turnos t where t.paciente_id = pg_temp.pac('p5') $$,
+  'la extra, el realizado y la sesión empezada no cambian en nada'
+);
+select is(
+  (select pg_catalog.count(*) from public.notificaciones where paciente_id = pg_temp.pac('p5'))
+    || ' ' || (select pg_catalog.count(*) from public.alertas where paciente_id = pg_temp.pac('p5') and leida is null),
+  '1 1', 'un solo aviso por el cambio entero y una sola alerta "Avisale por WhatsApp" (sin avisos activos)'
+);
+
+-- ======================= "Más": cambiar solo una de dos series (p_recurrencia_id) =======================
+insert into r select 'p8', interno.alta_paciente('ba000000-0000-4000-8000-000000000001', '{"apellido":"Ocho","nombre":"P"}',
+  '[{"tipo":"cada_n_semanas","intervalo_semanas":1,"dia_semana":1,"hora_local":"11:00"},
+    {"tipo":"cada_n_semanas","intervalo_semanas":1,"dia_semana":3,"hora_local":"11:00"}]', '2027-03-08', null,
+  '2027-03-01 03:15-03');
+create temporary table p8_series as
+select r.id, r.dia_semana from public.recurrencias r where r.paciente_id = pg_temp.pac('p8');
+create temporary table p8_lunes_antes as
+select t.id, t.estado, t.inicio from public.turnos t
+where t.recurrencia_id = (select id from p8_series where dia_semana = 1);
+select throws_ok(
+  $$ select interno.aplicar_cambio_plan('ba000000-0000-4000-8000-000000000001', pg_temp.pac('p8'), '[]', '2027-03-15',
+       (select r.id from public.recurrencias r where r.paciente_id = pg_temp.pac('p5') and r.vigente_hasta is null),
+       '2027-03-01 03:15-03') $$,
+  '42501', 'sin_permiso', 'una serie de otro paciente del mismo consultorio no sirve como p_recurrencia_id'
+);
+insert into r select 'apl_p8', interno.aplicar_cambio_plan('ba000000-0000-4000-8000-000000000001', pg_temp.pac('p8'),
+  '[{"tipo":"cada_n_semanas","intervalo_semanas":1,"dia_semana":4,"hora_local":"11:00"}]', '2027-03-15',
+  (select id from p8_series where dia_semana = 3), '2027-03-01 03:15-03');
+select is(
+  (select (v ->> 'series_cerradas') || ' ' || (v ->> 'turnos_cancelados') from r where clave = 'apl_p8')
+    || ' ' || (select pg_catalog.string_agg(r.dia_semana || ':' || coalesce(r.vigente_hasta::text, 'abierta'), ' '
+                                            order by r.dia_semana)
+               from public.recurrencias r where r.paciente_id = pg_temp.pac('p8')),
+  '1 8 1:abierta 3:2027-03-14 4:abierta',
+  'solo se cierra la serie de los miércoles (8 cancelados desde el 17/03, el 24/03 estaba bloqueado); la de los lunes sigue abierta'
+);
+select is_empty(
+  $$ select id, estado, inicio from p8_lunes_antes
+     except
+     select t.id, t.estado, t.inicio from public.turnos t where t.paciente_id = pg_temp.pac('p8') $$,
+  'los turnos de los lunes no cambian'
+);
+select is(
+  (select pg_catalog.count(*) from public.notificaciones where paciente_id = pg_temp.pac('p8')),
+  1::bigint, 'cambiar una de dos series también deja un solo aviso'
+);
+select is(
+  pg_temp.error_de($$ select interno.proponer_cambio_plan('ba000000-0000-4000-8000-000000000001', pg_temp.pac('p7'), '[]',
+    '2027-03-15', null, '2027-03-01 03:15-03') $$)
+    || '|' || pg_temp.error_de($$ select interno.baja_paciente('ba000000-0000-4000-8000-000000000001', pg_temp.pac('p7'),
+    '2027-03-01 03:15-03') $$)
+    || '|' || pg_temp.error_de($$ select interno.aplicar_cambio_plan('ba000000-0000-4000-8000-000000000001',
+    pg_temp.pac('p7'), '[]', '2027-03-15', null, '2027-03-01 03:15-03') $$),
+  'sin error|sin error|P0001 paciente_inactivo ', 'a un paciente dado de baja no se le cambia el plan'
+);
+
+-- ======================= Resolver conflicto: rechazos de mover y ocurrencia con turno =======================
+insert into public.conflictos_agenda (id, profesional_id, paciente_id, recurrencia_id, fecha_ocurrencia, motivo)
+select v.id::uuid, 'ba000000-0000-4000-8000-000000000001', pg_temp.pac('p8'), s.id, v.fecha::date, 'choque_horario'
+from p8_series s cross join (values ('ca000000-0000-4000-8000-0000000000a1', '2027-06-07'),
+                                    ('ca000000-0000-4000-8000-0000000000a2', '2027-03-22')) as v (id, fecha)
+where s.dia_semana = 1;
+select is(
+  pg_temp.error_de($$ select interno.resolver_conflicto('ba000000-0000-4000-8000-000000000001',
+    'ca000000-0000-4000-8000-0000000000a1', 'mover', '2027-03-24', '15:00', '2027-03-01 03:15-03') $$)
+    || '|' || pg_temp.error_de($$ select interno.resolver_conflicto('ba000000-0000-4000-8000-000000000001',
+    'ca000000-0000-4000-8000-0000000000a1', 'mover', '2027-02-26', '15:00', '2027-03-01 03:15-03') $$)
+    || '|' || pg_temp.error_de($$ select interno.resolver_conflicto('ba000000-0000-4000-8000-000000000001',
+    'ca000000-0000-4000-8000-0000000000a1', 'mover', null, null, '2027-03-01 03:15-03') $$)
+    || '|' || pg_temp.error_de($$ select interno.resolver_conflicto('ba000000-0000-4000-8000-000000000001',
+    'ca000000-0000-4000-8000-0000000000a2', 'descartar', null, null, '2027-03-01 03:15-03') $$),
+  'P0001 en_bloqueo |22023 fecha_pasada |22023 datos_invalidos |P0001 ocurrencia_con_turno ',
+  'resolver con mover: destino bloqueado, pasado o sin fecha; una ocurrencia que ya tiene turno no se resuelve'
+);
+select is(
+  (select pg_catalog.count(*) from public.conflictos_agenda
+   where id in ('ca000000-0000-4000-8000-0000000000a1', 'ca000000-0000-4000-8000-0000000000a2') and resuelto is null),
+  2::bigint, 'los rechazos dejan los conflictos abiertos'
 );
 
 -- ======================= Invariantes =======================

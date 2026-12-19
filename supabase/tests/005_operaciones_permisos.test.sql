@@ -170,9 +170,6 @@ select is(
    where profesional_id = 'b8000000-0000-4000-8000-00000000000a'),
   'agenda=600 generar=30 lectura=1200', 'cada grupo lleva su cuenta y los rechazos no la mueven'
 );
-set local role authenticated;
-set local request.jwt.claims to '{"sub":"a8000000-0000-4000-8000-00000000000a","role":"authenticated","aal":"aal1"}';
-reset role;
 update interno.cuotas_llamadas set ventana = pg_catalog.now() - interval '61 minutes'
 where profesional_id = 'b8000000-0000-4000-8000-00000000000a';
 set local role authenticated;

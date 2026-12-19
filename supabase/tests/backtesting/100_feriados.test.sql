@@ -80,10 +80,13 @@ select is(
   'no_atiendo', '"No atiendo" el 24/03'
 );
 select is(
-  pg_temp.estado('mie', '2027-03-24') || ' | ' || (select cuerpo from public.notificaciones
-    where paciente_id = pg_temp.pac('mie') and tipo = 'bloqueo'),
-  'cancelado_bloqueo | Ese día es feriado y no hay consultorio. Retomamos el miércoles 31 de marzo a las 10:00.',
-  'el bloqueo cancela el turno y avisa al paciente con la próxima sesión'
+  pg_temp.estado('mie', '2027-03-24') || ' | ' || (select titulo || ' | ' || cuerpo from public.notificaciones
+    where paciente_id = pg_temp.pac('mie') and tipo = 'bloqueo')
+    || ' | ' || (select mensaje from public.bloqueos b join public.respuestas_feriado r on r.bloqueo_id = b.id
+                 where r.profesional_id = 'be000000-0000-4000-8000-000000000001' and r.fecha = '2027-03-24'),
+  'cancelado_bloqueo | Cambió tu turno | El miércoles 24 de marzo no hay turno (feriado). Retomamos el miércoles 31 de marzo a las 10:00.'
+    || ' | Ese día es feriado y no hay consultorio. Retomamos el {proxima}.',
+  'el bloqueo (mensaje de §3.8) cancela el turno y avisa al paciente con el texto de §4.8 y la próxima sesión'
 );
 select is(
   (select pg_catalog.count(*) from public.alertas where paciente_id = pg_temp.pac('mie') and tipo = 'fallo_entrega'),
@@ -133,9 +136,9 @@ select is(pg_temp.job('be000000-0000-4000-8000-000000000002', '2027-03-18 12:00Z
 select is(pg_temp.job('be000000-0000-4000-8000-000000000002', '2027-03-19 12:00Z'), '0/1', 'al día siguiente solo el 2/04');
 select is(pg_temp.job('be000000-0000-4000-8000-000000000002', '2027-03-20 12:00Z'), '0/0', 'y no repite');
 select is(
-  pg_temp.estado('auto', '2027-04-01') || ' | ' || (select cuerpo from public.notificaciones
+  pg_temp.estado('auto', '2027-04-01') || ' | ' || (select titulo || ' | ' || cuerpo from public.notificaciones
     where paciente_id = pg_temp.pac('auto') and tipo = 'bloqueo'),
-  'cancelado_bloqueo | Ese día es feriado y no hay consultorio. Retomamos el jueves 8 de abril a las 11:00.',
+  'cancelado_bloqueo | Cambió tu turno | El jueves 1 de abril no hay turno (feriado). Retomamos el jueves 8 de abril a las 11:00.',
   'el automático cancela y avisa al paciente igual que "No atiendo"'
 );
 

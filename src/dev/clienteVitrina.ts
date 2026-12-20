@@ -49,7 +49,9 @@ class ConsultaVitrina implements PromiseLike<Respuesta> {
 
   /** Solo la forma que usa el panel: `col.is.null,col.gte.valor`. */
   or(expresion: string) {
-    const [, columna = '', valor = ''] = /^(\w+)\.is\.null,\w+\.gte\.(.+)$/.exec(expresion) ?? [];
+    const partes = /^(\w+)\.is\.null,\w+\.gte\.(.+)$/.exec(expresion);
+    if (!partes) throw new Error(`Filtro or no simulado: ${expresion}`);
+    const [, columna = '', valor = ''] = partes;
     this.filtros.push((fila) => fila[columna] == null || texto(fila[columna]) >= valor);
     return this;
   }

@@ -113,6 +113,10 @@ _(agregá acá, la más nueva arriba)_
   - **Diferido a la Fase 7:** la alerta de `generar_horizonte_uno` (de main) todavía lleva el UUID, porque la usan 040 y 060.
   - **No se carga el 20/11/2027:** el Decreto 614/2025 deja que la Jefatura de Gabinete lo mueva al viernes o al lunes. Queda para M-23 y la alerta de faltantes lo mantiene visible.
   - **`proximo_hueco` en un día sin horario cargado:** devuelve null, coherente con §3.12. La UI ofrece igual elegir día y hora.
+- **Bajos aceptados en la segunda ronda (43585d1):**
+  - El aviso de cambios detecta el aviso de la misma acción con `creada_en = now()`. Depende de que nadie cargue `creada_en` a mano, y omite el aviso si en la misma transacción hubo un aviso de otro tipo para ese paciente. Hoy ningún job encola avisos junto con una operación sobre turnos; revisarlo en las Fases 5 y 6.
+  - El rollback borra la columna `verificado` (es nueva en esta fase).
+  - Tests: el rango semiabierto de 100 y un helper `simular_commit()` quedan como mejora.
 - **NO VERIFICADO:**
   - el disparo del trigger diferido en un commit real (los tests usan `set constraints all immediate`);
   - el job `feriados-diario` disparado de verdad por pg_cron (los tests llaman al núcleo con reloj simulado);

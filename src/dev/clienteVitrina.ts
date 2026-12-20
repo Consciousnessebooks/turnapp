@@ -1,7 +1,12 @@
 // Cliente de Supabase simulado para la vitrina: responde con datos ficticios y nunca sale a la
-// red. Cubre solo las consultas de src/services/panel.ts (select + eq + gte/lte).
+// red. Cubre solo las consultas de src/services/panel.ts (select + eq + gte/lte + in).
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { pacientesVitrina, turnosVitrina } from './datosVitrina';
+import {
+  eventosVitrina,
+  pacientesVitrina,
+  recurrenciasVitrina,
+  turnosVitrina,
+} from './datosVitrina';
 
 type Fila = Record<string, unknown>;
 
@@ -19,8 +24,14 @@ class ConsultaVitrina implements PromiseLike<Respuesta> {
     return this;
   }
 
-  eq() {
-    // Todos los datos son del profesional de la vitrina.
+  eq(columna: string, valor: unknown) {
+    // Todos los datos son del profesional de la vitrina: solo se filtran las otras columnas.
+    if (columna !== 'profesional_id') this.filtros.push((fila) => fila[columna] === valor);
+    return this;
+  }
+
+  in(columna: string, valores: readonly unknown[]) {
+    this.filtros.push((fila) => valores.includes(fila[columna]));
     return this;
   }
 
@@ -46,6 +57,8 @@ class ConsultaVitrina implements PromiseLike<Respuesta> {
 const TABLAS: Record<string, () => Fila[]> = {
   pacientes: pacientesVitrina,
   turnos: turnosVitrina,
+  recurrencias: recurrenciasVitrina,
+  turnos_eventos: eventosVitrina,
 };
 
 /** Solo lo que usa el panel; cualquier otra tabla responde vacía. */
@@ -53,7 +66,7 @@ export function clienteVitrina(): SupabaseClient {
   const cliente = {
     from: (tabla: string) => new ConsultaVitrina(TABLAS[tabla]?.() ?? []),
   };
-  // Doble cast a propósito: es un simulador parcial (solo `from` con select/eq/gte/lte) que vive
+  // Doble cast a propósito: es un simulador parcial (solo `from` con select/eq/gte/lte/in) que vive
   // en src/dev y nunca llega al build de producción (N-18); tiparlo entero sería reescribir supabase-js.
   return cliente as unknown as SupabaseClient;
 }

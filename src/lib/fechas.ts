@@ -165,6 +165,18 @@ export function instanteEnZona(fecha: string, hora: string): Date {
   return new Date(pared - desfaseEnZona(new Date(pared)));
 }
 
+const HORA_MINUTO = new Intl.DateTimeFormat('en-GB', {
+  timeZone: ZONA,
+  hourCycle: 'h23',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+/** Hora de pared en Argentina de un instante ('HH:MM'). */
+export function horaMinutoEnZona(instante: Date): string {
+  return HORA_MINUTO.format(instante);
+}
+
 /** "10:00" a partir de "10:00:00" o "10:00". */
 export function horaCorta(hora: string): string {
   return hora.slice(0, 5);

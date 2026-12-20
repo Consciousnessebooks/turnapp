@@ -85,7 +85,13 @@ _(agregá acá, la más nueva arriba)_
 - **Teléfono:** el portal edita solo el del paciente (E.164), con alerta al profesional; el del tutor no.
 - **`version_minima`:** fila única de `interno.plataforma`, cambia solo por migración.
 - **Limpieza diaria (07:00 UTC, `limpiar-accesos-portal`):** revoca dispositivos sin uso de 180 días y links de más de 30, borra revocados de más de 30 días y ventanas de límite vencidas.
-- **Pendiente para la 2c-2:** alerta "Se vinculó un dispositivo" (va con la vinculación inversa).
+- **Arreglos de la puerta (e751168):**
+  - El link sigue sirviendo 30 días (§6.2; producto-negocio lo confirmó por los pacientes mayores que lo abren en más de un navegador), pero cada canje genera la alerta "Se vinculó un dispositivo nuevo a {Apellido}" y hay un tope de 10 canjes por link (el 11.º da el error único). Si el profesional ve algo raro, "Reenviar acceso" revoca todo.
+  - Límite por paciente además del de token: 40 escrituras por hora (`interno.limites_portal_paciente`), para que crear tokens nuevos no multiplique el cupo.
+  - Las lecturas (`portal_ver`, vista previa) ya no toman el lock del consultorio; solo las escrituras y `portal_salir`.
+  - El primer select del acceso filtra revocados.
+  - `portal_cancelar` responde `turno_no_confirmado` también para un turno pasado (sin el detalle de `turno_pasado` del profesional).
+  - Riesgo aceptado: la limpieza diaria no toma el lock del consultorio; un choque con un reenvío a las 07:00 UTC aborta una de las dos y el job reintenta al día siguiente. Los dispositivos de la vinculación inversa (2c-2) van a contar para el tope del link vigente.
 
 ### N-26 · 2026-12-20 · Fase 2c dividida en dos sub-PRs
 - **Por qué:** las funciones de §6.2, §6.8 y §8 juntas superan las ~1500 líneas por PR (regla 3).

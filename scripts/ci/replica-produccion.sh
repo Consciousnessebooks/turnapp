@@ -66,12 +66,19 @@ controlar_esquema_nuevo() {
                  and to_regprocedure('public.resolver_conflicto(uuid, text, date, time)') is not null
                  and to_regprocedure('public.borrar_bloqueo(uuid)') is not null
                  and to_regprocedure('interno.plan_con_paridad(jsonb, uuid, uuid, date)') is not null)::text")" "true"
-  esperar "jobs del horizonte y de limpieza programados una sola vez" \
-    "$(v "select count(*) from cron.job where jobname in ('generar-horizonte-agenda', 'limpiar-historial-cron')")" "2"
+  esperar "feriados, resumen del mes y horario de atención instalados (Fase 2b-3)" \
+    "$(v "select (to_regprocedure('public.responder_feriado(date, text)') is not null
+                 and to_regprocedure('public.resumen_mes(uuid, date)') is not null
+                 and to_regprocedure('public.guardar_horario_atencion(jsonb)') is not null
+                 and to_regprocedure('interno.feriados_todos(timestamptz, uuid[])') is not null)::text")" "true"
+  esperar "jobs del horizonte, de limpieza y de feriados programados una sola vez" \
+    "$(v "select count(*) from cron.job where jobname in ('generar-horizonte-agenda', 'limpiar-historial-cron',
+                                                        'feriados-diario')")" "3"
 }
 
-# Rollback completo, del más nuevo al más viejo: 2b-2b, 2b-2 y 2b-1 (sacan funciones del esquema interno), después la 2a.
+# Rollback completo, del más nuevo al más viejo: 2b-3, 2b-2b, 2b-2 y 2b-1 (sacan funciones del esquema interno), después la 2a.
 rollback_completo() {
+  q -f supabase/rollback/20261219101100_feriados_resumen_horario.sql
   q -f supabase/rollback/20261219100800_cambio_plan.sql
   q -f supabase/rollback/20261219100300_operaciones_agenda.sql
   q -f supabase/rollback/20261219100000_motor_agenda.sql
@@ -113,7 +120,7 @@ controlar_esquema_nuevo
 etapa "5. Rollback"
 rollback_completo
 esperar "jobs de la 2b-1 desprogramados" \
-  "$(v "select count(*) from cron.job where jobname in ('generar-horizonte-agenda', 'limpiar-historial-cron')")" "0"
+  "$(v "select count(*) from cron.job where jobname in ('generar-horizonte-agenda', 'limpiar-historial-cron', 'feriados-diario')")" "0"
 esperar "public vuelve a tener las 11 tablas viejas" \
   "$(v "select count(*) from pg_tables where schemaname = 'public'")" "11"
 esperar "el esquema legado ya no existe" "$(v "select count(*) from pg_namespace where nspname = 'legado'")" "0"

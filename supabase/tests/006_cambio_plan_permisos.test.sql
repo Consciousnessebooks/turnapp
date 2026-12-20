@@ -4,6 +4,9 @@
 -- now(), así que las fechas son relativas a hoy.
 begin;
 create extension if not exists pgtap with schema extensions;
+-- Sin feriados (Fase 2b-3): las fechas son relativas a hoy y un feriado cargado no puede cambiar los conteos. Se borran
+-- dentro de la transacción del test, que no se confirma.
+delete from public.feriados;
 
 select plan(23);
 

@@ -143,14 +143,14 @@ isOneToOne: false
                   ]
                 },"feriados": {
                   Row: {
-                    "cargado": string,"fecha": string,"fuente_url": string | null,"nombre": string,"tipo": string
+                    "cargado": string,"fecha": string,"fuente_url": string | null,"nombre": string,"tipo": string,"verificado": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "cargado"?: string,"fecha": string,"fuente_url"?: string | null,"nombre": string,"tipo": string
+                    "cargado"?: string,"fecha": string,"fuente_url"?: string | null,"nombre": string,"tipo": string,"verificado"?: boolean
                   }
                   Update: {
-                    "cargado"?: string,"fecha"?: string,"fuente_url"?: string | null,"nombre"?: string,"tipo"?: string
+                    "cargado"?: string,"fecha"?: string,"fuente_url"?: string | null,"nombre"?: string,"tipo"?: string,"verificado"?: boolean
                   }
                   Relationships: [
                     
@@ -534,6 +534,9 @@ isOneToOne: false
               "conflictos": number,"creados": number
             }[]
                            },
+"guardar_horario_atencion":
+{ Args: { "p_horario": Json }; Returns: number
+                           },
 "marcar_asistencia":
 { Args: { "p_estado": string,"p_turno_id": string }; Returns: undefined
                            },
@@ -548,6 +551,15 @@ isOneToOne: false
                            },
 "resolver_conflicto":
 { Args: { "p_accion": string,"p_conflicto_id": string,"p_fecha"?: string,"p_hora"?: string }; Returns: Json
+                           },
+"responder_feriado":
+{ Args: { "p_fecha": string,"p_respuesta": string }; Returns: Json
+                           },
+"resumen_mes":
+{ Args: { "p_mes": string,"p_paciente_id": string }; Returns: Json
+                           },
+"sugerir_huecos":
+{ Args: { "p_cantidad"?: number,"p_duracion_min"?: number,"p_fecha": string,"p_hora": string }; Returns: Json
                            },
 "vista_previa_bloqueo":
 { Args: { "p_desde": string,"p_hasta"?: string,"p_hora_desde"?: string,"p_hora_hasta"?: string,"p_tipo": string }; Returns: {

@@ -301,6 +301,22 @@ describe('cargarPacientes', () => {
     }
   });
 
+  it('solo una serie futura: muestra esa serie (día, hora y plan) (N-25)', async () => {
+    const falso = conDatos(
+      [filaPaciente()],
+      [
+        serie({
+          dia_semana: 5,
+          hora_local: '16:00:00',
+          intervalo_semanas: 2,
+          vigente_desde: '2027-01-08',
+        }),
+      ],
+    );
+    const [p] = await cargarPacientes(falso.cliente, PROF, HOY);
+    expect(p).toEqual(paciente({ frecuencia: 'quincenal', diaSemana: 5, hora: '16:00' }));
+  });
+
   it('serie terminada antes de hoy no cuenta: paciente sin serie', async () => {
     const falso = conDatos([filaPaciente()], [serie({ vigente_hasta: '2026-12-14' })]);
     const [p] = await cargarPacientes(falso.cliente, PROF, HOY);

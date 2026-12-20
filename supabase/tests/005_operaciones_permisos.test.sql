@@ -89,7 +89,7 @@ select public.alta_paciente(
     'dia_semana', extract(isodow from (select futura from qa_fechas))::integer)),
   (select futura from qa_fechas));
 select is(
-  (select r - 'paciente_id' - 'primera_turno_id' from qa_alta),
+  (select r - 'paciente_id' - 'primera_turno_id' - 'token' from qa_alta),
   pg_catalog.jsonb_build_object(
     'turnos', (select (horizonte - futura) / 7 + 1 from qa_fechas), 'conflictos', 0, 'primera_como_extra', false),
   'A da de alta un paciente con una serie: un turno por semana hasta el horizonte, sin conflictos'

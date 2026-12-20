@@ -160,7 +160,10 @@ select set_eq(
   array['generar_turnos', 'alta_paciente', 'dar_de_baja_paciente', 'reactivar_paciente', 'agregar_extra', 'mover_turno',
         'cancelar_turno', 'marcar_asistencia', 'cambiar_honorario', 'vista_previa_bloqueo', 'crear_bloqueo',
         'proponer_cambio_plan', 'aplicar_cambio_plan', 'resolver_conflicto', 'borrar_bloqueo',
-        'guardar_horario_atencion', 'sugerir_huecos', 'responder_feriado', 'resumen_mes'],
+        'guardar_horario_atencion', 'sugerir_huecos', 'responder_feriado', 'resumen_mes',
+        -- 2c-1: el portal (también lo llama una sesión iniciada), la vista previa, reenviar acceso y ping.
+        'portal_ver', 'portal_canjear_link', 'portal_cancelar', 'portal_editar_telefono', 'portal_registrar_privacidad',
+        'portal_salir', 'profesional_vista_portal', 'reenviar_acceso', 'ping'],
   'authenticated ejecuta solo las RPC previstas de public'
 );
 -- El motor de agenda (2b-1), los núcleos de las operaciones y sus auxiliares (2b-2) solo los ejecuta el dueño: ningún

@@ -139,6 +139,7 @@ describe('Pestaña Pacientes', () => {
     expect(opciones).toEqual([
       'Todas',
       '4 por mes',
+      '3 por mes',
       '2 por mes',
       '1 por mes',
       'Cada 8 semanas',
@@ -147,10 +148,52 @@ describe('Pestaña Pacientes', () => {
     await userEvent.selectOptions(filtroPlan(), '2 por mes');
     expect(nombres()).toEqual(['López, María José']);
     expect(contador()).toBe('1 paciente');
+    // Núñez es "cada 3 semanas" (sin equivalente): no entra en ningún plan.
+    await userEvent.selectOptions(filtroPlan(), '3 por mes');
+    expect(screen.getByText('Ningún paciente coincide con los filtros')).toBeTruthy();
     await userEvent.selectOptions(filtroPlan(), 'Cada 12 semanas');
     expect(screen.getByText('Ningún paciente coincide con los filtros')).toBeTruthy();
     await userEvent.selectOptions(filtroPlan(), 'Todas');
     expect(contador()).toBe('5 pacientes');
+  });
+
+  it('sin serie: "Sin día fijo" y "Sin plan", sin hora; 3 semanas del mes: "3 por mes"', async () => {
+    await abrirPacientes([
+      ...PACIENTES,
+      pacienteFicticio({
+        id: 'p8',
+        apellido: 'Ibarra',
+        nombre: 'Juana',
+        plan: null,
+        dia: 0,
+        hora: '',
+        honorario: 6000,
+        activo: true,
+        nombre_tutor: null,
+      }),
+      pacienteFicticio({
+        id: 'p9',
+        apellido: 'Funes',
+        nombre: 'Pía',
+        plan: 'tres_por_mes',
+        dia: 5,
+        hora: '15:00:00',
+        honorario: 11000,
+        activo: true,
+        nombre_tutor: null,
+      }),
+    ]);
+    const filas = screen.getAllByRole('listitem').map((li) => sinEspaciosDuros(li.textContent));
+    expect(filas).toContain('Funes, Píaviernes 15:003 por mes$ 11.000');
+    expect(filas).toContain('Ibarra, JuanaSin día fijoSin plan$ 6.000');
+    await userEvent.selectOptions(filtroPlan(), '3 por mes');
+    expect(nombres()).toEqual(['Funes, Pía']);
+    // Sin día fijo no entra en ningún día de la semana.
+    await userEvent.selectOptions(filtroPlan(), 'Todas');
+    for (const dia of ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']) {
+      await userEvent.selectOptions(filtroDia(), dia);
+      expect(nombres()).not.toContain('Ibarra, Juana');
+    }
   });
 
   it('filtro y búsqueda se combinan', async () => {

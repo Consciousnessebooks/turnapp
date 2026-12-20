@@ -6,6 +6,7 @@ import { OPCIONES_PLAN, SIN_PLAN, planDe } from './planes';
 describe('planDe', () => {
   it.each([
     ['semanal', '4 por mes', 'var(--plan-4)'],
+    ['tres_por_mes', '3 por mes', 'var(--plan-3)'],
     ['quincenal', '2 por mes', 'var(--plan-2)'],
     ['mensual', '1 por mes', 'var(--plan-1)'],
     ['bimestral', 'Cada 8 semanas', 'var(--plan-sin)'],
@@ -35,9 +36,10 @@ describe('planDe', () => {
 });
 
 describe('OPCIONES_PLAN (filtro "Sesiones por mes")', () => {
-  it('las 5 frecuencias en orden, con su etiqueta', () => {
+  it('los 6 planes en orden, con su etiqueta', () => {
     expect(OPCIONES_PLAN).toEqual([
       { valor: 'semanal', etiqueta: '4 por mes' },
+      { valor: 'tres_por_mes', etiqueta: '3 por mes' },
       { valor: 'quincenal', etiqueta: '2 por mes' },
       { valor: 'mensual', etiqueta: '1 por mes' },
       { valor: 'bimestral', etiqueta: 'Cada 8 semanas' },

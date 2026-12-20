@@ -115,6 +115,8 @@ describe('planDeSerie', () => {
     [{ tipo: 'mensual_ordinal', ordinal: -1 }, 'mensual'],
     [{ tipo: 'semanas_del_mes', semanas: [3] }, 'mensual'],
     [{ tipo: 'semanas_del_mes', semanas: [1, 3] }, 'quincenal'],
+    [{ tipo: 'semanas_del_mes', semanas: [1, 2, 3] }, 'tres_por_mes'],
+    [{ tipo: 'semanas_del_mes', semanas: [2, 3, 4] }, 'tres_por_mes'],
     [{ tipo: 'semanas_del_mes', semanas: [1, 2, 3, 4] }, 'semanal'],
   ] as const)('%j → %s', (fila, plan) => {
     expect(planDeSerie(fila)).toBe(plan);
@@ -126,7 +128,7 @@ describe('planDeSerie', () => {
     [{ tipo: 'cada_n_semanas', intervalo_semanas: 4 }],
     [{ tipo: 'cada_n_semanas', intervalo_semanas: 6 }],
     [{ tipo: 'cada_n_semanas', intervalo_semanas: null }],
-    [{ tipo: 'semanas_del_mes', semanas: [1, 2, 3] }],
+    [{ tipo: 'semanas_del_mes', semanas: [1, 2, 3, 4, 1] }],
     [{ tipo: 'semanas_del_mes', semanas: [] }],
     [{ tipo: 'semanas_del_mes', semanas: null }],
     [{ tipo: 'otro', intervalo_semanas: 1 }],
@@ -148,6 +150,7 @@ describe('cargarPacientes', () => {
         filtros: [['profesional_id', PROF]],
         rangos: [],
         en: [],
+        o: [],
       },
       {
         tabla: 'recurrencias',
@@ -155,6 +158,8 @@ describe('cargarPacientes', () => {
         filtros: [['profesional_id', PROF]],
         rangos: [],
         en: [],
+        // Solo las que no terminaron antes de hoy: el historial no viaja.
+        o: [`vigente_hasta.is.null,vigente_hasta.gte.${HOY}`],
       },
     ]);
     for (const c of falso.consultas) sinProhibidas(c.columnas);
@@ -268,10 +273,7 @@ describe('cargarPacientes', () => {
   });
 
   it('serie con plan sin equivalente: "Sin plan" pero con día y hora', async () => {
-    const falso = conDatos(
-      [filaPaciente()],
-      [serie({ tipo: 'semanas_del_mes', intervalo_semanas: null, semanas: [1, 2, 3] })],
-    );
+    const falso = conDatos([filaPaciente()], [serie({ intervalo_semanas: 3 })]);
     const [p] = await cargarPacientes(falso.cliente, PROF, HOY);
     expect(p).toEqual(paciente({ frecuencia: null }));
   });
@@ -419,12 +421,13 @@ describe('cargarTurnos', () => {
         tabla: 'turnos',
         columnas: COLUMNAS_TURNOS,
         filtros: [['profesional_id', PROF]],
-        // 00:00 del 1/12 en Argentina (UTC-3) hasta el último milisegundo del 31/12.
+        // Desde las 00:00 del 1/12 en Argentina (UTC-3) hasta antes de las 00:00 del 1/1.
         rangos: [
           ['gte', 'inicio', '2026-12-01T03:00:00.000Z'],
-          ['lte', 'inicio', '2027-01-01T02:59:59.999Z'],
+          ['lt', 'inicio', '2027-01-01T03:00:00.000Z'],
         ],
         en: [],
+        o: [],
       },
     ]);
     sinProhibidas(falso.consultas[0]?.columnas);
@@ -444,11 +447,11 @@ describe('cargarTurnos', () => {
     expect(falso.consultas.map((c) => c.rangos)).toEqual([
       [
         ['gte', 'inicio', '2026-12-15T03:00:00.000Z'],
-        ['lte', 'inicio', '2026-12-16T02:59:59.999Z'],
+        ['lt', 'inicio', '2026-12-16T03:00:00.000Z'],
       ],
       [
         ['gte', 'inicio', '2026-12-28T03:00:00.000Z'],
-        ['lte', 'inicio', '2027-01-04T02:59:59.999Z'],
+        ['lt', 'inicio', '2027-01-04T03:00:00.000Z'],
       ],
     ]);
   });
@@ -503,7 +506,10 @@ describe('cargarTurnos', () => {
     // Y el instante cae dentro del rango pedido para el 15.
     const [gte, lte] = falso.consultas[0]?.rangos ?? [];
     expect('2026-12-16T02:30:00.000Z' >= String(gte?.[2])).toBe(true);
-    expect('2026-12-16T02:30:00.000Z' <= String(lte?.[2])).toBe(true);
+    expect(lte?.[0]).toBe('lt');
+    expect('2026-12-16T02:30:00.000Z' < String(lte?.[2])).toBe(true);
+    // Las 00:00 del día siguiente ya no entran (lt, no lte).
+    expect('2026-12-16T03:00:00.000Z' < String(lte?.[2])).toBe(false);
   });
 
   it.each([
@@ -550,6 +556,7 @@ describe('cargarTurnos', () => {
       ],
       rangos: [],
       en: [['turno_id', ['real', 'desc']]],
+      o: [],
     });
     sinProhibidas(falso.consultas[1]?.columnas);
   });

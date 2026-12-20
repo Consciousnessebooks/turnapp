@@ -15,7 +15,8 @@ interface PacienteFicticio {
   id: string;
   apellido: string;
   nombre: string;
-  frecuencia: 'semanal' | 'quincenal' | 'mensual' | 'bimestral';
+  /** `cada_3`: serie sin equivalente ("Sin plan"); `null`: sin serie ("Sin día fijo"). */
+  frecuencia: 'semanal' | 'quincenal' | 'mensual' | 'bimestral' | 'cada_3' | null;
   hora_turno: string;
   honorario: number;
   activo: boolean;
@@ -80,6 +81,28 @@ const BASE: PacienteFicticio[] = [
     nombre_tutor: null,
     desplazamientos: [],
   },
+  {
+    id: 'v6',
+    apellido: 'Ferreyra',
+    nombre: 'Ramiro',
+    frecuencia: 'cada_3',
+    hora_turno: '13:00:00',
+    honorario: 9500,
+    activo: true,
+    nombre_tutor: null,
+    desplazamientos: [1],
+  },
+  {
+    id: 'v7',
+    apellido: 'Gutiérrez',
+    nombre: 'Elena',
+    frecuencia: null,
+    hora_turno: '00:00:00',
+    honorario: 7500,
+    activo: true,
+    nombre_tutor: null,
+    desplazamientos: [],
+  },
 ];
 
 /** Filas de `pacientes` con las columnas que pide src/services/panel.ts. */
@@ -95,26 +118,29 @@ export function pacientesVitrina() {
 }
 
 const SERIE: Record<
-  PacienteFicticio['frecuencia'],
+  NonNullable<PacienteFicticio['frecuencia']>,
   { tipo: string; intervalo_semanas: number | null; semanas: number[] | null }
 > = {
   semanal: { tipo: 'cada_n_semanas', intervalo_semanas: 1, semanas: null },
   quincenal: { tipo: 'semanas_del_mes', intervalo_semanas: null, semanas: [1, 3] },
   mensual: { tipo: 'mensual_ordinal', intervalo_semanas: null, semanas: null },
   bimestral: { tipo: 'cada_n_semanas', intervalo_semanas: 8, semanas: null },
+  cada_3: { tipo: 'cada_n_semanas', intervalo_semanas: 3, semanas: null },
 };
 
-/** Filas de `recurrencias`: una serie vigente por paciente (día ISO 1 = lunes … 7 = domingo). */
+/** Filas de `recurrencias`: una serie vigente por paciente con plan (Gutiérrez no tiene) (día ISO 1 = lunes … 7 = domingo). */
 export function recurrenciasVitrina() {
   const hoy = fechaEnZona();
-  return BASE.map((p) => ({
-    paciente_id: p.id,
-    ...SERIE[p.frecuencia],
-    dia_semana: diaDeSemana(sumarDias(hoy, p.desplazamientos[0] ?? 0)) || 7,
-    hora_local: p.hora_turno,
-    vigente_desde: sumarDias(hoy, -90),
-    vigente_hasta: null,
-  }));
+  return BASE.flatMap((p) => (p.frecuencia ? [{ ...p, frecuencia: p.frecuencia }] : [])).map(
+    (p) => ({
+      paciente_id: p.id,
+      ...SERIE[p.frecuencia],
+      dia_semana: diaDeSemana(sumarDias(hoy, p.desplazamientos[0] ?? 0)) || 7,
+      hora_local: p.hora_turno,
+      vigente_desde: sumarDias(hoy, -90),
+      vigente_hasta: null,
+    }),
+  );
 }
 
 const DESCARTADO = 'v3-descartado';

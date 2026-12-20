@@ -16,6 +16,7 @@ describe('resolverRol', () => {
         filtros: [['user_id', USER]],
         rangos: [],
         en: [],
+        o: [],
       },
     ]);
   });
@@ -34,6 +35,7 @@ describe('resolverRol', () => {
       filtros: [['user_id', USER]],
       rangos: [],
       en: [],
+      o: [],
     });
   });
 

@@ -12,6 +12,8 @@ import {
   fechaDeTurno,
   fijarAhora,
   montarPanel,
+  pacienteFicticio,
+  PACIENTES,
   PROF,
   rangoAR,
   turno,
@@ -345,6 +347,30 @@ describe('Pestaña Hoy: detalle de cada tarjeta en un Modal accesible', () => {
     await waitFor(() => {
       expect(document.activeElement).toBe(tarjeta);
     });
+  });
+
+  it('Pacientes activos: sin serie → solo el plan, sin separador ni día colgados', async () => {
+    fijarAhora();
+    const sinSerie = pacienteFicticio({
+      id: 'p8',
+      apellido: 'Ibarra',
+      nombre: 'Juana',
+      plan: null,
+      dia: 0,
+      hora: '',
+      honorario: 6000,
+      activo: true,
+      nombre_tutor: null,
+    });
+    montarPanel('hoy', clienteDelPanel({ pacientes: [...PACIENTES, sinSerie] }).cliente);
+    await esperarHoy();
+    await userEvent.click(screen.getByRole('button', { name: nombre('Pacientes activos: 5') }));
+    const items = within(screen.getByRole('dialog'))
+      .getAllByRole('listitem')
+      .map((li) => sinEspaciosDuros(li.textContent));
+    expect(items).toContain('Ibarra, JuanaSin plan$ 6.000');
+    expect(items).toContain('Núñez, TomásSin plan · sábado 12:00$ 7.000');
+    for (const i of items) expect(i).not.toMatch(/· *\$|· *·|^· /);
   });
 
   it('Total del mes: monto sin cancelados y sesiones del mes', async () => {

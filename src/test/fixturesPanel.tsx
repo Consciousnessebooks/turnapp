@@ -35,8 +35,9 @@ const SERIES_POR_PLAN: Record<string, FilaSerie> = {
   mensual: { tipo: 'mensual_ordinal', intervalo_semanas: null, semanas: null },
   bimestral: { tipo: 'cada_n_semanas', intervalo_semanas: 8, semanas: null },
   trimestral: { tipo: 'cada_n_semanas', intervalo_semanas: 12, semanas: null },
-  // Serie sin equivalente en los planes de la UI (3 semanas elegidas): "Sin plan" con día y hora.
-  sin_equivalente: { tipo: 'semanas_del_mes', intervalo_semanas: null, semanas: [1, 2, 3] },
+  tres_por_mes: { tipo: 'semanas_del_mes', intervalo_semanas: null, semanas: [1, 2, 3] },
+  // Serie sin equivalente en los planes de la UI (cada 3 semanas): "Sin plan" con día y hora.
+  sin_equivalente: { tipo: 'cada_n_semanas', intervalo_semanas: 3, semanas: null },
 };
 
 export interface DatosPaciente {
@@ -173,22 +174,38 @@ export const TURNOS: readonly FilaTurno[] = [
 
 /**
  * Rango de instantes que pide el panel para los días de Argentina `desde`–`hasta` (inclusive):
- * de las 00:00 de `desde` al último milisegundo de `hasta` (Argentina, UTC-3).
+ * desde las 00:00 de `desde` hasta antes de las 00:00 del día siguiente a `hasta` (UTC-3).
  */
-export function rangoAR(desde: string, hasta: string): ['gte' | 'lte', string, string][] {
-  const fin = new Date(new Date(instanteAR(hasta, '00:00')).getTime() + 86_400_000 - 1);
+export function rangoAR(desde: string, hasta: string): ['gte' | 'lt', string, string][] {
+  const fin = new Date(new Date(instanteAR(hasta, '00:00')).getTime() + 86_400_000);
   return [
     ['gte', 'inicio', instanteAR(desde, '00:00')],
-    ['lte', 'inicio', fin.toISOString()],
+    ['lt', 'inicio', fin.toISOString()],
   ];
 }
 
-/** Aplica el rango `.gte/.lte('inicio', ...)` de la consulta a las filas, como PostgREST. */
+/** Aplica el rango `.gte/.lt/.lte('inicio', ...)` de la consulta a las filas, como PostgREST. */
 export function filtrarPorRango(filas: readonly FilaTurno[], consulta: Consulta): FilaTurno[] {
   return filas.filter((f) =>
     consulta.rangos.every(([op, columna, valor]) => {
       const v = String(f[columna]);
-      return op === 'gte' ? v >= String(valor) : v <= String(valor);
+      if (op === 'gte') return v >= String(valor);
+      return op === 'lt' ? v < String(valor) : v <= String(valor);
+    }),
+  );
+}
+
+/**
+ * Aplica el `.or('col.is.null,col.gte.valor')` de las series vigentes, como PostgREST. Otra
+ * expresión hace fallar el test: el fixture no la sabe interpretar.
+ */
+export function filtrarPorOr(filas: readonly FilaSerie[], consulta: Consulta): FilaSerie[] {
+  return filas.filter((f) =>
+    consulta.o.every((expresion) => {
+      const partes = /^(\w+)\.is\.null,(\w+)\.gte\.(\d{4}-\d{2}-\d{2})$/.exec(expresion);
+      if (!partes || partes[1] !== partes[2]) throw new Error(`or no soportado: ${expresion}`);
+      const v = f[partes[1] ?? ''];
+      return v == null || (typeof v === 'string' && v >= (partes[3] ?? ''));
     }),
   );
 }
@@ -210,8 +227,11 @@ export function clienteDelPanel({
     data: pacientes.map((p) => ({ ...p.fila })),
     error: null,
   }));
-  falso.responderCon('recurrencias', (): RespuestaConsulta => ({
-    data: pacientes.flatMap((p) => (p.serie ? [{ ...p.serie }] : [])),
+  falso.responderCon('recurrencias', (consulta): RespuestaConsulta => ({
+    data: filtrarPorOr(
+      pacientes.flatMap((p) => (p.serie ? [{ ...p.serie }] : [])),
+      consulta,
+    ),
     error: null,
   }));
   falso.responderCon('turnos', (consulta): RespuestaConsulta => ({

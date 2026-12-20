@@ -183,7 +183,7 @@ test('Agenda: semana siguiente y anterior piden el rango nuevo de la semana', as
   const url = new URL((await siguiente).url());
   expect(url.searchParams.getAll('inicio')).toEqual([
     'gte.2026-12-21T03:00:00.000Z',
-    'lte.2026-12-28T02:59:59.999Z',
+    'lt.2026-12-28T03:00:00.000Z',
   ]);
   // El fixture devuelve el mes completo: igual se muestra solo el día elegido.
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(
@@ -381,16 +381,22 @@ test('a Supabase solo van lecturas de las columnas permitidas, filtradas por el 
       expect(url.searchParams.get('profesional_id'), tabla).toBe(`eq.${PROFESIONAL}`);
     }
     expect(url.search).not.toMatch(/nota|token|suscrip|celular|email|telefono/i);
+    if (tabla === 'recurrencias') {
+      // Solo las series que no terminaron antes de hoy (15/12/2026).
+      expect(url.searchParams.get('or')).toBe(
+        '(vigente_hasta.is.null,vigente_hasta.gte.2026-12-15)',
+      );
+    }
   }
   // Mes en curso y semana actual.
   const rangos = datos
     .filter((p) => p.url().includes('/rest/v1/turnos'))
     .filter((p) => !p.url().includes('/rest/v1/turnos_eventos'))
     .map((p) => new URL(p.url()).searchParams.getAll('inicio'));
-  // Instantes de las 00:00 de Argentina (UTC-3) al último milisegundo del último día.
+  // Desde las 00:00 de Argentina (UTC-3) hasta antes de las 00:00 del día siguiente al último.
   expect(rangos).toEqual([
-    ['gte.2026-12-01T03:00:00.000Z', 'lte.2027-01-01T02:59:59.999Z'],
-    ['gte.2026-12-14T03:00:00.000Z', 'lte.2026-12-21T02:59:59.999Z'],
+    ['gte.2026-12-01T03:00:00.000Z', 'lt.2027-01-01T03:00:00.000Z'],
+    ['gte.2026-12-14T03:00:00.000Z', 'lt.2026-12-21T03:00:00.000Z'],
   ]);
   // Los conflictos descartados se buscan solo entre los cancelados (t3), con su evento.
   const eventos = datos.filter((p) => p.url().includes('/rest/v1/turnos_eventos'));

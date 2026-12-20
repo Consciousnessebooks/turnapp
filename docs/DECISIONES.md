@@ -71,6 +71,22 @@ Martín sube el kit a `main` antes de la primera sesión (guía). Por eso `CLAUD
 ## Registro de decisiones nuevas (Claude Code)
 _(agregá acá, la más nueva arriba)_
 
+### N-27 · 2026-12-20 · Fase 2c-1: portal del paciente
+- **Un solo error de token:** `28000 acceso_invalido` (403) para token mal formado, inexistente, revocado, vencido, `ics`, o paciente/profesional inactivo. Cierra el pendiente de N-22 (las `portal_*` rechazan pacientes inactivos).
+- **Tokens:** las `portal_*` aceptan el link (30 días) y el de dispositivo (usado en los últimos 180 días); el canje solo acepta el link. Máx. 5 dispositivos: al sexto se revoca el de uso más viejo con sus suscripciones. `ultimo_uso` se actualiza también al leer.
+- **Locks:** consultorio → acceso → paciente → turnos, el mismo orden que la agenda. Por eso `portal_ver` se serializa con las operaciones de agenda de ese profesional; aceptable para el piloto, revisar si el portal crece.
+- **Límite (§6.8):** 20 escrituras por hora por token (canje, cancelar, teléfono, privacidad). Ver y salir no cuentan. Mismo riesgo aceptado de N-21.
+- **Link al dar de alta:** solo por `alta_paciente`, que ahora devuelve `token` una única vez. "Reenviar acceso" revoca todo (link, dispositivos, ics) y las suscripciones; rechaza pacientes de baja y devuelve `telefono_cambiado` si fue hace menos de 7 días.
+- **Lo que ve el paciente (`portal_ver` y la vista previa):**
+  - sus datos y las versiones aceptadas del aviso de privacidad;
+  - nombre del consultorio, dirección solo si la modalidad no es virtual, link de videollamada solo si es virtual, celular del profesional, anticipación y zona;
+  - turnos desde el mes anterior (máx. 400) con `cancelable`, sin descartados.
+  - Nunca: notas, especialidad, ni nombre del profesional.
+- **Teléfono:** el portal edita solo el del paciente (E.164), con alerta al profesional; el del tutor no.
+- **`version_minima`:** fila única de `interno.plataforma`, cambia solo por migración.
+- **Limpieza diaria (07:00 UTC, `limpiar-accesos-portal`):** revoca dispositivos sin uso de 180 días y links de más de 30, borra revocados de más de 30 días y ventanas de límite vencidas.
+- **Pendiente para la 2c-2:** alerta "Se vinculó un dispositivo" (va con la vinculación inversa).
+
 ### N-26 · 2026-12-20 · Fase 2c dividida en dos sub-PRs
 - **Por qué:** las funciones de §6.2, §6.8 y §8 juntas superan las ~1500 líneas por PR (regla 3).
 - **2c-1 Portal:** accesos (link, canje a dispositivo, reenviar), `portal_ver`, `portal_cancelar`, `portal_editar_telefono`, `portal_registrar_privacidad`, `portal_salir`, límites de escritura, `profesional_vista_portal` y `ping()`.

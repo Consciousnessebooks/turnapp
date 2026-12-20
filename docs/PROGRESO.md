@@ -1,8 +1,8 @@
 # PROGRESO — TURNAPP
-Actualizado: 2026-12-20 (hora Argentina) — 2b-4 con puerta APROBADA; PR abierto
+Actualizado: 2026-12-20 (hora Argentina) — 2b-4 mergeada (#20); sigue la 2c
 Fase actual: 2b-4 — Panel y vitrina sobre el esquema nuevo (N-20; solo lectura)
 Rama de trabajo: claude/stoic-ride-yk4por (base: 18c368b)
-PR abierto: 2b-4 (ver Historial)
+PR abierto: ninguno
 Último commit verificado: 46bd3b1 — npm ci, lint, typecheck, 1034 unit, build, size 159.96 kB, audit high 0, secretos OK, db reset, db lint sin resultados, test:db "Files=19, Tests=714, Result: PASS" (dos veces), réplica OK, tipos sin diff, e2e 234/234, gitleaks árbol y rango limpios, exit 0 (.verificacion/46bd3b1/)
 ## Arranque (terminado 2026-11-16)
 - [x] 1. CLAUDE.md cargado; los 7 subagentes aparecen en la herramienta de agentes
@@ -48,9 +48,9 @@ PR abierto: 2b-4 (ver Historial)
 - [x] 1. `src/services/panel.ts` lee `pacientes`, la serie vigente de `recurrencias` y `turnos` por instante; excluye conflictos descartados (e79a717)
 - [x] 2. Vitrina (`src/dev/`) con datos en la forma nueva, incluido un descartado
 - [x] 3. Tests unitarios y e2e al esquema nuevo (qa-testing)
-- [ ] 4. Verificación completa, puerta de revisión, PR y merge
+- [x] 4. Verificación completa, puerta de revisión, PR y merge (#20 → 2e7f141)
 ## Próximo paso
-Paso 4: CI del PR y merge.
+Arrancar la 2c (portal_*, admin_*, ping): leer §9 y armar el checklist.
 ## Esperando a Martín
 - M-23 (confirmar feriados 2027 antes del 25/1/2027; no frena la 2b-4). M-20 (renovar el token de solo lectura de Supabase; no frena la 2b, sí la 2d). M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
 ## Decisiones pendientes de Martín
@@ -60,6 +60,7 @@ Paso 4: CI del PR y merge.
 - La API REST `repos/.../environments` responde 403 desde el proxy de la sesión: no se puede leer qué entornos hay.
 - Un comando de Bash que mezcla un GET a `*.supabase.co` con un POST cualquiera lo bloquea la guarda: separar los comandos.
 ## Historial (una línea por sesión, la más nueva arriba)
+- 2026-12-20 — Fase 2b-4 mergeada (#20); sigue la 2c
 - 2026-12-20 — 2b-4: puerta APROBADA (revisor-codigo, qa-testing, frontend-ux) en 46bd3b1; PR abierto
 - 2026-12-20 — Fase 2b-3 mergeada (#19); sigue la 2b-4
 - 2026-12-20 — 2b-3: puerta APROBADA (5 revisores) en 43585d1; PR abierto, esperando CI y merge

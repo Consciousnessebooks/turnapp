@@ -71,6 +71,11 @@ Martín sube el kit a `main` antes de la primera sesión (guía). Por eso `CLAUD
 ## Registro de decisiones nuevas (Claude Code)
 _(agregá acá, la más nueva arriba)_
 
+### N-26 · 2026-12-20 · Fase 2c dividida en dos sub-PRs
+- **Por qué:** las funciones de §6.2, §6.8 y §8 juntas superan las ~1500 líneas por PR (regla 3).
+- **2c-1 Portal:** accesos (link, canje a dispositivo, reenviar), `portal_ver`, `portal_cancelar`, `portal_editar_telefono`, `portal_registrar_privacidad`, `portal_salir`, límites de escritura, `profesional_vista_portal` y `ping()`.
+- **2c-2 Resto:** `admin_*` agregadas, `portal_guardar_suscripcion` (con lista de hosts permitidos, anti-SSRF), `portal_confirmar_recepcion`, vinculación inversa (`portal_aprobar_vinculacion`, `vinculacion_*`, traspaso), token `ics` y test de integración con `supabase-js` contra el stack local.
+
 ### N-25 · 2026-12-20 · Fase 2b-4: panel sobre el esquema nuevo
 - **Alcance (N-20):** solo lectura. Las pantallas que escriben (No atiendo, horario de atención, conflictos, borrar bloqueo, cambio de plan) son de la Fase 4, con los pendientes anotados en N-22, N-23 y N-24.
 - **Plan mostrado:** se deriva de la serie vigente con `planDeSerie` hacia las claves de `lib/planes` para no tocar la UI: cada 1/2/8/12 semanas → 4 por mes / 2 por mes / cada 8 / cada 12; `mensual_ordinal` y una semana del mes → 1 por mes; dos semanas → 2; tres → 3 por mes (clave nueva `tres_por_mes`, color `--plan-3`); cuatro → 4. El resto (cada 3 o 4 semanas) se muestra "Sin plan" hasta que la Fase 4 rehaga las etiquetas.

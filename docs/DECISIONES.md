@@ -71,6 +71,13 @@ Martín sube el kit a `main` antes de la primera sesión (guía). Por eso `CLAUD
 ## Registro de decisiones nuevas (Claude Code)
 _(agregá acá, la más nueva arriba)_
 
+### N-25 · 2026-12-20 · Fase 2b-4: panel sobre el esquema nuevo
+- **Alcance (N-20):** solo lectura. Las pantallas que escriben (No atiendo, horario de atención, conflictos, borrar bloqueo, cambio de plan) son de la Fase 4, con los pendientes anotados en N-22, N-23 y N-24.
+- **Plan mostrado:** se deriva de la serie vigente con `planDeSerie` hacia las claves de `lib/planes` para no tocar la UI: cada 1/2/8/12 semanas → 4 por mes / 2 por mes / cada 8 / cada 12; `mensual_ordinal` y una semana del mes → 1 por mes; dos semanas → 2; cuatro → 4. El resto (cada 3 o 4 semanas, tres semanas del mes) se muestra "Sin plan" hasta que la Fase 4 rehaga las etiquetas.
+- **Serie vigente:** la que no terminó antes de hoy y empezó primero. Con un cambio de plan futuro se sigue mostrando la actual.
+- **Zona:** fechas y horas del panel en America/Argentina/Buenos_Aires (`lib/fechas`), igual que el resto de la UI. Mostrar la zona del profesional queda para cuando haya uno fuera de Argentina.
+- **Descartados:** el panel excluye los turnos con evento `conflicto_descartado` (predicado de N-23), con una consulta a `turnos_eventos` solo si hay cancelados en el rango.
+
 ### N-24 · 2026-12-19 · Fase 2b-3: datos de feriados (`[VERIFICAR]` de §3.8)
 - **Fuentes oficiales leídas el 2026-12-19:**
   - Ley 27.399, arts. 1, 6 y 7: https://www.argentina.gob.ar/normativa/nacional/ley-27399-281835/texto

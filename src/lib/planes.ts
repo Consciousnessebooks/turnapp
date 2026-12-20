@@ -1,6 +1,6 @@
-// Etiqueta y color de "Sesiones por mes" a partir de la frecuencia de la base actual.
+// Etiqueta y color de "Sesiones por mes" a partir de la clave de plan (services/panel `planDeSerie`, N-25).
 // Equivalencias de DECISIONES D-03: semanal → 4, quincenal → 2, mensual → 1, bimestral y
-// trimestral → cada 8 y 12 semanas. La Fase 2 reemplaza la frecuencia por las recurrencias.
+// trimestral → cada 8 y 12 semanas. La Fase 4 rehace las etiquetas sobre las series.
 
 export interface Plan {
   etiqueta: string;

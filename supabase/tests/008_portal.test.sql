@@ -8,7 +8,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(174);
+select plan(203);
 
 -- ---------- Datos ----------
 insert into auth.users (id, email, aud, role) values
@@ -39,6 +39,8 @@ insert into public.pacientes (id, profesional_id, apellido, nombre, telefono, te
   ('c9000000-0000-4000-8000-000000000008', 'b9000000-0000-4000-8000-00000000000a', 'Viejo', 'Ocho', '+5491100000008', null, null, null, null, true,
    pg_catalog.now() - interval '8 days'),
   ('c9000000-0000-4000-8000-000000000009', 'b9000000-0000-4000-8000-00000000000a', 'Limpieza', 'Nueve', null, null, null, null, null, true, null),
+  ('c9000000-0000-4000-8000-000000000010', 'b9000000-0000-4000-8000-00000000000a', 'Tope', 'Diez', null, null, null, null, null, true, null),
+  ('c9000000-0000-4000-8000-000000000011', 'b9000000-0000-4000-8000-00000000000a', 'Limite', 'Once', null, null, null, null, null, true, null),
   ('c9000000-0000-4000-8000-0000000000b1', 'b9000000-0000-4000-8000-00000000000b', 'Beta', 'Uno', null, null, null, null, null, true, null),
   ('c9000000-0000-4000-8000-0000000000c1', 'b9000000-0000-4000-8000-00000000000c', 'Susp', 'Uno', null, null, null, null, null, true, null);
 insert into public.paciente_notas (profesional_id, paciente_id, texto) values
@@ -77,7 +79,12 @@ from (values
   ('p9_l31', 'b9000000-0000-4000-8000-00000000000a', 'c9000000-0000-4000-8000-000000000009', 'link'),
   ('p9_l10', 'b9000000-0000-4000-8000-00000000000a', 'c9000000-0000-4000-8000-000000000009', 'link'),
   ('p9_r240', 'b9000000-0000-4000-8000-00000000000a', 'c9000000-0000-4000-8000-000000000009', 'dispositivo'),
-  ('p9_r10', 'b9000000-0000-4000-8000-00000000000a', 'c9000000-0000-4000-8000-000000000009', 'dispositivo')
+  ('p9_r10', 'b9000000-0000-4000-8000-00000000000a', 'c9000000-0000-4000-8000-000000000009', 'dispositivo'),
+  ('p10_link', 'b9000000-0000-4000-8000-00000000000a', 'c9000000-0000-4000-8000-000000000010', 'link'),
+  ('p11_link', 'b9000000-0000-4000-8000-00000000000a', 'c9000000-0000-4000-8000-000000000011', 'link'),
+  ('p11_t1', 'b9000000-0000-4000-8000-00000000000a', 'c9000000-0000-4000-8000-000000000011', 'dispositivo'),
+  ('p11_t2', 'b9000000-0000-4000-8000-00000000000a', 'c9000000-0000-4000-8000-000000000011', 'dispositivo'),
+  ('p11_t3', 'b9000000-0000-4000-8000-00000000000a', 'c9000000-0000-4000-8000-000000000011', 'dispositivo')
 ) as v (k, prof, pac, origen);
 create temporary view qa_acc as
 select q.k, a.* from qa_tok q join public.paciente_accesos a on a.token_hash = extensions.digest(q.tok, 'sha256');
@@ -128,6 +135,38 @@ create temporary table qa_r (k text primary key, v jsonb);
 grant select, insert on qa_r to anon, authenticated;
 create temporary table qa_err (k text primary key, estado text, mensaje text, detalle text);
 
+-- ---------- 0. Locks: leer no espera el lock del consultorio; escribir sí (y salir también) ----------
+-- Otra sesión real (dblink) toma el advisory lock de A, como una operación de agenda en curso. Va primero: la
+-- transacción del test todavía no tomó ese lock. lock_timeout corto: una espera se ve como 55P03.
+create extension if not exists dblink with schema extensions;
+create temporary table qa_conexion as
+select pg_catalog.format('host=%s port=%s dbname=%s user=postgres password=postgres',
+  pg_catalog.host(pg_catalog.inet_server_addr()), pg_catalog.current_setting('port'), pg_catalog.current_database()) as dsn;
+select extensions.dblink_connect('qa_lock', (select dsn from qa_conexion));
+select extensions.dblink_exec('qa_lock', 'begin');
+select is(
+  (select r from extensions.dblink('qa_lock',
+     'select pg_catalog.pg_try_advisory_xact_lock(pg_catalog.hashtextextended(''b9000000-0000-4000-8000-00000000000a'', 0))') as x (r boolean)),
+  true, 'otra sesión tiene el lock del consultorio de A');
+set local lock_timeout = '300ms';
+set local role anon;
+select lives_ok($$ select public.portal_ver((select tok from qa_tok where k = 'pv_disp')) $$, 'portal_ver no espera el lock del consultorio');
+select throws_ok($$ select public.portal_cancelar((select tok from qa_tok where k = 'revocado'), 'e9000000-0000-4000-8000-000000000006') $$,
+  '28000', 'acceso_invalido', 'un token revocado da 28000 sin llegar a esperar el lock (se filtra antes)');
+select throws_ok($$ select public.portal_salir((select tok from qa_tok where k = 'pv_disp')) $$, '55P03', null,
+  'portal_salir es escritura: espera el lock del consultorio');
+select throws_ok($$ select public.portal_registrar_privacidad((select tok from qa_tok where k = 'pv_disp'), '2026-1') $$, '55P03', null,
+  'una escritura que cuenta también espera el lock');
+reset role;
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"a9000000-0000-4000-8000-00000000000a","role":"authenticated","aal":"aal1"}';
+select lives_ok($$ select public.profesional_vista_portal('c9000000-0000-4000-8000-000000000003') $$,
+  'profesional_vista_portal no espera el lock del consultorio');
+reset role;
+select extensions.dblink_exec('qa_lock', 'rollback');
+select extensions.dblink_disconnect('qa_lock');
+set local lock_timeout = 0;
+
 -- ---------- 1. Alta: devuelve el token una vez y la base guarda solo su hash ----------
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"a9000000-0000-4000-8000-00000000000a","role":"authenticated","aal":"aal1"}';
@@ -173,6 +212,37 @@ select is(
   (select pg_catalog.array_agg(endpoint order by endpoint) from public.suscripciones_push where paciente_id = 'c9000000-0000-4000-8000-000000000005'),
   array['https://push.example/p5_d1'], 'se borra la suscripción del dispositivo revocado y no la de los demás');
 select is((select revocado from qa_acc where k = 'p5_link'), null, 'el link sigue vigente después del canje');
+select is(
+  (select pg_catalog.array_agg(tipo || ' | ' || titulo || ' | ' || coalesce(detalle, 'sin detalle') || ' | ' || coalesce(turno_id::text, 'sin turno'))
+   from public.alertas where paciente_id = 'c9000000-0000-4000-8000-000000000005'),
+  array['dispositivo | Se vinculó un dispositivo nuevo a Cinco | sin detalle | sin turno'], 'el canje deja una alerta in-app de dispositivo');
+select is((select pg_catalog.count(*) from public.notificaciones where paciente_id = 'c9000000-0000-4000-8000-000000000005'), 0::bigint,
+  'el canje no genera avisos (push)');
+-- Tope de 10 canjes por link.
+set local role anon;
+select lives_ok($$ select public.portal_canjear_link((select tok from qa_tok where k = 'p10_link')) from pg_catalog.generate_series(1, 10) $$,
+  'un link se canjea 10 veces');
+select throws_ok($$ select public.portal_canjear_link((select tok from qa_tok where k = 'p10_link')) $$, '28000', 'acceso_invalido',
+  'el canje 11 del mismo link da 28000');
+reset role;
+select is(
+  (select pg_catalog.count(*) filter (where origen = 'dispositivo') || ' ' || pg_catalog.count(*) filter (where origen = 'dispositivo' and revocado is null)
+   from public.paciente_accesos where paciente_id = 'c9000000-0000-4000-8000-000000000010'),
+  '10 5', '10 dispositivos creados, 5 vigentes');
+select is((select pg_catalog.count(*) from public.alertas where paciente_id = 'c9000000-0000-4000-8000-000000000010' and tipo = 'dispositivo'),
+  10::bigint, 'una alerta por canje, ninguna por el rechazado');
+-- Reenviar crea un link más nuevo: el tope arranca de cero (los canjes viejos ocurrieron antes de su creación).
+update public.paciente_accesos set creado = creado - interval '1 minute' where paciente_id = 'c9000000-0000-4000-8000-000000000010';
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"a9000000-0000-4000-8000-00000000000a","role":"authenticated","aal":"aal1"}';
+insert into qa_r select 'reenvio10', public.reenviar_acceso('c9000000-0000-4000-8000-000000000010');
+reset role;
+set local role anon;
+select lives_ok($$ select public.portal_canjear_link((select v ->> 'token' from qa_r where k = 'reenvio10')) $$,
+  'después de reenviar, el link nuevo vuelve a canjear');
+select throws_ok($$ select public.portal_canjear_link((select tok from qa_tok where k = 'p10_link')) $$, '28000', 'acceso_invalido',
+  'el link viejo sigue rechazado');
+reset role;
 select is(
   (select public.portal_ver((select v ->> 'token' from qa_r where k = 'canje')) -> 'paciente' ->> 'apellido'),
   'Cinco', 'el token de dispositivo abre el portal');
@@ -402,8 +472,31 @@ set local role anon;
 select lives_ok($$ select public.portal_salir((select tok from qa_tok where k = 'lim')) $$, 'salir no cuenta: se puede salir al límite');
 reset role;
 
+select is((select pg_catalog.count(*) from interno.limites_portal l join qa_acc a on a.token_hash = l.token_hash
+           where a.k = 'lim' and l.escrituras = 20), 1::bigint, 'salir no sumó escrituras al token');
+
+-- ---------- 9b. Límite por paciente (40 por hora entre todos sus accesos; el canje cuenta) ----------
+set local role anon;
+select lives_ok($$ select public.portal_registrar_privacidad((select tok from qa_tok where k = 'p11_t1'), '2026-1') from pg_catalog.generate_series(1, 15) $$, 'token 1: 15 escrituras');
+select lives_ok($$ select public.portal_registrar_privacidad((select tok from qa_tok where k = 'p11_t2'), '2026-1') from pg_catalog.generate_series(1, 15) $$, 'token 2: 15 escrituras');
+select lives_ok($$ select public.portal_registrar_privacidad((select tok from qa_tok where k = 'p11_t3'), '2026-1') from pg_catalog.generate_series(1, 9) $$, 'token 3: 9 escrituras');
+select lives_ok($$ select public.portal_canjear_link((select tok from qa_tok where k = 'p11_link')) $$, 'el canje es la escritura 40 del paciente');
+select throws_ok($$ select public.portal_registrar_privacidad((select tok from qa_tok where k = 'p11_t3'), '2026-1') $$,
+  'P0001', 'limite_llamadas', 'la escritura 41 del paciente corta aunque el token tenga 9');
+select throws_ok($$ select public.portal_canjear_link((select tok from qa_tok where k = 'p11_link')) $$,
+  'P0001', 'limite_llamadas', 'el canje también queda cortado por el límite del paciente');
+select lives_ok($$ select public.portal_ver((select tok from qa_tok where k = 'p11_t3')) $$, 'leer sigue funcionando');
+reset role;
+select is((select escrituras from interno.limites_portal_paciente where paciente_id = 'c9000000-0000-4000-8000-000000000011'), 40,
+  'la ventana del paciente quedó en 40');
+select is(
+  (select pg_catalog.array_agg(l.escrituras order by a.k) from interno.limites_portal l join qa_acc a on a.token_hash = l.token_hash where a.k like 'p11_%'),
+  array[1, 15, 15, 9], 'cada token por debajo de 20 (link 1, t1 15, t2 15, t3 9)');
+
 -- ---------- 10. Salir ----------
 set local role anon;
+select lives_ok($$ select public.portal_cancelar((select tok from qa_tok where k = 'salir'), 'e9000000-0000-4000-8000-000000000006') $$,
+  'el dispositivo que va a salir cancela un turno (deja un evento con su acceso)');
 select lives_ok($$ select public.portal_salir((select tok from qa_tok where k = 'salir')) $$, 'salir de este dispositivo');
 select throws_ok($$ select public.portal_ver((select tok from qa_tok where k = 'salir')) $$, '28000', 'acceso_invalido', 'después de salir el token no sirve');
 select throws_ok($$ select public.portal_salir((select tok from qa_tok where k = 'salir')) $$, '28000', 'acceso_invalido', 'salir dos veces da 28000');
@@ -412,6 +505,8 @@ reset role;
 select is((select revocado from qa_acc where k = 'salir'), pg_catalog.now(), 'salir revoca ese acceso');
 select is((select pg_catalog.count(*) from public.suscripciones_push where endpoint = 'https://push.example/salir'), 0::bigint,
   'salir borra la suscripción de ese dispositivo');
+select is((select pg_catalog.count(*) from interno.limites_portal l join qa_acc a on a.token_hash = l.token_hash where a.k = 'salir' and l.escrituras = 1),
+  1::bigint, 'salir no cuenta: el token quedó con la única escritura de la cancelación');
 
 -- ---------- 11. Reenviar acceso ----------
 update public.paciente_accesos set ultimo_uso = pg_catalog.now() - interval '1 day' where paciente_id = 'c9000000-0000-4000-8000-000000000006';
@@ -486,7 +581,14 @@ reset role;
 insert into interno.limites_portal (token_hash, ventana, escrituras) values
   (extensions.digest('qa-ventana-vieja', 'sha256'), pg_catalog.now() - interval '2 hours', 5),
   (extensions.digest('qa-ventana-nueva', 'sha256'), pg_catalog.now() - interval '10 minutes', 5);
+insert into interno.limites_portal_paciente (paciente_id, ventana, escrituras) values
+  ('c9000000-0000-4000-8000-000000000002', pg_catalog.now() - interval '2 hours', 5),
+  ('c9000000-0000-4000-8000-000000000003', pg_catalog.now() - interval '10 minutes', 5);
 select interno.limpiar_accesos(pg_catalog.now());
+select is(
+  (select pg_catalog.array_agg(paciente_id::text order by paciente_id) from interno.limites_portal_paciente
+   where paciente_id in ('c9000000-0000-4000-8000-000000000002', 'c9000000-0000-4000-8000-000000000003')),
+  array['c9000000-0000-4000-8000-000000000003'], 'limpieza: borra solo las ventanas de paciente vencidas');
 select is(
   (select pg_catalog.array_agg(k || ' ' || case when revocado is null then 'vigente' when revocado = pg_catalog.now() then 'revocado hoy' else 'revocado antes' end order by k)
    from qa_acc where k like 'p9_%'),
@@ -501,6 +603,11 @@ select is(
   array[5], 'limpieza: borra solo las ventanas de límite vencidas');
 select is((select revocado from qa_acc where k = 'vencido180'), pg_catalog.now(), 'limpieza: revoca el dispositivo de 181 días');
 select interno.limpiar_accesos(pg_catalog.now() + interval '30 days');
+select is(
+  (select pg_catalog.array_agg(e.actor || ' ' || e.evento || ' ' || coalesce(e.acceso_id::text, 'null'))
+   from public.turnos_eventos e where e.turno_id = 'e9000000-0000-4000-8000-000000000006'),
+  array['paciente cancelado_paciente null'], 'el acceso revocado hace 30 días se borra y su evento queda con acceso_id null');
+select is((select pg_catalog.count(*) from qa_acc where k = 'salir'), 0::bigint, 'el acceso del que salió ya no existe');
 select is(
   (select pg_catalog.array_agg(k order by k) from qa_acc where k like 'p9_%'),
   array['p9_d100', 'p9_l10'], 'a los 30 días de revocados se borran (y el link de 10 días ya venció pero sigue hasta el próximo corte)');

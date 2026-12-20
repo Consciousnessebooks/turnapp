@@ -1,9 +1,9 @@
 # PROGRESO — TURNAPP
-Actualizado: 2026-12-20 (hora Argentina) — 2b-4 en curso: panel sobre el esquema nuevo
+Actualizado: 2026-12-20 (hora Argentina) — 2b-4 con puerta APROBADA; PR abierto
 Fase actual: 2b-4 — Panel y vitrina sobre el esquema nuevo (N-20; solo lectura)
 Rama de trabajo: claude/stoic-ride-yk4por (base: 18c368b)
-PR abierto: ninguno
-Último commit verificado: 43585d1 (después solo docs) — npm ci, lint, typecheck, 995 unit, build, size 159.33 kB, audit high 0, secretos OK, db reset, db lint sin resultados, test:db "Files=19, Tests=714, Result: PASS" (dos veces), réplica OK, tipos sin diff, e2e 234/234, gitleaks árbol y rango limpios, exit 0 (.verificacion/43585d1/)
+PR abierto: 2b-4 (ver Historial)
+Último commit verificado: 46bd3b1 — npm ci, lint, typecheck, 1034 unit, build, size 159.96 kB, audit high 0, secretos OK, db reset, db lint sin resultados, test:db "Files=19, Tests=714, Result: PASS" (dos veces), réplica OK, tipos sin diff, e2e 234/234, gitleaks árbol y rango limpios, exit 0 (.verificacion/46bd3b1/)
 ## Arranque (terminado 2026-11-16)
 - [x] 1. CLAUDE.md cargado; los 7 subagentes aparecen en la herramienta de agentes
 - [x] 2. `bash .claude/hooks/probar-guardia.sh` → "TODAS LAS PRUEBAS PASARON (118 casos)", exit 0. `git push origin main` real → "BLOQUEADO por .claude/hooks/guardia.sh: push a main prohibido"
@@ -47,10 +47,10 @@ PR abierto: ninguno
 ## Checklist de la fase
 - [x] 1. `src/services/panel.ts` lee `pacientes`, la serie vigente de `recurrencias` y `turnos` por instante; excluye conflictos descartados (e79a717)
 - [x] 2. Vitrina (`src/dev/`) con datos en la forma nueva, incluido un descartado
-- [ ] 3. Tests unitarios y e2e al esquema nuevo (qa-testing)
+- [x] 3. Tests unitarios y e2e al esquema nuevo (qa-testing)
 - [ ] 4. Verificación completa, puerta de revisión, PR y merge
 ## Próximo paso
-Paso 3: tests del panel sobre el esquema nuevo.
+Paso 4: CI del PR y merge.
 ## Esperando a Martín
 - M-23 (confirmar feriados 2027 antes del 25/1/2027; no frena la 2b-4). M-20 (renovar el token de solo lectura de Supabase; no frena la 2b, sí la 2d). M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
 ## Decisiones pendientes de Martín
@@ -60,6 +60,7 @@ Paso 3: tests del panel sobre el esquema nuevo.
 - La API REST `repos/.../environments` responde 403 desde el proxy de la sesión: no se puede leer qué entornos hay.
 - Un comando de Bash que mezcla un GET a `*.supabase.co` con un POST cualquiera lo bloquea la guarda: separar los comandos.
 ## Historial (una línea por sesión, la más nueva arriba)
+- 2026-12-20 — 2b-4: puerta APROBADA (revisor-codigo, qa-testing, frontend-ux) en 46bd3b1; PR abierto
 - 2026-12-20 — Fase 2b-3 mergeada (#19); sigue la 2b-4
 - 2026-12-20 — 2b-3: puerta APROBADA (5 revisores) en 43585d1; PR abierto, esperando CI y merge
 - 2026-12-19 — Fase 2b-2b mergeada (#18); empieza la 2b-3

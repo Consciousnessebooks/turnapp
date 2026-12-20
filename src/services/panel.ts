@@ -70,7 +70,12 @@ export function planDeSerie(fila: Fila): string | null {
   }
   if (tipo === 'semanas_del_mes') {
     const cantidad = Array.isArray(fila.semanas) ? fila.semanas.length : 0;
-    const claves: Record<number, string> = { 1: 'mensual', 2: 'quincenal', 4: 'semanal' };
+    const claves: Record<number, string> = {
+      1: 'mensual',
+      2: 'quincenal',
+      3: 'tres_por_mes',
+      4: 'semanal',
+    };
     return claves[cantidad] ?? null;
   }
   return null;

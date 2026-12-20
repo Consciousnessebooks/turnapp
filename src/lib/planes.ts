@@ -10,6 +10,7 @@ export interface Plan {
 
 const PLANES: Readonly<Record<string, Plan>> = {
   semanal: { etiqueta: '4 por mes', color: 'var(--plan-4)' },
+  tres_por_mes: { etiqueta: '3 por mes', color: 'var(--plan-3)' },
   quincenal: { etiqueta: '2 por mes', color: 'var(--plan-2)' },
   mensual: { etiqueta: '1 por mes', color: 'var(--plan-1)' },
   bimestral: { etiqueta: 'Cada 8 semanas', color: 'var(--plan-sin)' },

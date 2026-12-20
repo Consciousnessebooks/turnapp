@@ -219,8 +219,8 @@ begin
 end
 $$;
 
--- "Salir de este dispositivo" (§4.6): revoca ese acceso y sus suscripciones. No cuenta para el límite de escrituras:
--- salir siempre tiene que poder hacerse.
+-- "Salir de este dispositivo" (§4.6): revoca ese acceso y sus suscripciones. Escritura (con el lock del consultorio)
+-- que no cuenta para el límite: salir siempre tiene que poder hacerse.
 create function public.portal_salir(p_token text)
 returns void
 language plpgsql
@@ -230,7 +230,7 @@ as $$
 declare
   v_acceso record;
 begin
-  select * into v_acceso from interno.acceso_portal(p_token, false, pg_catalog.now());
+  select * into v_acceso from interno.acceso_portal(p_token, true, pg_catalog.now(), false);
   perform interno.revocar_accesos(v_acceso.o_profesional, v_acceso.o_paciente, v_acceso.o_acceso, pg_catalog.now());
 end
 $$;

@@ -29,11 +29,12 @@ drop function if exists interno.datos_portal(uuid, uuid, timestamptz);
 drop function if exists interno.limpiar_accesos(timestamptz);
 drop function if exists interno.canjear_link(text, timestamptz);
 drop function if exists interno.reenviar_acceso(uuid, uuid, timestamptz);
-drop function if exists interno.acceso_portal(text, boolean, timestamptz);
+drop function if exists interno.acceso_portal(text, boolean, timestamptz, boolean);
 drop function if exists interno.revocar_accesos(uuid, uuid, uuid, timestamptz);
-drop function if exists interno.controlar_limite_portal(bytea);
+drop function if exists interno.controlar_limite_portal(bytea, uuid);
 drop index if exists public.paciente_accesos_vigentes_idx;
 drop index if exists public.paciente_accesos_revocado_idx;
+drop table if exists interno.limites_portal_paciente;
 drop table if exists interno.limites_portal;
 drop table if exists interno.plataforma;
 

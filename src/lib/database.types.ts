@@ -543,11 +543,38 @@ isOneToOne: false
 "mover_turno":
 { Args: { "p_fecha": string,"p_hora": string,"p_turno_id": string }; Returns: Json
                            },
+"ping":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"portal_cancelar":
+{ Args: { "p_token": string,"p_turno_id": string }; Returns: Json
+                           },
+"portal_canjear_link":
+{ Args: { "p_token": string }; Returns: Json
+                           },
+"portal_editar_telefono":
+{ Args: { "p_telefono": string,"p_token": string }; Returns: Json
+                           },
+"portal_registrar_privacidad":
+{ Args: { "p_token": string,"p_version": string }; Returns: undefined
+                           },
+"portal_salir":
+{ Args: { "p_token": string }; Returns: undefined
+                           },
+"portal_ver":
+{ Args: { "p_token": string }; Returns: Json
+                           },
+"profesional_vista_portal":
+{ Args: { "p_paciente_id": string }; Returns: Json
+                           },
 "proponer_cambio_plan":
 { Args: { "p_desde"?: string,"p_nuevo_plan": Json,"p_paciente_id": string,"p_recurrencia_id"?: string }; Returns: Json
                            },
 "reactivar_paciente":
 { Args: { "p_paciente_id": string }; Returns: undefined
+                           },
+"reenviar_acceso":
+{ Args: { "p_paciente_id": string }; Returns: Json
                            },
 "resolver_conflicto":
 { Args: { "p_accion": string,"p_conflicto_id": string,"p_fecha"?: string,"p_hora"?: string }; Returns: Json

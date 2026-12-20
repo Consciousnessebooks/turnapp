@@ -71,13 +71,20 @@ controlar_esquema_nuevo() {
                  and to_regprocedure('public.resumen_mes(uuid, date)') is not null
                  and to_regprocedure('public.guardar_horario_atencion(jsonb)') is not null
                  and to_regprocedure('interno.feriados_todos(timestamptz, uuid[])') is not null)::text")" "true"
-  esperar "jobs del horizonte, de limpieza y de feriados programados una sola vez" \
+  esperar "portal del paciente, vista previa y ping instalados (Fase 2c-1)" \
+    "$(v "select (to_regprocedure('public.portal_ver(text)') is not null
+                 and to_regprocedure('public.portal_canjear_link(text)') is not null
+                 and to_regprocedure('public.reenviar_acceso(uuid)') is not null
+                 and to_regprocedure('public.ping()') is not null
+                 and to_regclass('interno.limites_portal') is not null)::text")" "true"
+  esperar "jobs del horizonte, de limpieza, de feriados y de accesos programados una sola vez" \
     "$(v "select count(*) from cron.job where jobname in ('generar-horizonte-agenda', 'limpiar-historial-cron',
-                                                        'feriados-diario')")" "3"
+                                                        'feriados-diario', 'limpiar-accesos-portal')")" "4"
 }
 
-# Rollback completo, del más nuevo al más viejo: 2b-3, 2b-2b, 2b-2 y 2b-1 (sacan funciones del esquema interno), después la 2a.
+# Rollback completo, del más nuevo al más viejo: 2c-1, 2b-3, 2b-2b, 2b-2 y 2b-1 (sacan funciones del esquema interno), después la 2a.
 rollback_completo() {
+  q -f supabase/rollback/20261220100000_portal.sql
   q -f supabase/rollback/20261219101100_feriados_resumen_horario.sql
   q -f supabase/rollback/20261219100800_cambio_plan.sql
   q -f supabase/rollback/20261219100300_operaciones_agenda.sql
@@ -95,11 +102,11 @@ drop extension if exists btree_gist;
 drop extension if exists pg_cron;
 -- Producción no tiene privilegios por defecto propios: EXECUTE de funciones para PUBLIC, como de fábrica.
 alter default privileges for role postgres grant execute on functions to public;
-delete from supabase_migrations.schema_migrations where version like '20261218%' or version like '20261219%';
+delete from supabase_migrations.schema_migrations where version like '20261218%' or version like '20261219%' or version like '20261220%';
 SQL
 esperar "public vacío antes del fixture" "$(v "select count(*) from pg_tables where schemaname = 'public'")" "0"
 esperar "sin migraciones de la Fase 2a ni de la 2b en el historial" \
-  "$(v "select count(*) from supabase_migrations.schema_migrations where version like '20261218%' or version like '20261219%'")" "0"
+  "$(v "select count(*) from supabase_migrations.schema_migrations where version like '20261218%' or version like '20261219%' or version like '20261220%'")" "0"
 
 etapa "3. Réplica de producción con datos de prueba"
 q -f supabase/fixtures/esquema-produccion.sql
@@ -120,7 +127,8 @@ controlar_esquema_nuevo
 etapa "5. Rollback"
 rollback_completo
 esperar "jobs de la 2b-1 desprogramados" \
-  "$(v "select count(*) from cron.job where jobname in ('generar-horizonte-agenda', 'limpiar-historial-cron', 'feriados-diario')")" "0"
+  "$(v "select count(*) from cron.job where jobname in ('generar-horizonte-agenda', 'limpiar-historial-cron', 'feriados-diario',
+                                                      'limpiar-accesos-portal')")" "0"
 esperar "public vuelve a tener las 11 tablas viejas" \
   "$(v "select count(*) from pg_tables where schemaname = 'public'")" "11"
 esperar "el esquema legado ya no existe" "$(v "select count(*) from pg_namespace where nspname = 'legado'")" "0"

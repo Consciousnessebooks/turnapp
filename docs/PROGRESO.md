@@ -1,9 +1,9 @@
 # PROGRESO — TURNAPP
-Actualizado: 2026-12-20 (hora Argentina) — 2b-4 con puerta APROBADA; PR abierto
-Fase actual: 2b-4 — Panel y vitrina sobre el esquema nuevo (N-20; solo lectura)
-Rama de trabajo: claude/stoic-ride-yk4por (base: 18c368b)
-PR abierto: 2b-4 (ver Historial)
-Último commit verificado: 46bd3b1 — npm ci, lint, typecheck, 1034 unit, build, size 159.96 kB, audit high 0, secretos OK, db reset, db lint sin resultados, test:db "Files=19, Tests=714, Result: PASS" (dos veces), réplica OK, tipos sin diff, e2e 234/234, gitleaks árbol y rango limpios, exit 0 (.verificacion/46bd3b1/)
+Actualizado: 2026-12-20 (hora Argentina) — 2c-1 con puerta APROBADA; PR abierto
+Fase actual: 2c-1 — Funciones del portal, vista previa del profesional y ping (§6.2, §6.8, N-26)
+Rama de trabajo: claude/stoic-ride-yk4por (base: 2e7f141)
+PR abierto: 2c-1 (ver Historial)
+Último commit verificado: 1009bfe — npm ci, lint, typecheck, 1034 unit, build, size 159.96 kB, audit high 0, secretos OK, db reset, db lint sin resultados, test:db "Files=20, Tests=917, Result: PASS" (dos veces), réplica OK, tipos sin diff, e2e 234/234, gitleaks árbol y rango limpios, exit 0 (.verificacion/1009bfe/)
 ## Arranque (terminado 2026-11-16)
 - [x] 1. CLAUDE.md cargado; los 7 subagentes aparecen en la herramienta de agentes
 - [x] 2. `bash .claude/hooks/probar-guardia.sh` → "TODAS LAS PRUEBAS PASARON (118 casos)", exit 0. `git push origin main` real → "BLOQUEADO por .claude/hooks/guardia.sh: push a main prohibido"
@@ -44,13 +44,16 @@ PR abierto: 2b-4 (ver Historial)
 - Cambio de plan (§3.7) con propuesta y opciones, resolver conflictos, borrar bloqueos, 646 asserts con concurrencia contra el job; 5 revisores APROBADO en segunda ronda; CI verde en 380e20c (run 50534559102). Sin efecto en producción hasta la 2d.
 ## Fase 2b-3 (mergeada 2026-12-20, #19 → 18c368b)
 - Feriados (datos con fuente, preguntas, modo automático), resumen del mes con aviso de cambios, horario de atención y huecos; 714 asserts; 5 revisores APROBADO; CI verde en 0aa104f (run 50561859276). Sin efecto en producción hasta la 2d.
+## Fase 2b-4 (mergeada 2026-12-20, #20)
+- Panel y vitrina sobre el esquema nuevo (solo lectura), 1034 unit; 3 revisores APROBADO; CI verde en 2b2d080 (run 50567455439).
 ## Checklist de la fase
-- [x] 1. `src/services/panel.ts` lee `pacientes`, la serie vigente de `recurrencias` y `turnos` por instante; excluye conflictos descartados (e79a717)
-- [x] 2. Vitrina (`src/dev/`) con datos en la forma nueva, incluido un descartado
-- [x] 3. Tests unitarios y e2e al esquema nuevo (qa-testing)
-- [ ] 4. Verificación completa, puerta de revisión, PR y merge
+- [x] 1. Accesos: creación del link al dar de alta y "Reenviar acceso" (revoca todo y suscripciones), `portal_canjear_link` (máx. 5 dispositivos, revocación por 180 días sin uso)
+- [x] 2. `portal_ver`, `portal_cancelar` (anticipación en el servidor, cobertura), `portal_editar_telefono` (alerta), `portal_registrar_privacidad`, `portal_salir`; rechazan token revocado, `ics`, paciente o profesional inactivo; excluyen descartados
+- [x] 3. Límites de escritura del portal (`interno.limites_portal`), `profesional_vista_portal`, `ping()` con `version_minima`
+- [x] 4. pgTAP: matriz de tokens, aislamiento entre pacientes y profesionales, anticipación, límites
+- [ ] 5. Verificación completa, puerta de revisión, PR y merge
 ## Próximo paso
-Paso 4: CI del PR y merge.
+Paso 5: CI del PR y merge.
 ## Esperando a Martín
 - M-23 (confirmar feriados 2027 antes del 25/1/2027; no frena la 2b-4). M-20 (renovar el token de solo lectura de Supabase; no frena la 2b, sí la 2d). M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
 ## Decisiones pendientes de Martín
@@ -60,6 +63,9 @@ Paso 4: CI del PR y merge.
 - La API REST `repos/.../environments` responde 403 desde el proxy de la sesión: no se puede leer qué entornos hay.
 - Un comando de Bash que mezcla un GET a `*.supabase.co` con un POST cualquiera lo bloquea la guarda: separar los comandos.
 ## Historial (una línea por sesión, la más nueva arriba)
+- 2026-12-20 — 2c-1: puerta APROBADA (5 revisores, dos rondas) en 1009bfe; PR abierto
+- 2026-12-20 — empieza la 2c, dividida en 2c-1 (portal) y 2c-2 (admin, avisos, vinculación, integración) (N-26)
+- 2026-12-20 — Fase 2c-1 con puerta APROBADA; PR abierto
 - 2026-12-20 — 2b-4: puerta APROBADA (revisor-codigo, qa-testing, frontend-ux) en 46bd3b1; PR abierto
 - 2026-12-20 — Fase 2b-3 mergeada (#19); sigue la 2b-4
 - 2026-12-20 — 2b-3: puerta APROBADA (5 revisores) en 43585d1; PR abierto, esperando CI y merge

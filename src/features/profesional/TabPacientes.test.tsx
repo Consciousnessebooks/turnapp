@@ -2,7 +2,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { clienteDelPanel, fijarAhora, montarPanel, PACIENTES } from '../../test/fixturesPanel';
+import {
+  clienteDelPanel,
+  fijarAhora,
+  montarPanel,
+  pacienteFicticio,
+  PACIENTES,
+} from '../../test/fixturesPanel';
 import { filtrarPacientes } from './TabPacientes';
 import type { PacientePanel } from '../../services/panel';
 
@@ -33,28 +39,28 @@ const filtroDia = () => screen.getByRole('combobox', { name: 'Día de la semana'
 // Dos pacientes más los martes (García ya es martes), para combinar día con búsqueda, plan y orden.
 const CON_MARTES = [
   ...PACIENTES,
-  {
+  pacienteFicticio({
     id: 'p6',
     apellido: 'Benítez',
     nombre: 'Laura',
-    frecuencia: 'semanal',
-    dia_semana: 2,
-    hora_turno: '16:00:00',
+    plan: 'semanal',
+    dia: 2,
+    hora: '16:00:00',
     honorario: 20000,
     activo: true,
     nombre_tutor: null,
-  },
-  {
+  }),
+  pacienteFicticio({
     id: 'p7',
     apellido: 'Gómez',
     nombre: 'Raúl',
-    frecuencia: 'mensual',
-    dia_semana: 2,
-    hora_turno: '17:00:00',
+    plan: 'mensual',
+    dia: 2,
+    hora: '17:00:00',
     honorario: 5000,
     activo: true,
     nombre_tutor: null,
-  },
+  }),
 ];
 
 describe('Pestaña Pacientes', () => {

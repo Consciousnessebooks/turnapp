@@ -3,7 +3,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MENSAJE_SIN_CONEXION } from './useCarga';
-import { clienteDelPanel, fijarAhora, montarPanel, PROF, TURNOS } from '../../test/fixturesPanel';
+import {
+  clienteDelPanel,
+  fechaDeTurno,
+  fijarAhora,
+  montarPanel,
+  PROF,
+  rangoAR,
+  turno,
+  TURNOS,
+} from '../../test/fixturesPanel';
 import { diferida, type Consulta, type RespuestaConsulta } from '../../test/clienteSupabaseFalso';
 
 // Pestaña Agenda (§4.5) con el reloj fijo en el martes 15/12/2026: semana del lunes 14 al
@@ -20,10 +29,7 @@ const ERROR_DATOS = 'No pudimos cargar tus datos. Revisá la conexión y volvé 
 const rangosDeTurnos = (consultas: readonly Consulta[]) =>
   consultas.filter((c) => c.tabla === 'turnos').map((c) => c.rangos);
 
-const semana = (desde: string, hasta: string) => [
-  ['gte', 'fecha', desde],
-  ['lte', 'fecha', hasta],
-];
+const semana = rangoAR;
 
 async function abrirAgenda(falso = clienteDelPanel()) {
   fijarAhora();
@@ -43,7 +49,10 @@ describe('Pestaña Agenda', () => {
       semana('2026-12-01', '2026-12-31'),
       semana('2026-12-14', '2026-12-20'),
     ]);
-    for (const c of falso.consultas) expect(c.filtros).toEqual([['profesional_id', PROF]]);
+    for (const c of falso.consultas) {
+      const extra = c.tabla === 'turnos_eventos' ? [['evento', 'conflicto_descartado']] : [];
+      expect(c.filtros).toEqual([['profesional_id', PROF], ...extra]);
+    }
   });
 
   it('tira de 7 días con aria-label de fecha larga, "hoy" y "con turnos"; aria-pressed en el elegido', async () => {
@@ -136,17 +145,7 @@ describe('Pestaña Agenda', () => {
   });
 
   it('cruza el año: la semana del 28/12 al 03/01 pide el rango con los dos años', async () => {
-    const turnos = [
-      ...TURNOS,
-      {
-        id: 't9',
-        paciente_id: 'p1',
-        fecha: '2027-01-02',
-        hora_inicio: '10:00:00',
-        honorario: 8500,
-        estado: 'confirmado',
-      },
-    ];
+    const turnos = [...TURNOS, turno('t9', 'p1', '2027-01-02', '10:00', 8500, 'confirmado')];
     const { falso } = await abrirAgenda(clienteDelPanel({ turnos }));
     await userEvent.click(screen.getByRole('button', { name: 'Semana siguiente' }));
     await userEvent.click(screen.getByRole('button', { name: 'Semana siguiente' }));
@@ -165,7 +164,7 @@ describe('Pestaña Agenda', () => {
     // Cola: mes, semana del 14 y semana del 21 (demorada). Después, la función de la fixture.
     falso.responder('turnos', { data: [...TURNOS], error: null });
     falso.responder('turnos', {
-      data: TURNOS.filter((t) => t.fecha === '2026-12-15'),
+      data: TURNOS.filter((t) => fechaDeTurno(t) === '2026-12-15'),
       error: null,
     });
     falso.responder('turnos', semanaSiguiente.promesa);
@@ -184,16 +183,7 @@ describe('Pestaña Agenda', () => {
     // Llega tarde la semana del 21 con un turno el 14 (dato de otra consulta): se descarta.
     await act(async () => {
       semanaSiguiente.resolver({
-        data: [
-          {
-            id: 'x',
-            paciente_id: 'p5',
-            fecha: '2026-12-14',
-            hora_inicio: '12:00:00',
-            honorario: 7000,
-            estado: 'confirmado',
-          },
-        ],
+        data: [turno('x', 'p5', '2026-12-14', '12:00', 7000, 'confirmado')],
         error: null,
       });
       await semanaSiguiente.promesa;

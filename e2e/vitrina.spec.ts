@@ -109,6 +109,10 @@ test.describe('vitrina (build con TURNAPP_VITRINA=1)', () => {
     await abrir(page, '/vitrina/panel/hoy');
     await expect(page.getByRole('heading', { level: 1, name: /Buen día/ })).toBeVisible();
     await expect(page.getByText('Acosta, Lucía').first()).toBeVisible();
+    // El turno de Carrizo de hoy a las 17:00 es un conflicto descartado: no es un turno ni una
+    // cancelación (N-23). Solo cuenta el cancelado real de Benítez.
+    await expect(page.getByText('Carrizo, Martina')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Cancelados\s?:\s1$/ })).toBeVisible();
     await sinDesborde(page);
     await sinViolacionesGraves(page, 'panel/hoy de la vitrina');
   });

@@ -10,7 +10,13 @@ describe('resolverRol', () => {
     falso.responder('super_admin', { data: { user_id: USER }, error: null });
     await expect(resolverRol(falso.cliente, USER)).resolves.toEqual({ tipo: 'admin' });
     expect(falso.consultas).toEqual([
-      { tabla: 'super_admin', columnas: 'user_id', filtros: [['user_id', USER]], rangos: [] },
+      {
+        tabla: 'super_admin',
+        columnas: 'user_id',
+        filtros: [['user_id', USER]],
+        rangos: [],
+        en: [],
+      },
     ]);
   });
 
@@ -27,6 +33,7 @@ describe('resolverRol', () => {
       columnas: 'id',
       filtros: [['user_id', USER]],
       rangos: [],
+      en: [],
     });
   });
 

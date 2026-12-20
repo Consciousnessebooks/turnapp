@@ -7,7 +7,16 @@ import { useParams } from 'react-router';
 import type { TabPanel } from '../../app/rutas';
 import { renderEnRuta, sesionFalsa } from '../../test/renderConSesion';
 import { PanelProfesional } from './PanelProfesional';
-import { clienteDelPanel, fijarAhora, montarPanel, PROF, TURNOS } from '../../test/fixturesPanel';
+import {
+  clienteDelPanel,
+  fechaDeTurno,
+  fijarAhora,
+  montarPanel,
+  PROF,
+  rangoAR,
+  turno,
+  TURNOS,
+} from '../../test/fixturesPanel';
 import { MSG_SIN_CLIENTE } from './ContenidoTab';
 import { MENSAJE_SIN_CONEXION } from './useCarga';
 
@@ -170,13 +179,16 @@ describe('Pestaña Hoy', () => {
     await esperarHoy();
     expect(falso.consultas.map((c) => [c.tabla, c.filtros, c.rangos])).toEqual([
       ['pacientes', [['profesional_id', PROF]], []],
+      ['recurrencias', [['profesional_id', PROF]], []],
+      ['turnos', [['profesional_id', PROF]], rangoAR('2026-12-01', '2026-12-31')],
+      // Hay cancelados en el mes: pregunta cuáles fueron conflictos descartados.
       [
-        'turnos',
-        [['profesional_id', PROF]],
+        'turnos_eventos',
         [
-          ['gte', 'fecha', '2026-12-01'],
-          ['lte', 'fecha', '2026-12-31'],
+          ['profesional_id', PROF],
+          ['evento', 'conflicto_descartado'],
         ],
+        [],
       ],
     ]);
   });
@@ -239,7 +251,7 @@ describe('Pestaña Hoy', () => {
 
   it('sin turnos hoy: "No tenés turnos hoy" y "0 turnos hoy"', async () => {
     fijarAhora();
-    const soloOtrosDias = TURNOS.filter((t) => t.fecha !== '2026-12-15');
+    const soloOtrosDias = TURNOS.filter((t) => fechaDeTurno(t) !== '2026-12-15');
     montarPanel('hoy', clienteDelPanel({ turnos: soloOtrosDias }).cliente);
     await esperarHoy();
     expect(screen.getByText('No tenés turnos hoy')).toBeTruthy();
@@ -256,6 +268,22 @@ describe('Pestaña Hoy', () => {
     expect(screen.getByRole('button', { name: 'Turnos hoy: 0' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Cancelados: 1' })).toBeTruthy();
     expect(screen.getByRole('button', { name: nombre('Total del mes: $ 0') })).toBeTruthy();
+  });
+
+  it('un conflicto descartado no cuenta como cancelado ni aparece en la lista', async () => {
+    fijarAhora();
+    const turnos = [
+      ...TURNOS,
+      turno('t8', 'p5', '2026-12-15', '17:00', 7000, 'cancelado_profesional'),
+    ];
+    const falso = clienteDelPanel({ turnos, descartados: ['t8'] });
+    montarPanel('hoy', falso.cliente);
+    await esperarHoy();
+    expect(screen.getByRole('button', { name: 'Turnos hoy: 2' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Cancelados: 2' })).toBeTruthy();
+    expect(screen.queryByText(/Núñez/)).toBeNull();
+    const eventos = falso.consultas.filter((c) => c.tabla === 'turnos_eventos');
+    expect(eventos.at(-1)?.en).toEqual([['turno_id', ['t3', 't5', 't8']]]);
   });
 
   it('"1 turno hoy" en singular', async () => {

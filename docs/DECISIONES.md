@@ -91,7 +91,7 @@ _(agregá acá, la más nueva arriba)_
   - Las lecturas (`portal_ver`, vista previa) ya no toman el lock del consultorio; solo las escrituras y `portal_salir`.
   - El primer select del acceso filtra revocados.
   - `portal_cancelar` responde `turno_no_confirmado` también para un turno pasado (sin el detalle de `turno_pasado` del profesional).
-  - Riesgo aceptado: la limpieza diaria no toma el lock del consultorio; un choque con un reenvío a las 07:00 UTC aborta una de las dos y el job reintenta al día siguiente. Los dispositivos de la vinculación inversa (2c-2) van a contar para el tope del link vigente.
+  - Riesgo aceptado: la limpieza diaria no toma el lock del consultorio; un choque con un reenvío a las 07:00 UTC aborta una de las dos y el job reintenta al día siguiente. Los dispositivos de la vinculación inversa (2c-2) van a contar para el tope del link vigente (decidir y testear en la 2c-2). `interno.limites_portal_paciente` usa FK simple a `pacientes(id)` (tabla interna sin acceso desde la API; `id` es único). Falta un test de dos canjes concurrentes contra el tope de 5 (2c-2).
 
 ### N-26 · 2026-12-20 · Fase 2c dividida en dos sub-PRs
 - **Por qué:** las funciones de §6.2, §6.8 y §8 juntas superan las ~1500 líneas por PR (regla 3).

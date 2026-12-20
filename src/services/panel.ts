@@ -147,7 +147,9 @@ export async function cargarPacientes(
       .select(
         'paciente_id, tipo, dia_semana, hora_local, intervalo_semanas, semanas, vigente_desde, vigente_hasta',
       )
-      .eq('profesional_id', profesionalId),
+      .eq('profesional_id', profesionalId)
+      // Solo las que no terminaron antes de hoy: el historial no viaja (tope de filas de PostgREST).
+      .or(`vigente_hasta.is.null,vigente_hasta.gte.${hoy}`),
   ]);
   if (pacientes.error || series.error) throw new ErrorDatosPanel();
   const vigentes = seriesVigentes(series.data, hoy);
@@ -168,13 +170,13 @@ export async function cargarTurnos(
   pacientes: readonly PacientePanel[],
 ): Promise<TurnoPanel[]> {
   const desde = instanteEnZona(rango.desde, '00:00');
-  const hasta = new Date(instanteEnZona(sumarDias(rango.hasta, 1), '00:00').getTime() - 1);
+  const hasta = instanteEnZona(sumarDias(rango.hasta, 1), '00:00');
   const { data, error } = await cliente
     .from('turnos')
     .select('id, paciente_id, inicio, honorario, estado')
     .eq('profesional_id', profesionalId)
     .gte('inicio', desde.toISOString())
-    .lte('inicio', hasta.toISOString());
+    .lt('inicio', hasta.toISOString());
   if (error) throw new ErrorDatosPanel();
   const filas = data as Fila[];
   const cancelados = filas

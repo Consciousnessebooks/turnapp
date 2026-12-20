@@ -26,8 +26,14 @@ export function TarjetaPaciente({ paciente }: { paciente: PacientePanel }) {
         <span className={styles.nombre}>{nombreCompleto(paciente.apellido, paciente.nombre)}</span>
         <span className={styles.detalle}>
           <span className={styles.hora}>
-            <span className={styles.capital}>{nombreDeDia(paciente.diaSemana)}</span>{' '}
-            {paciente.hora}
+            {paciente.diaSemana < 0 ? (
+              'Sin día fijo'
+            ) : (
+              <>
+                <span className={styles.capital}>{nombreDeDia(paciente.diaSemana)}</span>{' '}
+                {paciente.hora}
+              </>
+            )}
           </span>
           <Badge color={plan.color}>{plan.etiqueta}</Badge>
           {paciente.conTutor ? <Badge color="var(--warning)">Tutor</Badge> : null}

@@ -53,7 +53,9 @@ export function DetalleHoy({ detalle, datos, onClose }: Props) {
                 <span>
                   <span className={styles.itemNombre}>{nombreCompleto(p.apellido, p.nombre)}</span>
                   <span className={styles.itemDetalle}>
-                    {`${planDe(p.frecuencia).etiqueta} · ${nombreDeDia(p.diaSemana)} ${p.hora}`}
+                    {[planDe(p.frecuencia).etiqueta, `${nombreDeDia(p.diaSemana)} ${p.hora}`.trim()]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </span>
                 </span>
                 <span className={styles.itemMonto}>{formatearARS(p.honorario)}</span>

@@ -25,7 +25,7 @@ export function usePanelDatos(cliente: SupabaseClient | null, profesionalId: str
   const clave = cliente ? `${profesionalId}|${hoy}` : null;
   return useCarga<DatosDelMes>(clave, async () => {
     if (!cliente) throw new Error('sin cliente');
-    const pacientes = await cargarPacientes(cliente, profesionalId);
+    const pacientes = await cargarPacientes(cliente, profesionalId, hoy);
     const turnos = await cargarTurnos(cliente, profesionalId, rangoDelMes(hoy), pacientes);
     return { hoy, pacientes, turnos };
   });

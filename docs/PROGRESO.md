@@ -1,9 +1,9 @@
 # PROGRESO — TURNAPP
-Actualizado: 2026-12-20 (hora Argentina) — 2b-3 con puerta APROBADA; PR abierto
-Fase actual: 2b-3 — Feriados, resumen del mes y horario de atención (§3.8, §3.11, §3.12; pendientes de N-23)
-Rama de trabajo: claude/stoic-ride-yk4por (base: 342934b)
-PR abierto: 2b-3 (ver Historial)
-Último commit verificado: 43585d1 (después solo docs) — npm ci, lint, typecheck, 995 unit, build, size 159.33 kB, audit high 0, secretos OK, db reset, db lint sin resultados, test:db "Files=19, Tests=714, Result: PASS" (dos veces), réplica OK, tipos sin diff, e2e 234/234, gitleaks árbol y rango limpios, exit 0 (.verificacion/43585d1/)
+Actualizado: 2026-12-20 (hora Argentina) — 2b-4 con puerta APROBADA; PR abierto
+Fase actual: 2b-4 — Panel y vitrina sobre el esquema nuevo (N-20; solo lectura)
+Rama de trabajo: claude/stoic-ride-yk4por (base: 18c368b)
+PR abierto: 2b-4 (ver Historial)
+Último commit verificado: 46bd3b1 — npm ci, lint, typecheck, 1034 unit, build, size 159.96 kB, audit high 0, secretos OK, db reset, db lint sin resultados, test:db "Files=19, Tests=714, Result: PASS" (dos veces), réplica OK, tipos sin diff, e2e 234/234, gitleaks árbol y rango limpios, exit 0 (.verificacion/46bd3b1/)
 ## Arranque (terminado 2026-11-16)
 - [x] 1. CLAUDE.md cargado; los 7 subagentes aparecen en la herramienta de agentes
 - [x] 2. `bash .claude/hooks/probar-guardia.sh` → "TODAS LAS PRUEBAS PASARON (118 casos)", exit 0. `git push origin main` real → "BLOQUEADO por .claude/hooks/guardia.sh: push a main prohibido"
@@ -42,17 +42,17 @@ PR abierto: 2b-3 (ver Historial)
 - Operaciones de agenda (alta/baja/reactivar, extra, mover, cancelar, asistencia, honorario, bloqueos con avisos, cuotas, zona horaria), 517 asserts; 4 revisores APROBADO en segunda ronda; CI verde en 7a28224 (run 50506263723). Sin efecto en producción hasta la 2d.
 ## Fase 2b-2b (mergeada 2026-12-19, #18 → 342934b)
 - Cambio de plan (§3.7) con propuesta y opciones, resolver conflictos, borrar bloqueos, 646 asserts con concurrencia contra el job; 5 revisores APROBADO en segunda ronda; CI verde en 380e20c (run 50534559102). Sin efecto en producción hasta la 2d.
+## Fase 2b-3 (mergeada 2026-12-20, #19 → 18c368b)
+- Feriados (datos con fuente, preguntas, modo automático), resumen del mes con aviso de cambios, horario de atención y huecos; 714 asserts; 5 revisores APROBADO; CI verde en 0aa104f (run 50561859276). Sin efecto en producción hasta la 2d.
 ## Checklist de la fase
-- [x] 1. Feriados oficiales 2026-2027 verificados en argentina.gob.ar (URL, fecha y decretos en DECISIONES) y cargados por migración
-- [x] 2. Preguntas de feriado (14, 7 y 1 día antes), "Atiendo"/"No atiendo", modo automático, `no_laborable` opcional, job diario y alerta de feriados faltantes
-- [x] 3. `resumen_mes(paciente, mes)` (§3.11) y aviso de cambios si el resumen ya salió (pendiente de N-23)
-- [x] 4. Horario de atención (§3.12) reconciliado con `dias_atencion`/`hora_inicio`/`hora_fin`; huecos sugeridos dentro del horario y en otros días
-- [x] 5. Backtesting de feriados en los tres modos con puentes, invariantes del resumen; tests 005/006 con referencia fija
-- [ ] 6. Verificación completa, puerta de revisión, PR y merge
+- [x] 1. `src/services/panel.ts` lee `pacientes`, la serie vigente de `recurrencias` y `turnos` por instante; excluye conflictos descartados (e79a717)
+- [x] 2. Vitrina (`src/dev/`) con datos en la forma nueva, incluido un descartado
+- [x] 3. Tests unitarios y e2e al esquema nuevo (qa-testing)
+- [ ] 4. Verificación completa, puerta de revisión, PR y merge
 ## Próximo paso
-Paso 1: verificar los feriados en la fuente oficial.
+Paso 4: CI del PR y merge.
 ## Esperando a Martín
-- M-20 (renovar el token de solo lectura de Supabase; no frena la 2b, sí la 2d). M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
+- M-23 (confirmar feriados 2027 antes del 25/1/2027; no frena la 2b-4). M-20 (renovar el token de solo lectura de Supabase; no frena la 2b, sí la 2d). M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
 ## Decisiones pendientes de Martín
 - Profesional piloto (se pregunta en la Puerta del piloto, M-16)
 ## Problemas conocidos e intentos fallidos
@@ -60,6 +60,8 @@ Paso 1: verificar los feriados en la fuente oficial.
 - La API REST `repos/.../environments` responde 403 desde el proxy de la sesión: no se puede leer qué entornos hay.
 - Un comando de Bash que mezcla un GET a `*.supabase.co` con un POST cualquiera lo bloquea la guarda: separar los comandos.
 ## Historial (una línea por sesión, la más nueva arriba)
+- 2026-12-20 — 2b-4: puerta APROBADA (revisor-codigo, qa-testing, frontend-ux) en 46bd3b1; PR abierto
+- 2026-12-20 — Fase 2b-3 mergeada (#19); sigue la 2b-4
 - 2026-12-20 — 2b-3: puerta APROBADA (5 revisores) en 43585d1; PR abierto, esperando CI y merge
 - 2026-12-19 — Fase 2b-2b mergeada (#18); empieza la 2b-3
 - 2026-12-19 — Fase 2b-2 mergeada (#17); empieza la 2b-2b

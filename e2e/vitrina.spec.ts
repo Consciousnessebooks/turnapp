@@ -109,6 +109,10 @@ test.describe('vitrina (build con TURNAPP_VITRINA=1)', () => {
     await abrir(page, '/vitrina/panel/hoy');
     await expect(page.getByRole('heading', { level: 1, name: /Buen día/ })).toBeVisible();
     await expect(page.getByText('Acosta, Lucía').first()).toBeVisible();
+    // El turno de Carrizo de hoy a las 17:00 es un conflicto descartado: no es un turno ni una
+    // cancelación (N-23). Solo cuenta el cancelado real de Benítez.
+    await expect(page.getByText('Carrizo, Martina')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Cancelados\s?:\s1$/ })).toBeVisible();
     await sinDesborde(page);
     await sinViolacionesGraves(page, 'panel/hoy de la vitrina');
   });
@@ -121,8 +125,15 @@ test.describe('vitrina (build con TURNAPP_VITRINA=1)', () => {
     await expect(page.getByRole('complementary', { name: 'Vista previa' })).toContainText(BANNER);
     await expect(page.getByRole('heading', { level: 1, name: 'Pacientes' })).toBeVisible();
     await expect(page.getByRole('status').filter({ hasText: 'pacientes' })).toHaveText(
-      '5 pacientes',
+      '7 pacientes',
     );
+    // Ferreyra (cada 3 semanas, sin equivalente) y Gutiérrez (sin serie).
+    const todos = page.getByRole('main').getByRole('listitem');
+    await expect(todos.filter({ hasText: 'Ferreyra' })).toContainText('sábado 13:00');
+    await expect(todos.filter({ hasText: 'Ferreyra' })).toContainText('Sin plan');
+    await expect(todos.filter({ hasText: 'Gutiérrez' })).toContainText('Sin día fijo');
+    await expect(todos.filter({ hasText: 'Gutiérrez' })).toContainText('Sin plan');
+    await expect(todos.filter({ hasText: 'Gutiérrez' })).not.toContainText(/\d{2}:\d{2}/);
     const dia = page.getByRole('combobox', { name: 'Día de la semana' });
     await dia.selectOption({ label: 'Viernes' });
     await expect(page.getByRole('status').filter({ hasText: 'pacientes' })).toHaveText(
@@ -137,8 +148,13 @@ test.describe('vitrina (build con TURNAPP_VITRINA=1)', () => {
     await sinViolacionesGraves(page, 'pacientes filtrados por día en la vitrina');
     await dia.selectOption({ label: 'Lunes' });
     await expect(page.getByText('Ningún paciente coincide con los filtros')).toBeVisible();
+    await dia.selectOption({ label: 'Sábado' });
+    // Domínguez (semanal) y Ferreyra (cada 3 semanas); Gutiérrez, sin día fijo, no entra.
+    await expect(lista).toHaveCount(2);
+    await expect(lista.filter({ hasText: 'Ferreyra' })).toHaveCount(1);
+    await expect(lista.filter({ hasText: 'Domínguez' })).toHaveCount(1);
     await dia.selectOption({ label: 'Todos los días' });
-    await expect(lista).toHaveCount(5);
+    await expect(lista).toHaveCount(7);
   });
 
   test('panel: pestañas, "Configuración" y "Volver al panel" no salen de /vitrina/', async ({

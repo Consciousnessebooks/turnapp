@@ -1,5 +1,5 @@
 // Doble de `SupabaseClient` para tests unitarios (solo tests: nada de producción lo importa).
-// Sin red: cada consulta `from(tabla).select().eq()...` devuelve lo que el test programó con
+// Sin red: cada consulta `from(tabla).select().eq().in().or()...` devuelve lo que el test programó con
 // `responder` (cola) o `responderCon` (función de la consulta), tanto con `.maybeSingle()` como
 // esperando la consulta directo (`await from().select().eq().gte().lte()`, como supabase-js).
 // `auth.onAuthStateChange` guarda el oyente para que el test emita eventos con `emitir`.
@@ -19,8 +19,12 @@ export interface Consulta {
   columnas: string | undefined;
   /** Filtros `.eq(columna, valor)` en orden. */
   filtros: [string, unknown][];
-  /** Filtros de rango `.gte()` / `.lte()` en orden. */
-  rangos: ['gte' | 'lte', string, unknown][];
+  /** Filtros de rango `.gte()` / `.lt()` / `.lte()` en orden. */
+  rangos: ['gte' | 'lt' | 'lte', string, unknown][];
+  /** Filtros `.in(columna, valores)` en orden. */
+  en: [string, unknown[]][];
+  /** Expresiones `.or(expresion)` en orden, tal cual llegan a PostgREST. */
+  o: string[];
 }
 
 type Oyente = (evento: EventoAuth, sesion: { user: { id: string } } | null) => void;
@@ -78,7 +82,14 @@ export function crearClienteFalso() {
   };
 
   function from(tabla: string) {
-    const consulta: Consulta = { tabla, columnas: undefined, filtros: [], rangos: [] };
+    const consulta: Consulta = {
+      tabla,
+      columnas: undefined,
+      filtros: [],
+      rangos: [],
+      en: [],
+      o: [],
+    };
     consultas.push(consulta);
     const resolver = (): Promise<RespuestaConsulta> => {
       const siguiente = respuestas.get(tabla)?.shift();
@@ -99,8 +110,20 @@ export function crearClienteFalso() {
         consulta.rangos.push(['gte', columna, valor]);
         return constructor;
       },
+      lt(columna: string, valor: unknown) {
+        consulta.rangos.push(['lt', columna, valor]);
+        return constructor;
+      },
+      or(expresion: string) {
+        consulta.o.push(expresion);
+        return constructor;
+      },
       lte(columna: string, valor: unknown) {
         consulta.rangos.push(['lte', columna, valor]);
+        return constructor;
+      },
+      in(columna: string, valores: readonly unknown[]) {
+        consulta.en.push([columna, [...valores]]);
         return constructor;
       },
       maybeSingle(): Promise<RespuestaConsulta> {

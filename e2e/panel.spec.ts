@@ -177,11 +177,14 @@ test('Agenda: semana siguiente y anterior piden el rango nuevo de la semana', as
   await expect(page.getByText('14 al 20 de diciembre', { exact: true })).toBeVisible();
 
   const siguiente = page.waitForRequest(
-    (r) => r.url().includes('/rest/v1/turnos') && r.url().includes('fecha=gte.2026-12-21'),
+    (r) => r.url().includes('/rest/v1/turnos') && r.url().includes('inicio=gte.2026-12-21T03'),
   );
   await page.getByRole('button', { name: 'Semana siguiente' }).click();
   const url = new URL((await siguiente).url());
-  expect(url.searchParams.getAll('fecha')).toEqual(['gte.2026-12-21', 'lte.2026-12-27']);
+  expect(url.searchParams.getAll('inicio')).toEqual([
+    'gte.2026-12-21T03:00:00.000Z',
+    'lt.2026-12-28T03:00:00.000Z',
+  ]);
   // El fixture devuelve el mes completo: igual se muestra solo el día elegido.
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(
     'lunes 21 de diciembre · 0 turnos',
@@ -193,7 +196,7 @@ test('Agenda: semana siguiente y anterior piden el rango nuevo de la semana', as
   );
 
   const anterior = page.waitForRequest(
-    (r) => r.url().includes('/rest/v1/turnos') && r.url().includes('fecha=gte.2026-12-07'),
+    (r) => r.url().includes('/rest/v1/turnos') && r.url().includes('inicio=gte.2026-12-07T03'),
   );
   await page.getByRole('button', { name: 'Semana anterior' }).click();
   await page.getByRole('button', { name: 'Semana anterior' }).click();
@@ -235,7 +238,7 @@ test('sin conexión: la semana nueva muestra "Estás sin conexión" y carga sola
   await sinDesborde(page);
 
   const recuperacion = page.waitForResponse(
-    (r) => r.url().includes('/rest/v1/turnos') && r.url().includes('fecha=gte.2026-12-21'),
+    (r) => r.url().includes('/rest/v1/turnos') && r.url().includes('inicio=gte.2026-12-21T03'),
   );
   await corte.volverLaRed();
   // Sin tocar "Volver a intentar": el evento online dispara el pedido.
@@ -320,7 +323,7 @@ test.describe('objetivos táctiles en 360 px', () => {
     await page.getByRole('button', { name: 'Semana siguiente' }).click();
     await esperarAlertaAdelantandoReloj(page, 'Estás sin conexión');
     expect(await chicos(page)).toEqual([]);
-    const recuperacion = page.waitForResponse((r) => r.url().includes('fecha=gte.2026-12-21'));
+    const recuperacion = page.waitForResponse((r) => r.url().includes('inicio=gte.2026-12-21T03'));
     await corte.volverLaRed();
     await recuperacion;
     await expect(page.getByText('Sin turnos este día')).toBeVisible();
@@ -364,27 +367,45 @@ test('a Supabase solo van lecturas de las columnas permitidas, filtradas por el 
       '/rest/v1/super_admin',
       '/rest/v1/profesionales',
       '/rest/v1/pacientes',
+      '/rest/v1/recurrencias',
       '/rest/v1/turnos',
+      '/rest/v1/turnos_eventos',
     ]),
   );
   for (const pedido of datos) {
     const url = new URL(pedido.url());
     expect(url.origin).toBe('https://hszobstcatbyzijbdnpv.supabase.co');
     const tabla = url.pathname.replace('/rest/v1/', '');
-    if (tabla === 'pacientes' || tabla === 'turnos') {
-      expect(url.searchParams.get('select'), tabla).toBe(COLUMNAS[tabla]);
+    if (Object.hasOwn(COLUMNAS, tabla)) {
+      expect(url.searchParams.get('select'), tabla).toBe(COLUMNAS[tabla as keyof typeof COLUMNAS]);
       expect(url.searchParams.get('profesional_id'), tabla).toBe(`eq.${PROFESIONAL}`);
     }
-    expect(url.search).not.toMatch(/nota|token|suscrip/i);
+    expect(url.search).not.toMatch(/nota|token|suscrip|celular|email|telefono/i);
+    if (tabla === 'recurrencias') {
+      // Solo las series que no terminaron antes de hoy (15/12/2026).
+      expect(url.searchParams.get('or')).toBe(
+        '(vigente_hasta.is.null,vigente_hasta.gte.2026-12-15)',
+      );
+    }
   }
   // Mes en curso y semana actual.
   const rangos = datos
     .filter((p) => p.url().includes('/rest/v1/turnos'))
-    .map((p) => new URL(p.url()).searchParams.getAll('fecha'));
+    .filter((p) => !p.url().includes('/rest/v1/turnos_eventos'))
+    .map((p) => new URL(p.url()).searchParams.getAll('inicio'));
+  // Desde las 00:00 de Argentina (UTC-3) hasta antes de las 00:00 del día siguiente al último.
   expect(rangos).toEqual([
-    ['gte.2026-12-01', 'lte.2026-12-31'],
-    ['gte.2026-12-14', 'lte.2026-12-20'],
+    ['gte.2026-12-01T03:00:00.000Z', 'lt.2027-01-01T03:00:00.000Z'],
+    ['gte.2026-12-14T03:00:00.000Z', 'lt.2026-12-21T03:00:00.000Z'],
   ]);
+  // Los conflictos descartados se buscan solo entre los cancelados (t3), con su evento.
+  const eventos = datos.filter((p) => p.url().includes('/rest/v1/turnos_eventos'));
+  expect(eventos.length).toBeGreaterThan(0);
+  for (const p of eventos) {
+    const url = new URL(p.url());
+    expect(url.searchParams.get('evento')).toBe('eq.conflicto_descartado');
+    expect(url.searchParams.get('turno_id')).toBe('in.(t3)');
+  }
 });
 
 test.describe('zoom al 200 % en 360 px', () => {

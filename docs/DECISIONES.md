@@ -86,7 +86,7 @@ _(agregá acá, la más nueva arriba)_
 - **Arreglos de la puerta de la 2c-2:**
   - Reasignar un endpoint solo entre pacientes del mismo profesional (madre con dos hijos en un celular). Si es del profesional o de otro consultorio, no se toca y responde `22023 endpoint_en_uso`, para que el portal diga que en ese celular los avisos ya los recibe otra cuenta (producto-negocio y auditor-seguridad). Un dispositivo con varios dueños queda en el backlog (v1.1).
   - Hosts de avisos con etiquetas DNS válidas.
-  - `turnos_proximos_7_dias` excluye descartados.
+  - `turnos_proximos_7_dias` ya los excluye: cuenta solo `confirmado` y un descartado siempre es `cancelado_profesional`.
 - **Para la 2d y las Fases 3, 5 y 6 (arquitecto-supabase, auditor-seguridad):**
   - El worker de la cola revalida `profesionales.activo` y `suscripciones_push.activa` justo antes de enviar (suspender no frena un aviso ya en `enviando`); reclama y suelta en transacción corta, sin bloquear notificación y suscripción a la vez (o en el orden suscripción → notificación), para no chocar con suspender y confirmar recepción.
   - enviar-push repite la validación de hosts y no sigue redirecciones.

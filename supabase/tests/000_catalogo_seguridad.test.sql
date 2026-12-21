@@ -163,7 +163,11 @@ select set_eq(
         'guardar_horario_atencion', 'sugerir_huecos', 'responder_feriado', 'resumen_mes',
         -- 2c-1: el portal (también lo llama una sesión iniciada), la vista previa, reenviar acceso y ping.
         'portal_ver', 'portal_canjear_link', 'portal_cancelar', 'portal_editar_telefono', 'portal_registrar_privacidad',
-        'portal_salir', 'profesional_vista_portal', 'reenviar_acceso', 'ping'],
+        'portal_salir', 'profesional_vista_portal', 'reenviar_acceso', 'ping',
+        -- 2c-2: Super Admin (con aal2 adentro) y suscripciones del portal.
+        'admin_profesionales', 'admin_resumen_profesional', 'admin_dashboard', 'admin_plataforma',
+        'admin_suspender_profesional', 'admin_reactivar_profesional', 'portal_guardar_suscripcion',
+        'portal_confirmar_recepcion'],
   'authenticated ejecuta solo las RPC previstas de public'
 );
 -- El motor de agenda (2b-1), los núcleos de las operaciones y sus auxiliares (2b-2) solo los ejecuta el dueño: ningún

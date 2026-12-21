@@ -191,14 +191,14 @@ isOneToOne: false
                   ]
                 },"notificaciones": {
                   Row: {
-                    "creada_en": string,"cuerpo": string,"dedupe_key": string,"destinatario": string,"estado": string,"expira_en": string,"id": string,"intentos": number,"paciente_id": string | null,"prioridad": number,"profesional_id": string,"proximo_intento": string,"reclamada_en": string | null,"terminada_en": string | null,"tipo": string,"titulo": string,"turno_id": string | null,"url": string | null
+                    "creada_en": string,"cuerpo": string,"dedupe_key": string,"destinatario": string,"estado": string,"expira_en": string,"id": string,"intentos": number,"paciente_id": string | null,"prioridad": number,"profesional_id": string,"proximo_intento": string,"recibida_en": string | null,"reclamada_en": string | null,"terminada_en": string | null,"tipo": string,"titulo": string,"turno_id": string | null,"url": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "creada_en"?: string,"cuerpo": string,"dedupe_key": string,"destinatario": string,"estado"?: string,"expira_en": string,"id"?: string,"intentos"?: number,"paciente_id"?: string | null,"prioridad"?: number,"profesional_id": string,"proximo_intento"?: string,"reclamada_en"?: string | null,"terminada_en"?: string | null,"tipo": string,"titulo": string,"turno_id"?: string | null,"url"?: string | null
+                    "creada_en"?: string,"cuerpo": string,"dedupe_key": string,"destinatario": string,"estado"?: string,"expira_en": string,"id"?: string,"intentos"?: number,"paciente_id"?: string | null,"prioridad"?: number,"profesional_id": string,"proximo_intento"?: string,"recibida_en"?: string | null,"reclamada_en"?: string | null,"terminada_en"?: string | null,"tipo": string,"titulo": string,"turno_id"?: string | null,"url"?: string | null
                   }
                   Update: {
-                    "creada_en"?: string,"cuerpo"?: string,"dedupe_key"?: string,"destinatario"?: string,"estado"?: string,"expira_en"?: string,"id"?: string,"intentos"?: number,"paciente_id"?: string | null,"prioridad"?: number,"profesional_id"?: string,"proximo_intento"?: string,"reclamada_en"?: string | null,"terminada_en"?: string | null,"tipo"?: string,"titulo"?: string,"turno_id"?: string | null,"url"?: string | null
+                    "creada_en"?: string,"cuerpo"?: string,"dedupe_key"?: string,"destinatario"?: string,"estado"?: string,"expira_en"?: string,"id"?: string,"intentos"?: number,"paciente_id"?: string | null,"prioridad"?: number,"profesional_id"?: string,"proximo_intento"?: string,"recibida_en"?: string | null,"reclamada_en"?: string | null,"terminada_en"?: string | null,"tipo"?: string,"titulo"?: string,"turno_id"?: string | null,"url"?: string | null
                   }
                   Relationships: [
                     {
@@ -505,7 +505,25 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "agregar_extra":
+            "admin_dashboard":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_plataforma":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_profesionales":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_reactivar_profesional":
+{ Args: { "p_profesional_id": string }; Returns: Json
+                           },
+"admin_resumen_profesional":
+{ Args: { "p_profesional_id": string }; Returns: Json
+                           },
+"admin_suspender_profesional":
+{ Args: { "p_profesional_id": string }; Returns: Json
+                           },
+"agregar_extra":
 { Args: { "p_duracion_min"?: number,"p_fecha": string,"p_honorario"?: number,"p_hora": string,"p_paciente_id": string }; Returns: string
                            },
 "alta_paciente":
@@ -552,8 +570,14 @@ isOneToOne: false
 "portal_canjear_link":
 { Args: { "p_token": string }; Returns: Json
                            },
+"portal_confirmar_recepcion":
+{ Args: { "p_notificacion_id": string,"p_token": string }; Returns: undefined
+                           },
 "portal_editar_telefono":
 { Args: { "p_telefono": string,"p_token": string }; Returns: Json
+                           },
+"portal_guardar_suscripcion":
+{ Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string,"p_plataforma"?: string,"p_token": string }; Returns: Json
                            },
 "portal_registrar_privacidad":
 { Args: { "p_token": string,"p_version": string }; Returns: undefined

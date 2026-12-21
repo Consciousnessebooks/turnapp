@@ -15,14 +15,15 @@ drop function if exists interno.acceso_ics(text, timestamptz);
 
 drop function if exists public.aprobar_vinculacion(uuid, text);
 drop function if exists public.portal_aprobar_vinculacion(text, text, inet);
-drop function if exists public.vinculacion_canjear(text);
-drop function if exists public.vinculacion_iniciar(text);
+drop function if exists public.portal_vinculacion_canjear(text);
+drop function if exists public.portal_vinculacion_iniciar(text);
 drop function if exists interno.canjear_vinculacion(text, timestamptz);
 drop function if exists interno.ip_de_llamada(inet);
-drop function if exists interno.aprobar_vinculacion(uuid, uuid, text, bytea, timestamptz);
+drop function if exists interno.aprobar_vinculacion(uuid, uuid, text, bytea, timestamptz, boolean);
 drop function if exists interno.iniciar_vinculacion(text, timestamptz);
 drop function if exists interno.crear_dispositivo(uuid, uuid, timestamptz);
 drop function if exists interno.generar_codigo_vinculacion();
+drop function if exists interno.hash_codigo(text);
 drop function if exists interno.normalizar_codigo_vinculacion(text);
 drop function if exists interno.rol_de_llamada();
 drop index if exists public.vinculaciones_pendientes_expira_idx;

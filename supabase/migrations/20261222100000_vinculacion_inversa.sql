@@ -1,9 +1,9 @@
 -- Fase 2c-3 · Vinculación inversa (ESPECIFICACION §6.2, §6.4; N-28). Respaldo para la app instalada sin token:
---   1. la app genera un secreto de 32 bytes y llama a vinculacion_iniciar(secreto): la base guarda sha256(secreto) y
---      devuelve un código ABCD-EFGH (alfabeto sin I, L, O, 0 ni 1) válido 10 minutos (también solo su hash);
+--   1. la app genera un secreto de 32 bytes y llama a portal_vinculacion_iniciar(secreto): la base guarda sha256(secreto) y
+--      devuelve un código ABCD-EFGH (alfabeto sin I, L, O, 0 ni 1) válido 10 minutos (solo su HMAC con pepper);
 --   2. el paciente lo aprueba en Safari con su token (portal_aprobar_vinculacion) o el profesional desde la ficha
 --      (aprobar_vinculacion);
---   3. la app consulta vinculacion_canjear(secreto) cada 3 s y, aprobada, recibe un token de dispositivo una sola vez.
+--   3. la app consulta portal_vinculacion_canjear(secreto) cada 3 s y, aprobada, recibe un token de dispositivo una sola vez.
 -- Adivinar un código no da acceso a datos: solo vincula la app de otro a los datos de quien aprueba.
 -- Límites de aprobaciones fallidas (§6.2): 50 por hora en toda la plataforma (al llegar se cierra 15 minutos) y 10 por
 -- hora por IP. Una aprobación fallida responde {"aprobada": false} sin error, para que su intento quede registrado
@@ -52,6 +52,17 @@ as $$
   from (select pg_catalog.upper(pg_catalog.regexp_replace(coalesce(p_codigo, ''), '[\s-]', '', 'g')) as x) c
 $$;
 revoke execute on function interno.normalizar_codigo_vinculacion(text) from public, anon, authenticated;
+
+-- Hash del código: HMAC-SHA256 con el pepper (31^8 códigos se recorren offline con un SHA-256 pelado).
+create function interno.hash_codigo(p_codigo text)
+returns bytea
+language sql
+stable
+set search_path = ''
+as $$
+  select extensions.hmac(pg_catalog.convert_to(p_codigo, 'UTF8'), c.pepper, 'sha256') from interno.vinculacion_config c
+$$;
+revoke execute on function interno.hash_codigo(text) from public, anon, authenticated;
 
 -- 8 caracteres uniformes del alfabeto de 31: descarta bytes >= 248 (31 × 8) para no sesgar.
 create function interno.generar_codigo_vinculacion()
@@ -139,7 +150,7 @@ begin
     v_codigo := interno.generar_codigo_vinculacion();
     begin
       insert into public.vinculaciones_pendientes (secreto_hash, codigo_hash, creada, expira)
-      values (interno.hash_token(p_secreto), interno.hash_token(v_codigo), p_referencia, v_expira);
+      values (interno.hash_token(p_secreto), interno.hash_codigo(v_codigo), p_referencia, v_expira);
       exit;
     exception when unique_violation then
       get stacked diagnostics v_restriccion = constraint_name;
@@ -157,6 +168,8 @@ $$;
 revoke execute on function interno.iniciar_vinculacion(text, timestamptz) from public, anon, authenticated;
 
 -- Aprobación común (paciente o profesional). Quien llama ya validó al paciente y tomó el lock del consultorio.
+-- Los límites y el registro de intentos aplican solo a la vía del portal (p_portal): la del profesional va con sesión,
+-- la frena su cuota 'agenda' y ni cuenta ni queda cerrada por el corte global.
 -- p_ip_hmac solo viene de una llamada service_role. Cerrado (50 fallidas en la última hora y la última hace menos de
 -- 15 minutos) o IP con 10 fallidas en la hora: P0001 limite_llamadas, sin registrar nada. Si no, aprueba la
 -- vinculación vigente sin aprobar con ese código; cualquier otra cosa (forma inválida, inexistente, vencida, ya
@@ -166,7 +179,8 @@ create function interno.aprobar_vinculacion(
   p_paciente_id uuid,
   p_codigo text,
   p_ip_hmac bytea,
-  p_referencia timestamptz
+  p_referencia timestamptz,
+  p_portal boolean
 )
 returns jsonb
 language plpgsql
@@ -178,14 +192,16 @@ declare
   v_ultima timestamptz;
   v_id uuid;
 begin
-  select pg_catalog.count(*), pg_catalog.max(i.creado) into v_fallidas, v_ultima
-  from public.intentos_vinculacion i
-  where not i.exito and i.creado > p_referencia - interval '1 hour';
-  if v_fallidas >= 50 and v_ultima > p_referencia - interval '15 minutes' then
+  if p_portal then
+    select pg_catalog.count(*), pg_catalog.max(i.creado) into v_fallidas, v_ultima
+    from public.intentos_vinculacion i
+    where not i.exito and i.creado > p_referencia - interval '1 hour';
+  end if;
+  if p_portal and v_fallidas >= 50 and v_ultima > p_referencia - interval '15 minutes' then
     raise exception using errcode = 'P0001', message = 'limite_llamadas',
       detail = 'Hubo muchos intentos. Probá de nuevo en 15 minutos.';
   end if;
-  if p_ip_hmac is not null and (
+  if p_portal and p_ip_hmac is not null and (
        select pg_catalog.count(*) from public.intentos_vinculacion i
        where i.ip_hmac = p_ip_hmac and not i.exito and i.creado > p_referencia - interval '1 hour') >= 10 then
     raise exception using errcode = 'P0001', message = 'limite_llamadas',
@@ -194,7 +210,7 @@ begin
 
   if v_codigo is not null then
     select v.id into v_id from public.vinculaciones_pendientes v
-    where v.codigo_hash = interno.hash_token(v_codigo)
+    where v.codigo_hash = interno.hash_codigo(v_codigo)
       and v.aprobada is null and v.canjeada is null and v.expira > p_referencia
     for update;
   end if;
@@ -203,11 +219,13 @@ begin
     set paciente_id = p_paciente_id, profesional_id = p_profesional_id, aprobada = p_referencia
     where v.id = v_id;
   end if;
-  insert into public.intentos_vinculacion (ip_hmac, exito, creado) values (p_ip_hmac, v_id is not null, p_referencia);
+  if p_portal then
+    insert into public.intentos_vinculacion (ip_hmac, exito, creado) values (p_ip_hmac, v_id is not null, p_referencia);
+  end if;
   return pg_catalog.jsonb_build_object('aprobada', v_id is not null);
 end
 $$;
-revoke execute on function interno.aprobar_vinculacion(uuid, uuid, text, bytea, timestamptz)
+revoke execute on function interno.aprobar_vinculacion(uuid, uuid, text, bytea, timestamptz, boolean)
   from public, anon, authenticated;
 
 -- HMAC de la IP con el pepper, solo para service_role; null en otro caso.
@@ -272,7 +290,7 @@ revoke execute on function interno.canjear_vinculacion(text, timestamptz) from p
 
 -- ---------- RPC de public ----------
 
-create function public.vinculacion_iniciar(p_secreto text)
+create function public.portal_vinculacion_iniciar(p_secreto text)
 returns jsonb
 language plpgsql
 security definer
@@ -283,7 +301,7 @@ begin
 end
 $$;
 
-create function public.vinculacion_canjear(p_secreto text)
+create function public.portal_vinculacion_canjear(p_secreto text)
 returns jsonb
 language plpgsql
 security definer
@@ -306,7 +324,7 @@ declare
 begin
   select * into v_acceso from interno.acceso_portal(p_token, true, pg_catalog.now());
   return interno.aprobar_vinculacion(v_acceso.o_profesional, v_acceso.o_paciente, p_codigo,
-                                     interno.ip_de_llamada(p_ip), pg_catalog.now());
+                                     interno.ip_de_llamada(p_ip), pg_catalog.now(), true);
 end
 $$;
 
@@ -331,15 +349,15 @@ begin
   if not v_activo then
     raise exception using errcode = 'P0001', message = 'paciente_inactivo';
   end if;
-  return interno.aprobar_vinculacion(v_profesional, p_paciente_id, p_codigo, null, pg_catalog.now());
+  return interno.aprobar_vinculacion(v_profesional, p_paciente_id, p_codigo, null, pg_catalog.now(), false);
 end
 $$;
 
-revoke execute on function public.vinculacion_iniciar(text) from public;
-revoke execute on function public.vinculacion_canjear(text) from public;
+revoke execute on function public.portal_vinculacion_iniciar(text) from public;
+revoke execute on function public.portal_vinculacion_canjear(text) from public;
 revoke execute on function public.portal_aprobar_vinculacion(text, text, inet) from public;
 revoke execute on function public.aprobar_vinculacion(uuid, text) from public, anon;
-grant execute on function public.vinculacion_iniciar(text) to anon, authenticated, service_role;
-grant execute on function public.vinculacion_canjear(text) to anon, authenticated, service_role;
+grant execute on function public.portal_vinculacion_iniciar(text) to anon, authenticated, service_role;
+grant execute on function public.portal_vinculacion_canjear(text) to anon, authenticated, service_role;
 grant execute on function public.portal_aprobar_vinculacion(text, text, inet) to anon, authenticated, service_role;
 grant execute on function public.aprobar_vinculacion(uuid, text) to authenticated;

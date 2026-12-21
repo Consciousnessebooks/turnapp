@@ -83,7 +83,7 @@ controlar_esquema_nuevo() {
                  and to_regprocedure('public.portal_guardar_suscripcion(text, text, text, text, text)') is not null
                  and to_regclass('interno.hosts_push') is not null)::text")" "true"
   esperar "vinculación inversa y token ics instalados (Fase 2c-3)" \
-    "$(v "select (to_regprocedure('public.vinculacion_iniciar(text)') is not null
+    "$(v "select (to_regprocedure('public.portal_vinculacion_iniciar(text)') is not null
                  and to_regprocedure('public.portal_aprobar_vinculacion(text, text, inet)') is not null
                  and to_regprocedure('public.portal_ics(text)') is not null
                  and to_regclass('interno.vinculacion_config') is not null)::text")" "true"

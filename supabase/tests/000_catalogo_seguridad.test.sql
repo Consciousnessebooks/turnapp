@@ -123,25 +123,25 @@ select is_empty(
   'PUBLIC no tiene privilegios en tablas ni vistas'
 );
 
--- 6. EXECUTE revocado a PUBLIC y anon salvo portal_*, vinculacion_* y ping (§6.3).
+-- 6. EXECUTE revocado a PUBLIC y anon salvo portal_* y ping (§6.3).
 select is_empty(
   $$ select n.nspname || '.' || p.proname
      from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
      where n.nspname in ('public', 'interno', 'legado')
        and not exists (select 1 from pg_catalog.pg_depend d where d.objid = p.oid and d.deptype = 'e')
-       and not (n.nspname = 'public' and (p.proname like 'portal\_%' or p.proname like 'vinculacion\_%' or p.proname = 'ping'))
+       and not (n.nspname = 'public' and (p.proname like 'portal\_%' or p.proname = 'ping'))
        and (p.proacl is null
             or exists (select 1 from pg_catalog.aclexplode(p.proacl) a where a.grantee = 0 and a.privilege_type = 'EXECUTE')) $$,
-  'ninguna función propia (salvo portal_*, vinculacion_* y ping) es ejecutable por PUBLIC'
+  'ninguna función propia (salvo portal_* y ping) es ejecutable por PUBLIC'
 );
 select is_empty(
   $$ select n.nspname || '.' || p.proname
      from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
      where n.nspname in ('public', 'interno', 'legado')
        and not exists (select 1 from pg_catalog.pg_depend d where d.objid = p.oid and d.deptype = 'e')
-       and not (n.nspname = 'public' and (p.proname like 'portal\_%' or p.proname like 'vinculacion\_%' or p.proname = 'ping'))
+       and not (n.nspname = 'public' and (p.proname like 'portal\_%' or p.proname = 'ping'))
        and pg_catalog.has_function_privilege('anon', p.oid, 'EXECUTE') $$,
-  'ninguna función propia (salvo portal_*, vinculacion_* y ping) es ejecutable por anon'
+  'ninguna función propia (salvo portal_* y ping) es ejecutable por anon'
 );
 select set_eq(
   $$ select p.proname::text
@@ -169,7 +169,7 @@ select set_eq(
         'admin_suspender_profesional', 'admin_reactivar_profesional', 'portal_guardar_suscripcion',
         'portal_confirmar_recepcion',
         -- 2c-3: vinculación inversa y token ics.
-        'vinculacion_iniciar', 'vinculacion_canjear', 'portal_aprobar_vinculacion', 'aprobar_vinculacion',
+        'portal_vinculacion_iniciar', 'portal_vinculacion_canjear', 'portal_aprobar_vinculacion', 'aprobar_vinculacion',
         'portal_token_ics', 'portal_ics'],
   'authenticated ejecuta solo las RPC previstas de public'
 );

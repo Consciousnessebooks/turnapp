@@ -480,8 +480,8 @@ select set_eq(
   array['portal_ver', 'portal_canjear_link', 'portal_cancelar', 'portal_editar_telefono', 'portal_registrar_privacidad', 'portal_salir',
         'portal_guardar_suscripcion', 'portal_confirmar_recepcion', 'ping',
         -- 2c-3: vinculación inversa y token ics.
-        'vinculacion_iniciar', 'vinculacion_canjear', 'portal_aprobar_vinculacion', 'portal_token_ics', 'portal_ics'],
-  'anon ejecuta exactamente las portal_*, vinculacion_* y ping');
+        'portal_vinculacion_iniciar', 'portal_vinculacion_canjear', 'portal_aprobar_vinculacion', 'portal_token_ics', 'portal_ics'],
+  'anon ejecuta exactamente las portal_* y ping');
 select is(
   (select pg_catalog.count(*) from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'interno' and p.proname in ('admin_de_sesion', 'estado_profesional', 'decodificar_base64url', 'servicio_push',

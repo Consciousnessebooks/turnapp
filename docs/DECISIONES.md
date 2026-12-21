@@ -74,6 +74,15 @@ _(agregá acá, la más nueva arriba)_
 ### N-28 · 2026-12-21 · Fase 2c-2 dividida otra vez
 - **Por qué:** lo que quedaba de la 2c (N-26) supera las ~1500 líneas por PR.
 - **2c-2:** `admin_*` agregadas (con `aal2`, `admin_log`, suspender/reactivar), `portal_guardar_suscripcion` con hosts permitidos y `portal_confirmar_recepcion`.
+- **Decisiones de la 2c-2:**
+  - `admin_*` exigen fila en `super_admin` y `aal2` (`interno.admin_de_sesion`); con `aal1` dan `42501 sin_permiso`. Solo números de pacientes; de los profesionales sí nombre, apellido y email (lista "Profesionales" de §4).
+  - Estado del profesional: "Invitado" = sin `user_id`; un invitado no se reactiva (lo activa aceptar la invitación).
+  - Suspender: `activo = false`, desactiva las suscripciones del consultorio (profesional y pacientes), descarta los avisos pendientes y deja `admin_log` solo con contadores. Cerrar sesiones de Auth queda para la Edge Function de la Fase 3. Reactivar no reactiva suscripciones: cada dispositivo las vuelve a guardar.
+  - "Accesos sin enviar" no es medible (la base no sabe si el link se mandó): se muestra sin acceso / link sin abrir / abiertos.
+  - Último ping: no se registra (`ping` es de solo lectura); lo muestra el workflow de la 2d.
+  - Hosts de avisos permitidos en `interno.hosts_push` (fcm.googleapis.com, push.services.mozilla.com, push.apple.com, notify.windows.com; host exacto o subdominio), cambiable solo por migración. NO VERIFICADO contra la documentación de cada proveedor: es la lista de §7.4, la más conservadora. Endpoint `https://`, sin usuario, puerto ni fragmento, hasta 1000 caracteres; claves p256dh de 65 bytes (0x04) y auth de 16.
+  - Un endpoint ya registrado por otro dueño pasa al último que lo guarda (`admin_log` `suscripcion_reasignada`, sin datos). Máximo 5 suscripciones activas por paciente. Límite de 10 por hora por token, además de los de N-27.
+  - `portal_confirmar_recepcion` responde igual siempre (sin oráculo); marca `ultimo_visto` y `notificaciones.recibida_en` (columna nueva, el rollback no la borra) solo si el aviso es de ese paciente.
 - **2c-3:** vinculación inversa (`portal_aprobar_vinculacion`, `vinculacion_*`, traspaso), token `ics`, test de concurrencia del canje y test de integración con `supabase-js` contra el stack local.
 
 ### N-27 · 2026-12-20 · Fase 2c-1: portal del paciente

@@ -600,6 +600,12 @@ isOneToOne: false
 "portal_ver":
 { Args: { "p_token": string }; Returns: Json
                            },
+"portal_vinculacion_canjear":
+{ Args: { "p_secreto": string }; Returns: Json
+                           },
+"portal_vinculacion_iniciar":
+{ Args: { "p_secreto": string }; Returns: Json
+                           },
 "profesional_vista_portal":
 { Args: { "p_paciente_id": string }; Returns: Json
                            },
@@ -623,12 +629,6 @@ isOneToOne: false
                            },
 "sugerir_huecos":
 { Args: { "p_cantidad"?: number,"p_duracion_min"?: number,"p_fecha": string,"p_hora": string }; Returns: Json
-                           },
-"vinculacion_canjear":
-{ Args: { "p_secreto": string }; Returns: Json
-                           },
-"vinculacion_iniciar":
-{ Args: { "p_secreto": string }; Returns: Json
                            },
 "vista_previa_bloqueo":
 { Args: { "p_desde": string,"p_hasta"?: string,"p_hora_desde"?: string,"p_hora_hasta"?: string,"p_tipo": string }; Returns: {

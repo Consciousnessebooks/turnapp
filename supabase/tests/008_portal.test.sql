@@ -623,7 +623,9 @@ select set_eq(
      where n.nspname in ('public', 'interno') and pg_catalog.has_function_privilege('anon', p.oid, 'EXECUTE') $$,
   array['portal_ver', 'portal_canjear_link', 'portal_cancelar', 'portal_editar_telefono', 'portal_registrar_privacidad', 'portal_salir', 'ping',
         -- 2c-2: suscripciones del portal.
-        'portal_guardar_suscripcion', 'portal_confirmar_recepcion'],
+        'portal_guardar_suscripcion', 'portal_confirmar_recepcion',
+        -- 2c-3: vinculación inversa y token ics.
+        'portal_vinculacion_iniciar', 'portal_vinculacion_canjear', 'portal_aprobar_vinculacion', 'portal_token_ics', 'portal_ics'],
   'anon ejecuta exactamente las portal_* y ping');
 select is(
   (select pg_catalog.count(*) from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace

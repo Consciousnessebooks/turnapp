@@ -71,6 +71,27 @@ Martín sube el kit a `main` antes de la primera sesión (guía). Por eso `CLAUD
 ## Registro de decisiones nuevas (Claude Code)
 _(agregá acá, la más nueva arriba)_
 
+### N-29 · 2026-12-21 · Fase 2c-3: vinculación inversa y token ics
+- **Vinculación inversa (§6.2):** usa `vinculaciones_pendientes` e `intentos_vinculacion` de la 2a, sin tablas nuevas en public.
+  - `portal_vinculacion_iniciar(secreto)` (anon): secreto base64url de 43 caracteres; guarda sha256 del secreto y HMAC del código (ver arreglos de la puerta). Código `ABCD-EFGH` del alfabeto §6.2 sin sesgo (rechazo de bytes >= 248), válido 10 minutos. Tope de 500 vinculaciones vigentes sin canjear en la plataforma (`P0001 limite_llamadas`).
+  - `portal_aprobar_vinculacion(token, codigo, ip)` (anon, link o dispositivo, cuenta como escritura) y `aprobar_vinculacion(paciente_id, codigo)` (profesional, desde la ficha). Una aprobación fallida responde `{"aprobada": false}` sin distinguir motivo y sin error, para que el intento quede registrado.
+  - Límite global: 50 fallidas por hora cierra 15 minutos. Por IP: 10 por hora, IP solo aceptada desde `service_role` (Edge Function de la Fase 3), guardada como HMAC con pepper en `interno.vinculacion_config`.
+  - NO VERIFICADO: qué header de IP es confiable detrás del gateway; no se lee ningún header. Riesgo aceptado hasta la Fase 3: mientras anon llame directo, el límite por IP se esquiva; quedan el global, el tope de 500 (que a su vez es un riesgo de denegación de servicio, ver abajo) y las 20 escrituras por token. En la Fase 3 se decide sacar el grant a anon y que llame solo la Edge Function.
+  - `portal_vinculacion_canjear(secreto)` (anon): pendiente o token de dispositivo una sola vez; todo lo demás `28000`. Locks consultorio → vinculación → paciente. Mismas reglas que el canje: tope de 5 dispositivos y alerta "Se vinculó un dispositivo nuevo a {Apellido}".
+  - Los dispositivos vinculados suman al conteo del link, pero la vinculación no se frena por el cupo de 10 canjes (exige token válido o sesión del profesional, más el código).
+  - Tests de concurrencia con dblink: dos canjes del mismo secreto (uno gana) y dos vinculaciones con 4 dispositivos previos (quedan 5 activos). Cierra el pendiente de N-27.
+- **Token ics (§7.6):** `portal_token_ics(token)` rota el único ics del paciente (cuenta como escritura). `portal_ics(token)` acepta solo ics, vence sin uso a los 180 días, devuelve zona, dirección (solo si no es virtual) y eventos `{uid, inicio, fin, estado, sequence}` desde 31 días atrás, máx. 400, sin descartados ni datos del profesional. Las demás `portal_*` siguen rechazando el ics.
+- **Retención:** el job diario también revoca ics sin uso de 180 días, borra vinculaciones vencidas o canjeadas hace 30 días e intentos de más de 24 horas.
+- **Arreglos de la puerta (revisor-codigo, auditor-seguridad, qa-testing):**
+  - Las funciones para anon llevan el prefijo `portal_` (CLAUDE.md: anon solo ejecuta `portal_*` y `ping`): `portal_vinculacion_iniciar` y `portal_vinculacion_canjear`. El catálogo 000 ya no tiene excepción.
+  - El código se guarda como HMAC-SHA256 con el pepper de `interno.vinculacion_config`: con un SHA-256 simple, los 31^8 códigos se recorren offline.
+  - El corte global, el límite por IP y el registro de intentos aplican solo a la vía del portal. La aprobación del profesional desde la ficha la limita su cuota 'agenda' (600 por hora) y no queda cerrada por el corte global.
+  - `portal_ics` y `portal_token_ics` también las ejecuta `service_role` (Edge Function `calendario`, Fase 3).
+  - Feed con más de 400 turnos: entran primero los que no terminaron; se caen los pasados más viejos, nunca un futuro.
+- **Riesgos aceptados hasta la Fase 3 (arquitecto-supabase):** con 500 llamadas anónimas cada 10 minutos se llena el tope de vinculaciones vigentes y se frena la vinculación inversa en toda la plataforma; y unos 3 tokens válidos alcanzan para disparar el cierre global de 15 minutos. Ninguno expone datos; solo frenan el camino de respaldo. En la Fase 3 la Edge Function con límite por IP pasa a ser la única que llama (sin grant a anon). Se vigila en `admin_plataforma`.
+- **Mejoras futuras (BAJO):** que `canjear_link` use `crear_dispositivo` para no duplicar el tope de 5; recibir la IP como texto; contador de `sequence` en `turnos` si el feed crece.
+- **Pasan a la Fase 3** (necesitan Edge Functions): el traspaso por cookie (`portal-traspaso`), el `.ics` servido por `calendario` y el test de integración con `supabase-js` junto con esas funciones.
+
 ### N-28 · 2026-12-21 · Fase 2c-2 dividida otra vez
 - **Por qué:** lo que quedaba de la 2c (N-26) supera las ~1500 líneas por PR.
 - **2c-2:** `admin_*` agregadas (con `aal2`, `admin_log`, suspender/reactivar), `portal_guardar_suscripcion` con hosts permitidos y `portal_confirmar_recepcion`.

@@ -77,13 +77,19 @@ controlar_esquema_nuevo() {
                  and to_regprocedure('public.reenviar_acceso(uuid)') is not null
                  and to_regprocedure('public.ping()') is not null
                  and to_regclass('interno.limites_portal') is not null)::text")" "true"
+  esperar "admin_* y suscripciones del portal instaladas (Fase 2c-2)" \
+    "$(v "select (to_regprocedure('public.admin_dashboard()') is not null
+                 and to_regprocedure('public.admin_suspender_profesional(uuid)') is not null
+                 and to_regprocedure('public.portal_guardar_suscripcion(text, text, text, text, text)') is not null
+                 and to_regclass('interno.hosts_push') is not null)::text")" "true"
   esperar "jobs del horizonte, de limpieza, de feriados y de accesos programados una sola vez" \
     "$(v "select count(*) from cron.job where jobname in ('generar-horizonte-agenda', 'limpiar-historial-cron',
                                                         'feriados-diario', 'limpiar-accesos-portal')")" "4"
 }
 
-# Rollback completo, del más nuevo al más viejo: 2c-1, 2b-3, 2b-2b, 2b-2 y 2b-1 (sacan funciones del esquema interno), después la 2a.
+# Rollback completo, del más nuevo al más viejo: 2c-2, 2c-1, 2b-3, 2b-2b, 2b-2 y 2b-1 (sacan funciones del esquema interno), después la 2a.
 rollback_completo() {
+  q -f supabase/rollback/20261221100000_admin_suscripciones.sql
   q -f supabase/rollback/20261220100000_portal.sql
   q -f supabase/rollback/20261219101100_feriados_resumen_horario.sql
   q -f supabase/rollback/20261219100800_cambio_plan.sql
@@ -102,11 +108,11 @@ drop extension if exists btree_gist;
 drop extension if exists pg_cron;
 -- Producción no tiene privilegios por defecto propios: EXECUTE de funciones para PUBLIC, como de fábrica.
 alter default privileges for role postgres grant execute on functions to public;
-delete from supabase_migrations.schema_migrations where version like '20261218%' or version like '20261219%' or version like '20261220%';
+delete from supabase_migrations.schema_migrations where version like '20261218%' or version like '20261219%' or version like '20261220%' or version like '20261221%';
 SQL
 esperar "public vacío antes del fixture" "$(v "select count(*) from pg_tables where schemaname = 'public'")" "0"
 esperar "sin migraciones de la Fase 2a ni de la 2b en el historial" \
-  "$(v "select count(*) from supabase_migrations.schema_migrations where version like '20261218%' or version like '20261219%' or version like '20261220%'")" "0"
+  "$(v "select count(*) from supabase_migrations.schema_migrations where version like '20261218%' or version like '20261219%' or version like '20261220%' or version like '20261221%'")" "0"
 
 etapa "3. Réplica de producción con datos de prueba"
 q -f supabase/fixtures/esquema-produccion.sql

@@ -82,6 +82,8 @@ _(agregá acá, la más nueva arriba)_
   - Tests de concurrencia con dblink: dos canjes del mismo secreto (uno gana) y dos vinculaciones con 4 dispositivos previos (quedan 5 activos). Cierra el pendiente de N-27.
 - **Token ics (§7.6):** `portal_token_ics(token)` rota el único ics del paciente (cuenta como escritura). `portal_ics(token)` acepta solo ics, vence sin uso a los 180 días, devuelve zona, dirección (solo si no es virtual) y eventos `{uid, inicio, fin, estado, sequence}` desde 31 días atrás, máx. 400, sin descartados ni datos del profesional. Las demás `portal_*` siguen rechazando el ics.
 - **Retención:** el job diario también revoca ics sin uso de 180 días, borra vinculaciones vencidas o canjeadas hace 30 días e intentos de más de 24 horas.
+- **Riesgos aceptados hasta la Fase 3 (arquitecto-supabase):** con 500 llamadas anónimas cada 10 minutos se llena el tope de vinculaciones vigentes y se frena la vinculación inversa en toda la plataforma; y unos 3 tokens válidos alcanzan para disparar el cierre global de 15 minutos. Ninguno expone datos; solo frenan el camino de respaldo. En la Fase 3 la Edge Function con límite por IP pasa a ser la única que llama (sin grant a anon). Se vigila en `admin_plataforma`.
+- **Mejoras futuras (BAJO):** que `canjear_link` use `crear_dispositivo` para no duplicar el tope de 5; recibir la IP como texto; contador de `sequence` en `turnos` si el feed crece.
 - **Pasan a la Fase 3** (necesitan Edge Functions): el traspaso por cookie (`portal-traspaso`), el `.ics` servido por `calendario` y el test de integración con `supabase-js` junto con esas funciones.
 
 ### N-28 · 2026-12-21 · Fase 2c-2 dividida otra vez

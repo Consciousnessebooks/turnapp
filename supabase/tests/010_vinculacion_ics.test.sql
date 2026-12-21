@@ -9,7 +9,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 create extension if not exists dblink with schema extensions;
 
-select plan(106);
+select plan(129);
 
 -- ---------- Datos ----------
 insert into auth.users (id, email, aud, role) values
@@ -39,7 +39,10 @@ from (values
   ('p3_ics', 'b9100000-0000-4000-8000-00000000000a', 'c9100000-0000-4000-8000-000000000003', 'ics'),
   ('p4_link', 'b9100000-0000-4000-8000-00000000000a', 'c9100000-0000-4000-8000-000000000004', 'link'),
   ('p5_ip1', 'b9100000-0000-4000-8000-00000000000a', 'c9100000-0000-4000-8000-000000000005', 'dispositivo'),
-  ('p5_ics180', 'b9100000-0000-4000-8000-00000000000a', 'c9100000-0000-4000-8000-000000000005', 'ics')
+  ('p5_ics180', 'b9100000-0000-4000-8000-00000000000a', 'c9100000-0000-4000-8000-000000000005', 'ics'),
+  ('p2_lim', 'b9100000-0000-4000-8000-00000000000a', 'c9100000-0000-4000-8000-000000000002', 'dispositivo'),
+  ('p4_ics', 'b9100000-0000-4000-8000-00000000000a', 'c9100000-0000-4000-8000-000000000004', 'ics'),
+  ('b1_disp', 'b9100000-0000-4000-8000-00000000000b', 'c9100000-0000-4000-8000-0000000000b1', 'dispositivo')
 ) as v (k, prof, pac, origen);
 -- P4: 9 dispositivos creados desde su link (todos activos; crear_acceso no aplica el tope).
 insert into qa_tok
@@ -96,6 +99,31 @@ select is(
    where v.paciente_id is null and v.aprobada is null),
   7::bigint, 'guarda solo los SHA-256 del secreto y del código, sin paciente');
 
+-- ---------- 2b. Tope de 500 vinculaciones vigentes sin canjear ----------
+-- 7 vigentes + 492 de relleno = 499; las vencidas y las canjeadas no cuentan.
+insert into public.vinculaciones_pendientes (secreto_hash, codigo_hash, creada, expira, canjeada)
+select extensions.digest('qa-tope-' || i, 'sha256'), extensions.digest('qa-tope-c-' || i, 'sha256'),
+       pg_catalog.now(), pg_catalog.now() + interval '10 minutes', null::timestamptz
+from pg_catalog.generate_series(1, 492) i
+union all
+select extensions.digest('qa-tope-v-' || i, 'sha256'), extensions.digest('qa-tope-vc-' || i, 'sha256'),
+       pg_catalog.now() - interval '20 minutes', pg_catalog.now() - interval '1 second', null
+from pg_catalog.generate_series(1, 5) i
+union all
+select extensions.digest('qa-tope-k-' || i, 'sha256'), extensions.digest('qa-tope-kc-' || i, 'sha256'),
+       pg_catalog.now(), pg_catalog.now() + interval '10 minutes', pg_catalog.now()
+from pg_catalog.generate_series(1, 3) i;
+set local role anon;
+insert into qa_res select 'ini8', public.vinculacion_iniciar(pg_catalog.rpad('qasecretoocho', 43, 'H'));
+select throws_ok($$ select public.vinculacion_iniciar(pg_catalog.rpad('qasecretonueve', 43, 'J')) $$,
+  'P0001', 'limite_llamadas', 'con 500 vigentes sin canjear, iniciar se frena');
+reset role;
+select ok((select r ? 'codigo' from qa_res where k = 'ini8'),
+  'con 499 vigentes (más vencidas y canjeadas, que no cuentan) todavía inicia');
+delete from public.vinculaciones_pendientes where creada <= pg_catalog.now() and codigo_hash in (
+  select extensions.digest(x, 'sha256') from pg_catalog.generate_series(1, 492) i,
+    lateral (values ('qa-tope-c-' || i), ('qa-tope-vc-' || i), ('qa-tope-kc-' || i)) v(x));
+
 -- ---------- 3. Canje pendiente ----------
 set local role anon;
 select is(public.vinculacion_canjear((select sec from qa_sec where k = 's1')), '{"estado": "pendiente"}'::jsonb,
@@ -134,6 +162,14 @@ select is((select pg_catalog.count(*) from public.intentos_vinculacion where cre
   0::bigint, 'sin rol service_role no guarda IP');
 select is((select escrituras from interno.limites_portal l join qa_acc a on a.token_hash = l.token_hash where a.k = 'p1_disp'),
   4, 'cada aprobación cuenta como escritura del token, también las fallidas');
+-- Un código ya aprobado por un paciente no lo toma otro (de otro consultorio) antes del canje.
+set local role anon;
+select is(public.portal_aprobar_vinculacion((select tok from qa_tok where k = 'b1_disp'), (select r ->> 'codigo' from qa_res where k = 's1')),
+  '{"aprobada": false}'::jsonb, 'un código ya aprobado no lo aprueba otro paciente');
+reset role;
+select is(
+  (select v.paciente_id::text from public.vinculaciones_pendientes v join qa_sec s on s.k = 's1' and v.secreto_hash = extensions.digest(s.sec, 'sha256')),
+  'c9100000-0000-4000-8000-000000000001', 'la vinculación sigue siendo del primer paciente');
 
 -- ---------- 5. Canje ----------
 set local role anon;
@@ -206,6 +242,21 @@ select throws_ok($$ select public.vinculacion_canjear((select sec from qa_sec wh
 reset role;
 update public.pacientes set activo = true where id = 'c9100000-0000-4000-8000-000000000005';
 
+-- ---------- 8b. Profesional suspendido entre aprobar y canjear ----------
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"a9100000-0000-4000-8000-00000000000a","role":"authenticated","aal":"aal1"}';
+select is(public.aprobar_vinculacion('c9100000-0000-4000-8000-000000000002', (select r ->> 'codigo' from qa_res where k = 'ini8')),
+  '{"aprobada": true}'::jsonb, 'aprobada para P2 antes de suspender');
+reset role;
+update public.profesionales set activo = false where id = 'b9100000-0000-4000-8000-00000000000a';
+set local role anon;
+select throws_ok($$ select public.vinculacion_canjear(pg_catalog.rpad('qasecretoocho', 43, 'H')) $$, '28000', 'acceso_invalido',
+  'profesional suspendido después de aprobar: no recibe token');
+select throws_ok($$ select public.portal_aprobar_vinculacion((select tok from qa_tok where k = 'p2_disp'), 'ZZZZ-ZZZZ') $$,
+  '28000', 'acceso_invalido', 'con el profesional suspendido, su paciente no aprueba');
+reset role;
+update public.profesionales set activo = true where id = 'b9100000-0000-4000-8000-00000000000a';
+
 -- ---------- 9. Tope de 5 dispositivos y cupo de 10 canjes del link ----------
 set local role anon;
 select is(public.portal_aprobar_vinculacion((select tok from qa_tok where k = 'p4_link'), (select r ->> 'codigo' from qa_res where k = 's3')),
@@ -256,8 +307,20 @@ select is(
   (select pg_catalog.count(*) from public.intentos_vinculacion
    where ip_hmac in (extensions.digest('203.0.113.7', 'sha256'), extensions.digest('203.0.113.7/32', 'sha256'))),
   0::bigint, 'el HMAC no es el hash simple de la IP (lleva pepper)');
+update public.intentos_vinculacion set creado = pg_catalog.now() - interval '61 minutes' where ip_hmac is not null and not exito;
+set local role service_role;
+set local request.jwt.claims to '{"role":"service_role"}';
+select is(public.portal_aprobar_vinculacion((select tok from qa_tok where k = 'p5_ip1'), 'ZZZZ-ZZZZ', '203.0.113.7'),
+  '{"aprobada": false}'::jsonb, 'las fallidas de hace más de una hora no cuentan para la IP');
+reset role;
 
 -- ---------- 11. Límite global ----------
+insert into public.intentos_vinculacion (exito, creado)
+select true, pg_catalog.now() - interval '1 minute' from pg_catalog.generate_series(1, 50);
+set local role anon;
+select is(public.portal_aprobar_vinculacion((select tok from qa_tok where k = 'p2_disp'), 'ZZZZ-ZZZZ'),
+  '{"aprobada": false}'::jsonb, '50 exitosas en la hora no cierran: solo cuentan las fallidas');
+reset role;
 insert into public.intentos_vinculacion (exito, creado)
 select false, pg_catalog.now() - interval '1 minute' from pg_catalog.generate_series(1, 50);
 set local role anon;
@@ -274,6 +337,17 @@ select throws_ok(
   'P0001', 'limite_llamadas', 'y una fallida más lo vuelve a cerrar 15 minutos');
 reset role;
 delete from public.intentos_vinculacion;
+
+-- ---------- 11b. Límite de 20 escrituras por token ----------
+insert into interno.limites_portal (token_hash, ventana, escrituras)
+select token_hash, pg_catalog.now(), 20 from qa_acc where k = 'p2_lim';
+set local role anon;
+select throws_ok($$ select public.portal_aprobar_vinculacion((select tok from qa_tok where k = 'p2_lim'), 'ZZZZ-ZZZZ') $$,
+  'P0001', 'limite_llamadas', 'con 20 escrituras en la hora, el token no aprueba');
+select throws_ok($$ select public.portal_token_ics((select tok from qa_tok where k = 'p2_lim')) $$,
+  'P0001', 'limite_llamadas', 'ni emite un ics');
+reset role;
+select is((select pg_catalog.count(*) from public.intentos_vinculacion), 0::bigint, 'el rechazo por límite no registra intento');
 
 -- ---------- 12. Token ics ----------
 insert into public.turnos (id, profesional_id, paciente_id, origen, inicio, fin, estado, honorario) values
@@ -336,6 +410,22 @@ select is(
 select is(
   (select a.ultimo_uso from public.paciente_accesos a, qa_res r where r.k = 'ics2' and a.token_hash = extensions.digest(r.r ->> 'token', 'sha256')),
   pg_catalog.now(), 'portal_ics marca ultimo_uso');
+update public.paciente_accesos a set ultimo_uso = pg_catalog.now() - interval '30 minutes'
+from qa_res r where r.k = 'ics2' and a.token_hash = extensions.digest(r.r ->> 'token', 'sha256');
+set local role anon;
+select public.portal_ics((select r ->> 'token' from qa_res where k = 'ics2')) is not null;
+reset role;
+select is(
+  (select a.ultimo_uso from public.paciente_accesos a, qa_res r where r.k = 'ics2' and a.token_hash = extensions.digest(r.r ->> 'token', 'sha256')),
+  pg_catalog.now() - interval '30 minutes', 'usado hace 30 minutos: no reescribe ultimo_uso');
+update public.paciente_accesos a set ultimo_uso = pg_catalog.now() - interval '61 minutes'
+from qa_res r where r.k = 'ics2' and a.token_hash = extensions.digest(r.r ->> 'token', 'sha256');
+set local role anon;
+select public.portal_ics((select r ->> 'token' from qa_res where k = 'ics2')) is not null;
+reset role;
+select is(
+  (select a.ultimo_uso from public.paciente_accesos a, qa_res r where r.k = 'ics2' and a.token_hash = extensions.digest(r.r ->> 'token', 'sha256')),
+  pg_catalog.now(), 'usado hace más de una hora: lo actualiza');
 
 -- El ics no sirve para las portal_* y los demás tokens no sirven para portal_ics.
 set local role anon;
@@ -365,6 +455,19 @@ select throws_ok($$ select public.portal_ics((select r ->> 'token' from qa_res w
   'portal_ics rechaza con el profesional inactivo');
 reset role;
 update public.profesionales set activo = true where id = 'b9100000-0000-4000-8000-00000000000a';
+
+-- Máximo 400 eventos: los más próximos desde 31 días atrás.
+insert into public.turnos (profesional_id, paciente_id, origen, inicio, fin, estado, honorario)
+select 'b9100000-0000-4000-8000-00000000000a', 'c9100000-0000-4000-8000-000000000004', 'extra',
+       pg_catalog.now() + interval '10 days' + i * interval '1 hour',
+       pg_catalog.now() + interval '10 days' + i * interval '1 hour' + interval '50 minutes', 'confirmado', 9000
+from pg_catalog.generate_series(0, 400) i;
+set local role anon;
+insert into qa_res select 'feed_p4', public.portal_ics((select tok from qa_tok where k = 'p4_ics'));
+reset role;
+select is((select pg_catalog.jsonb_array_length(r -> 'eventos') from qa_res where k = 'feed_p4'), 400, '401 turnos: el feed trae 400');
+select is((select (r -> 'eventos' -> 399 ->> 'inicio')::timestamptz from qa_res where k = 'feed_p4'),
+  pg_catalog.now() + interval '10 days' + 399 * interval '1 hour', 'deja afuera el más lejano');
 
 -- Reenviar acceso revoca el ics.
 set local role authenticated;
@@ -406,6 +509,11 @@ select is(
   pg_catalog.now(), 'limpieza: revoca el ics sin uso hace 181 días');
 
 -- ---------- 14. Grants y catálogo ----------
+select is(
+  (select pg_catalog.count(*) from cron.job where jobname = 'limpiar-accesos-portal' and command like '%interno.limpiar_accesos()%')
+  + (select pg_catalog.count(*) from pg_catalog.pg_proc where oid = 'interno.limpiar_accesos(timestamptz)'::regprocedure
+       and prosrc like '%vinculaciones_pendientes%' and prosrc like '%intentos_vinculacion%'),
+  2::bigint, 'el job diario agendado llama a la limpieza que incluye vinculaciones e intentos');
 select is(
   (select pg_catalog.count(*) from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'interno' and p.proname in ('rol_de_llamada', 'normalizar_codigo_vinculacion', 'generar_codigo_vinculacion',
@@ -511,12 +619,55 @@ select is(
      where paciente_id = 'c9100000-0000-4000-8000-0000000000cc' and origen = 'dispositivo' $s$) as t(n text)),
   '5/7', 'nunca más de 5 dispositivos activos: 7 creados, 2 revocados');
 
+-- Caso 3: el mismo código aprobado a la vez por pacientes de dos consultorios: uno solo gana.
+create temporary table qa_ctok as
+select * from extensions.dblink('qa_datos', $d$
+  delete from public.profesionales where id = 'b9100000-0000-4000-8000-0000000000cd';
+  insert into public.profesionales (id, nombre, apellido, email, activo, honorario)
+    values ('b9100000-0000-4000-8000-0000000000cd', 'QA', 'Vincconcdos', 'vinc.conc2@qa.test', true, 8000);
+  insert into public.pacientes (id, profesional_id, apellido, nombre, activo)
+    values ('c9100000-0000-4000-8000-0000000000cd', 'b9100000-0000-4000-8000-0000000000cd', 'Concurrente', 'Dos', true);
+  insert into public.vinculaciones_pendientes (secreto_hash, codigo_hash, expira)
+    values (extensions.digest(pg_catalog.rpad('qaconccuatro', 43, 'Q'), 'sha256'), extensions.digest('QAZZCDEF', 'sha256'),
+            pg_catalog.now() + interval '10 minutes');
+  select 'cc', interno.crear_acceso('b9100000-0000-4000-8000-0000000000cc', 'c9100000-0000-4000-8000-0000000000cc', 'link'),
+         pg_catalog.clock_timestamp()::text
+  union all
+  select 'cd', interno.crear_acceso('b9100000-0000-4000-8000-0000000000cd', 'c9100000-0000-4000-8000-0000000000cd', 'link'),
+         pg_catalog.clock_timestamp()::text
+$d$) as t(k text, tok text, desde text);
+select is(
+  (select r from extensions.dblink('qa_1', pg_catalog.format($s$
+     begin;
+     select public.portal_aprobar_vinculacion(%L, 'QAZZ-CDEF') ->> 'aprobada'
+   $s$, (select tok from qa_ctok where k = 'cc'))) as t(r text)),
+  'true', 'sesión 1 aprueba el código con la transacción abierta');
+select is(extensions.dblink_send_query('qa_2', pg_catalog.format($s$
+  select public.portal_aprobar_vinculacion(%L, 'QAZZ-CDEF') ->> 'aprobada' $s$, (select tok from qa_ctok where k = 'cd'))),
+  1, 'sesión 2, de otro consultorio, aprueba el mismo código a la vez');
+select ok(pg_temp.espera_bloqueo((select p from qa_pid)), 'sesión 2 espera el lock de la vinculación');
+select is(extensions.dblink_exec('qa_1', 'commit'), 'COMMIT', 'sesión 1 confirma');
+select results_eq($$ select * from extensions.dblink_get_result('qa_2') as t(r text) $$, $$ values ('false'::text) $$,
+  'sesión 2 recibe aprobada false');
+select count(*) from extensions.dblink_get_result('qa_2', false) as t(r text);
+select is(
+  (select n from extensions.dblink('qa_datos', $s$
+     select pg_catalog.string_agg(paciente_id::text, ',') from public.vinculaciones_pendientes
+     where codigo_hash = extensions.digest('QAZZCDEF', 'sha256') $s$) as t(n text)),
+  'c9100000-0000-4000-8000-0000000000cc', 'la vinculación queda para un solo paciente');
+
 select extensions.dblink_exec('qa_datos', $d$
-  delete from public.profesionales where id = 'b9100000-0000-4000-8000-0000000000cc';
+  delete from interno.limites_portal_paciente where paciente_id in ('c9100000-0000-4000-8000-0000000000cc', 'c9100000-0000-4000-8000-0000000000cd');
+  delete from interno.limites_portal where token_hash in (
+    select token_hash from public.paciente_accesos where profesional_id in ('b9100000-0000-4000-8000-0000000000cc', 'b9100000-0000-4000-8000-0000000000cd'));
+  delete from public.profesionales where id in ('b9100000-0000-4000-8000-0000000000cc', 'b9100000-0000-4000-8000-0000000000cd');
   delete from public.vinculaciones_pendientes where secreto_hash in (
-    select extensions.digest(pg_catalog.rpad(s, 43, 'Q'), 'sha256') from (values ('qaconcuno'), ('qaconcdos'), ('qaconctres')) v(s));
-  delete from public.alertas where profesional_id = 'b9100000-0000-4000-8000-0000000000cc';
+    select extensions.digest(pg_catalog.rpad(s, 43, 'Q'), 'sha256') from (values ('qaconcuno'), ('qaconcdos'), ('qaconctres'), ('qaconccuatro')) v(s));
+  delete from public.alertas where profesional_id in ('b9100000-0000-4000-8000-0000000000cc', 'b9100000-0000-4000-8000-0000000000cd');
 $d$);
+select extensions.dblink_exec('qa_datos', pg_catalog.format(
+  'delete from public.intentos_vinculacion where ip_hmac is null and creado >= %L::timestamptz',
+  (select desde from qa_ctok where k = 'cc')));
 select extensions.dblink_disconnect(c) from (values ('qa_1'), ('qa_2'), ('qa_datos')) as v(c);
 
 select * from finish();

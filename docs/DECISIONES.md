@@ -71,6 +71,11 @@ Martín sube el kit a `main` antes de la primera sesión (guía). Por eso `CLAUD
 ## Registro de decisiones nuevas (Claude Code)
 _(agregá acá, la más nueva arriba)_
 
+### N-28 · 2026-12-21 · Fase 2c-2 dividida otra vez
+- **Por qué:** lo que quedaba de la 2c (N-26) supera las ~1500 líneas por PR.
+- **2c-2:** `admin_*` agregadas (con `aal2`, `admin_log`, suspender/reactivar), `portal_guardar_suscripcion` con hosts permitidos y `portal_confirmar_recepcion`.
+- **2c-3:** vinculación inversa (`portal_aprobar_vinculacion`, `vinculacion_*`, traspaso), token `ics`, test de concurrencia del canje y test de integración con `supabase-js` contra el stack local.
+
 ### N-27 · 2026-12-20 · Fase 2c-1: portal del paciente
 - **Un solo error de token:** `28000 acceso_invalido` (403) para token mal formado, inexistente, revocado, vencido, `ics`, o paciente/profesional inactivo. Cierra el pendiente de N-22 (las `portal_*` rechazan pacientes inactivos).
 - **Tokens:** las `portal_*` aceptan el link (30 días) y el de dispositivo (usado en los últimos 180 días); el canje solo acepta el link. Máx. 5 dispositivos: al sexto se revoca el de uso más viejo con sus suscripciones. `ultimo_uso` se actualiza también al leer.

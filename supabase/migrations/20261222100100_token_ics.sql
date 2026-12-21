@@ -38,8 +38,8 @@ $$;
 revoke execute on function interno.acceso_ics(text, timestamptz) from public, anon, authenticated;
 
 -- Eventos mínimos del feed (§7.6): uid estable (id del turno), inicio, fin, estado ('confirmado' o 'cancelado') y
--- sequence (cantidad de eventos del turno: crece con cada cambio). Desde 31 días atrás, como máximo 400, sin los
--- descartados por conflicto (N-23). Dirección solo si la modalidad del paciente no es virtual. Nunca nombre del
+-- sequence (cantidad de eventos del turno: crece con cada cambio). Desde 31 días atrás, como máximo 400 (priorizando los
+-- futuros), ordenados por inicio, sin los descartados por conflicto (N-23). Dirección solo si la modalidad del paciente no es virtual. Nunca nombre del
 -- profesional, especialidad, honorario, notas ni datos del paciente.
 create function interno.datos_ics(p_profesional_id uuid, p_paciente_id uuid, p_referencia timestamptz)
 returns jsonb
@@ -66,7 +66,9 @@ as $$
           and not exists (select 1 from public.turnos_eventos e
                           where e.turno_id = t.id and e.profesional_id = t.profesional_id
                             and e.evento = 'conflicto_descartado')
-        order by t.inicio
+        -- Con más de 400, primero los que no terminaron (del más próximo al más lejano), después los pasados del más
+        -- reciente al más viejo: se caen primero los pasados más viejos, nunca un turno futuro antes que uno pasado.
+        order by t.fin < p_referencia, case when t.fin >= p_referencia then t.inicio end, t.inicio desc
         limit 400
       ) x
     ), '[]'::jsonb)
@@ -125,5 +127,5 @@ $$;
 
 revoke execute on function public.portal_token_ics(text) from public;
 revoke execute on function public.portal_ics(text) from public;
-grant execute on function public.portal_token_ics(text) to anon, authenticated;
-grant execute on function public.portal_ics(text) to anon, authenticated;
+grant execute on function public.portal_token_ics(text) to anon, authenticated, service_role;
+grant execute on function public.portal_ics(text) to anon, authenticated, service_role;

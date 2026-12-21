@@ -621,7 +621,9 @@ select is(
 select set_eq(
   $$ select p.proname::text from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
      where n.nspname in ('public', 'interno') and pg_catalog.has_function_privilege('anon', p.oid, 'EXECUTE') $$,
-  array['portal_ver', 'portal_canjear_link', 'portal_cancelar', 'portal_editar_telefono', 'portal_registrar_privacidad', 'portal_salir', 'ping'],
+  array['portal_ver', 'portal_canjear_link', 'portal_cancelar', 'portal_editar_telefono', 'portal_registrar_privacidad', 'portal_salir', 'ping',
+        -- 2c-2: suscripciones del portal.
+        'portal_guardar_suscripcion', 'portal_confirmar_recepcion'],
   'anon ejecuta exactamente las portal_* y ping');
 select is(
   (select pg_catalog.count(*) from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
@@ -631,9 +633,10 @@ select is(
   0::bigint, 'los núcleos del portal en interno no los ejecuta ningún rol de la API');
 select is(
   (select pg_catalog.count(*) from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
-   where n.nspname = 'public' and (p.proname like 'portal\_%' or p.proname in ('ping', 'reenviar_acceso', 'profesional_vista_portal'))
+   where n.nspname = 'public' and p.proname in ('portal_ver', 'portal_canjear_link', 'portal_cancelar', 'portal_editar_telefono',
+     'portal_registrar_privacidad', 'portal_salir', 'ping', 'reenviar_acceso', 'profesional_vista_portal')
      and p.prosecdef and p.proconfig @> array['search_path=""']),
-  9::bigint, 'las 9 RPC nuevas son security definer con search_path vacío');
+  9::bigint, 'las 9 RPC de la 2c-1 (por nombre) son security definer con search_path vacío');
 select is(
   (select pg_catalog.count(*) from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid = c.relnamespace
    where n.nspname = 'interno' and c.relname in ('plataforma', 'limites_portal') and c.relrowsecurity),

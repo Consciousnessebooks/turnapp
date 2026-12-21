@@ -7,7 +7,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(132);
+select plan(139);
 
 -- ---------- Datos ----------
 insert into auth.users (id, email, aud, role, last_sign_in_at) values
@@ -296,7 +296,10 @@ from (values
   (10, 'sin ruta', 'https://fcm.googleapis.com'),
   (11, 'con espacios', 'https://fcm.googleapis.com/a b'),
   (12, 'IP', 'https://127.0.0.1/x'),
-  (13, 'con barra invertida', 'https://fcm.googleapis.com\@evil.com/x')
+  (13, 'con barra invertida', 'https://fcm.googleapis.com\@evil.com/x'),
+  (14, 'host que empieza con punto', 'https://.fcm.googleapis.com/x'),
+  (15, 'host con etiqueta vacía', 'https://a..fcm.googleapis.com/x'),
+  (16, 'host con etiqueta de solo guion', 'https://-.push.apple.com/x')
 ) as e (o, caso, endpoint)
 order by e.o;
 select is(
@@ -356,25 +359,40 @@ select is((select pg_catalog.count(*) from public.admin_log where accion = 'susc
 set local role anon;
 select lives_ok($$ select public.portal_guardar_suscripcion((select tok from qa_tok where k = 'b2_u1'), 'https://fcm.googleapis.com/fcm/send/qa-e',
   (select v from qa_k where k = 'p256dh'), (select v from qa_k where k = 'auth')) $$, 'otro paciente guarda el mismo endpoint');
-select lives_ok($$ select public.portal_guardar_suscripcion((select tok from qa_tok where k = 'b2_u1'), 'https://fcm.googleapis.com/fcm/send/qa-prof-b',
-  (select v from qa_k where k = 'p256dh'), (select v from qa_k where k = 'auth')) $$, 'un paciente guarda el endpoint que era del profesional');
+reset role;
+create temporary table qa_foto_sus as
+select s.endpoint, pg_catalog.md5(s::text) as h from public.suscripciones_push s
+where s.endpoint in ('https://fcm.googleapis.com/fcm/send/qa-prof-b', 'https://fcm.googleapis.com/fcm/send/qa-a2',
+                     'https://fcm.googleapis.com/fcm/send/qa-prof-a');
+select is((select pg_catalog.count(*) from qa_foto_sus), 3::bigint, 'foto de las suscripciones ajenas (profesional de B, paciente y profesional de A)');
+set local role anon;
+select throws_ok($$ select public.portal_guardar_suscripcion((select tok from qa_tok where k = 'b2_u1'), 'https://fcm.googleapis.com/fcm/send/qa-prof-b',
+  (select v from qa_k where k = 'p256dh'), (select v from qa_k where k = 'auth')) $$, '22023', 'endpoint_en_uso',
+  'un paciente no se queda con el endpoint de su profesional');
+select throws_ok($$ select public.portal_guardar_suscripcion((select tok from qa_tok where k = 'b2_u1'), 'https://fcm.googleapis.com/fcm/send/qa-a2',
+  (select v from qa_k where k = 'p256dh'), (select v from qa_k where k = 'auth')) $$, '22023', 'endpoint_en_uso',
+  'un paciente no se queda con el endpoint de un paciente de otro consultorio');
+select throws_ok($$ select public.portal_guardar_suscripcion((select tok from qa_tok where k = 'b2_u1'), 'https://fcm.googleapis.com/fcm/send/qa-prof-a',
+  (select v from qa_k where k = 'p256dh'), (select v from qa_k where k = 'auth')) $$, '22023', 'endpoint_en_uso',
+  'un paciente no se queda con el endpoint del profesional de otro consultorio');
 reset role;
 select is(
-  (select pg_catalog.array_agg(s.endpoint || ' ' || s.paciente_id || ' ' || (s.acceso_id = (select id from qa_acc where k = 'b2_u1'))::text order by s.endpoint)
-   from public.suscripciones_push s where s.endpoint in ('https://fcm.googleapis.com/fcm/send/qa-e', 'https://fcm.googleapis.com/fcm/send/qa-prof-b')),
-  array['https://fcm.googleapis.com/fcm/send/qa-e c6000000-0000-4000-8000-0000000000b2 true',
-        'https://fcm.googleapis.com/fcm/send/qa-prof-b c6000000-0000-4000-8000-0000000000b2 true'],
-  'el endpoint pasa al último que lo guarda (una sola fila)');
+  (select pg_catalog.count(*) from qa_foto_sus f join public.suscripciones_push s on s.endpoint = f.endpoint
+   where pg_catalog.md5(s::text) = f.h),
+  3::bigint, 'endpoint_en_uso no toca ninguna de esas filas');
+select is(
+  (select pg_catalog.array_agg(s.endpoint || ' ' || s.paciente_id || ' ' || (s.acceso_id = (select id from qa_acc where k = 'b2_u1'))::text)
+   from public.suscripciones_push s where s.endpoint = 'https://fcm.googleapis.com/fcm/send/qa-e'),
+  array['https://fcm.googleapis.com/fcm/send/qa-e c6000000-0000-4000-8000-0000000000b2 true'],
+  'entre pacientes del mismo profesional el endpoint pasa al último que lo guarda (una sola fila)');
 select is(
   (select pg_catalog.array_agg(l.entidad || ' ' || (l.admin_user_id is null)::text || ' ' || l.detalle::text order by l.id)
    from public.admin_log l where l.accion = 'suscripcion_reasignada'),
-  array['suscripcion true {"mismo_profesional": true, "era_del_profesional": false}',
-        'suscripcion true {"mismo_profesional": true, "era_del_profesional": true}'],
-  'cada reasignación queda en admin_log sin datos');
+  array['suscripcion true {"mismo_profesional": true, "era_del_profesional": false}'],
+  'una sola reasignación en admin_log, sin datos; los rechazos no escriben');
 select is(
-  (select pg_catalog.array_agg(l.entidad_id::text order by l.id) from public.admin_log l where l.accion = 'suscripcion_reasignada'),
-  (select pg_catalog.array_agg(s.id::text order by s.endpoint) from public.suscripciones_push s
-   where s.endpoint in ('https://fcm.googleapis.com/fcm/send/qa-e', 'https://fcm.googleapis.com/fcm/send/qa-prof-b')),
+  (select pg_catalog.array_agg(l.entidad_id::text) from public.admin_log l where l.accion = 'suscripcion_reasignada'),
+  (select pg_catalog.array_agg(s.id::text) from public.suscripciones_push s where s.endpoint = 'https://fcm.googleapis.com/fcm/send/qa-e'),
   'admin_log apunta a la suscripción, no al paciente');
 
 -- ---------- 7. Tope de 5 activas por paciente ----------

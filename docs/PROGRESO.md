@@ -1,8 +1,8 @@
 # PROGRESO — TURNAPP
-Actualizado: 2026-12-20 (hora Argentina) — 2c-2 con puerta APROBADA; PR abierto
-Fase actual: 2c-2 — Funciones admin_* agregadas y avisos del portal (N-26, N-28)
+Actualizado: 2026-12-20 (hora Argentina) — 2c-2 mergeada (#22); próxima: 2c-3
+Fase actual: 2c-3 — Vinculación inversa, token ics y tests de concurrencia (N-28)
 Rama de trabajo: claude/stoic-ride-yk4por (base: acce739)
-PR abierto: 2c-2 (ver Historial)
+PR abierto: ninguno
 Último commit verificado: 90fcfc9 — npm ci, lint, typecheck, 1034 unit, build, size 159.96 kB, audit high 0, secretos OK, db reset, db lint sin resultados, test:db "Files=21, Tests=1056, Result: PASS" (dos veces), réplica OK, tipos sin diff, e2e 234/234, gitleaks árbol y rango limpios, exit 0 (.verificacion/90fcfc9/)
 ## Arranque (terminado 2026-11-16)
 - [x] 1. CLAUDE.md cargado; los 7 subagentes aparecen en la herramienta de agentes
@@ -64,6 +64,7 @@ Paso 4: CI del PR y merge.
 - La API REST `repos/.../environments` responde 403 desde el proxy de la sesión: no se puede leer qué entornos hay.
 - Un comando de Bash que mezcla un GET a `*.supabase.co` con un POST cualquiera lo bloquea la guarda: separar los comandos.
 ## Historial (una línea por sesión, la más nueva arriba)
+- 2026-12-21 — 2c-2 mergeada (#22), CI verde en 3a93e9e
 - 2026-12-21 — 2c-2: puerta APROBADA (5 revisores) en 90fcfc9; PR abierto
 - 2026-12-21 — empieza la 2c-2; vinculación inversa, ics e integración pasan a la 2c-3 (N-28)
 - 2026-12-20 — Fase 2c-2 con puerta APROBADA; PR abierto

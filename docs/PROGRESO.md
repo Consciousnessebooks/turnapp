@@ -1,9 +1,9 @@
 # PROGRESO — TURNAPP
-Actualizado: 2026-12-20 (hora Argentina) — 2c-2 en curso: admin y avisos
+Actualizado: 2026-12-20 (hora Argentina) — 2c-2 con puerta APROBADA; PR abierto
 Fase actual: 2c-2 — Funciones admin_* agregadas y avisos del portal (N-26, N-28)
 Rama de trabajo: claude/stoic-ride-yk4por (base: acce739)
-PR abierto: ninguno
-Último commit verificado: 1009bfe — npm ci, lint, typecheck, 1034 unit, build, size 159.96 kB, audit high 0, secretos OK, db reset, db lint sin resultados, test:db "Files=20, Tests=917, Result: PASS" (dos veces), réplica OK, tipos sin diff, e2e 234/234, gitleaks árbol y rango limpios, exit 0 (.verificacion/1009bfe/)
+PR abierto: 2c-2 (ver Historial)
+Último commit verificado: 90fcfc9 — npm ci, lint, typecheck, 1034 unit, build, size 159.96 kB, audit high 0, secretos OK, db reset, db lint sin resultados, test:db "Files=21, Tests=1056, Result: PASS" (dos veces), réplica OK, tipos sin diff, e2e 234/234, gitleaks árbol y rango limpios, exit 0 (.verificacion/90fcfc9/)
 ## Arranque (terminado 2026-11-16)
 - [x] 1. CLAUDE.md cargado; los 7 subagentes aparecen en la herramienta de agentes
 - [x] 2. `bash .claude/hooks/probar-guardia.sh` → "TODAS LAS PRUEBAS PASARON (118 casos)", exit 0. `git push origin main` real → "BLOQUEADO por .claude/hooks/guardia.sh: push a main prohibido"
@@ -49,12 +49,12 @@ PR abierto: ninguno
 ## Fase 2c-1 (mergeada 2026-12-20, #21)
 - Portal del paciente (accesos, canje, ver, cancelar, teléfono, privacidad, salir), reenviar acceso, vista previa, ping y límites; 917 asserts; 5 revisores APROBADO en dos rondas; CI verde en 001aca2 (run 50571665292). Sin efecto en producción hasta la 2d.
 ## Checklist de la fase
-- [ ] 1. `admin_*` agregadas para el Super Admin (solo números; `aal2` exigido; `admin_log`), suspender/reactivar profesional
-- [ ] 2. `portal_guardar_suscripcion` (hosts permitidos, anti-SSRF, dueño del endpoint, límite 10/h) y `portal_confirmar_recepcion`
-- [ ] 3. pgTAP: respuestas de `admin_*` sin nombres, teléfonos ni emails sembrados; aal1 rechazado; suscripciones
+- [x] 1. `admin_*` agregadas para el Super Admin (solo números; `aal2` exigido; `admin_log`), suspender/reactivar profesional
+- [x] 2. `portal_guardar_suscripcion` (hosts permitidos, anti-SSRF, dueño del endpoint, límite 10/h) y `portal_confirmar_recepcion`
+- [x] 3. pgTAP: respuestas de `admin_*` sin nombres, teléfonos ni emails sembrados; aal1 rechazado; suscripciones
 - [ ] 4. Verificación completa, puerta de revisión, PR y merge
 ## Próximo paso
-Paso 1: diseño y migraciones con arquitecto-supabase.
+Paso 4: CI del PR y merge.
 ## Esperando a Martín
 - M-23 (confirmar feriados 2027 antes del 25/1/2027; no frena la 2b-4). M-20 (renovar el token de solo lectura de Supabase; no frena la 2b, sí la 2d). M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
 ## Decisiones pendientes de Martín
@@ -64,11 +64,12 @@ Paso 1: diseño y migraciones con arquitecto-supabase.
 - La API REST `repos/.../environments` responde 403 desde el proxy de la sesión: no se puede leer qué entornos hay.
 - Un comando de Bash que mezcla un GET a `*.supabase.co` con un POST cualquiera lo bloquea la guarda: separar los comandos.
 ## Historial (una línea por sesión, la más nueva arriba)
+- 2026-12-21 — 2c-2: puerta APROBADA (5 revisores) en 90fcfc9; PR abierto
 - 2026-12-21 — empieza la 2c-2; vinculación inversa, ics e integración pasan a la 2c-3 (N-28)
-- 2026-12-20 — Fase 2c-2 en curso: admin y avisos
+- 2026-12-20 — Fase 2c-2 con puerta APROBADA; PR abierto
 - 2026-12-20 — 2c-1: puerta APROBADA (5 revisores, dos rondas) en 1009bfe; PR abierto
 - 2026-12-20 — empieza la 2c, dividida en 2c-1 (portal) y 2c-2 (admin, avisos, vinculación, integración) (N-26)
-- 2026-12-20 — Fase 2c-2 en curso: admin y avisos
+- 2026-12-20 — Fase 2c-2 con puerta APROBADA; PR abierto
 - 2026-12-20 — 2b-4: puerta APROBADA (revisor-codigo, qa-testing, frontend-ux) en 46bd3b1; PR abierto
 - 2026-12-20 — Fase 2b-3 mergeada (#19); sigue la 2b-4
 - 2026-12-20 — 2b-3: puerta APROBADA (5 revisores) en 43585d1; PR abierto, esperando CI y merge

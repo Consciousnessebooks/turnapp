@@ -532,6 +532,9 @@ isOneToOne: false
 "aplicar_cambio_plan":
 { Args: { "p_desde"?: string,"p_nuevo_plan": Json,"p_paciente_id": string,"p_recurrencia_id"?: string }; Returns: Json
                            },
+"aprobar_vinculacion":
+{ Args: { "p_codigo": string,"p_paciente_id": string }; Returns: Json
+                           },
 "borrar_bloqueo":
 { Args: { "p_bloqueo_id": string }; Returns: Json
                            },
@@ -564,6 +567,9 @@ isOneToOne: false
 "ping":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"portal_aprobar_vinculacion":
+{ Args: { "p_codigo": string,"p_ip"?: unknown,"p_token": string }; Returns: Json
+                           },
 "portal_cancelar":
 { Args: { "p_token": string,"p_turno_id": string }; Returns: Json
                            },
@@ -579,11 +585,17 @@ isOneToOne: false
 "portal_guardar_suscripcion":
 { Args: { "p_auth": string,"p_endpoint": string,"p_p256dh": string,"p_plataforma"?: string,"p_token": string }; Returns: Json
                            },
+"portal_ics":
+{ Args: { "p_token": string }; Returns: Json
+                           },
 "portal_registrar_privacidad":
 { Args: { "p_token": string,"p_version": string }; Returns: undefined
                            },
 "portal_salir":
 { Args: { "p_token": string }; Returns: undefined
+                           },
+"portal_token_ics":
+{ Args: { "p_token": string }; Returns: Json
                            },
 "portal_ver":
 { Args: { "p_token": string }; Returns: Json
@@ -611,6 +623,12 @@ isOneToOne: false
                            },
 "sugerir_huecos":
 { Args: { "p_cantidad"?: number,"p_duracion_min"?: number,"p_fecha": string,"p_hora": string }; Returns: Json
+                           },
+"vinculacion_canjear":
+{ Args: { "p_secreto": string }; Returns: Json
+                           },
+"vinculacion_iniciar":
+{ Args: { "p_secreto": string }; Returns: Json
                            },
 "vista_previa_bloqueo":
 { Args: { "p_desde": string,"p_hasta"?: string,"p_hora_desde"?: string,"p_hora_hasta"?: string,"p_tipo": string }; Returns: {

@@ -83,6 +83,17 @@ _(agregá acá, la más nueva arriba)_
   - Hosts de avisos permitidos en `interno.hosts_push` (fcm.googleapis.com, push.services.mozilla.com, push.apple.com, notify.windows.com; host exacto o subdominio), cambiable solo por migración. NO VERIFICADO contra la documentación de cada proveedor: es la lista de §7.4, la más conservadora. Endpoint `https://`, sin usuario, puerto ni fragmento, hasta 1000 caracteres; claves p256dh de 65 bytes (0x04) y auth de 16.
   - Un endpoint ya registrado por otro dueño pasa al último que lo guarda (`admin_log` `suscripcion_reasignada`, sin datos). Máximo 5 suscripciones activas por paciente. Límite de 10 por hora por token, además de los de N-27.
   - `portal_confirmar_recepcion` responde igual siempre (sin oráculo); marca `ultimo_visto` y `notificaciones.recibida_en` (columna nueva, el rollback no la borra) solo si el aviso es de ese paciente.
+- **Arreglos de la puerta de la 2c-2:**
+  - Reasignar un endpoint solo entre pacientes del mismo profesional (madre con dos hijos en un celular). Si es del profesional o de otro consultorio, no se toca y responde `22023 endpoint_en_uso`, para que el portal diga que en ese celular los avisos ya los recibe otra cuenta (producto-negocio y auditor-seguridad). Un dispositivo con varios dueños queda en el backlog (v1.1).
+  - Hosts de avisos con etiquetas DNS válidas.
+  - `turnos_proximos_7_dias` excluye descartados.
+- **Para la 2d y las Fases 3, 5 y 6 (arquitecto-supabase, auditor-seguridad):**
+  - El worker de la cola revalida `profesionales.activo` y `suscripciones_push.activa` justo antes de enviar (suspender no frena un aviso ya en `enviando`); reclama y suelta en transacción corta, sin bloquear notificación y suscripción a la vez (o en el orden suscripción → notificación), para no chocar con suspender y confirmar recepción.
+  - enviar-push repite la validación de hosts y no sigue redirecciones.
+  - La Edge Function de suspender cierra las sesiones de Auth (Fase 3); hasta entonces el panel deja de responder porque `profesional_actual_id` exige `activo`.
+  - Verificar la lista de hosts contra la documentación de cada proveedor antes de la Fase 5.
+  - `admin_plataforma` solo ve jobs agendados por `postgres`; los límites de la 2c-2 también se deshacen con la transacción (riesgo de N-21). Índice por `notificaciones.creada_en` cuando crezca.
+  - UI de la Fase 4: al reactivar, avisar que los pacientes tienen que volver a activar los avisos.
 - **2c-3:** vinculación inversa (`portal_aprobar_vinculacion`, `vinculacion_*`, traspaso), token `ics`, test de concurrencia del canje y test de integración con `supabase-js` contra el stack local.
 
 ### N-27 · 2026-12-20 · Fase 2c-1: portal del paciente

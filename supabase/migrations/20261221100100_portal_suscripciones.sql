@@ -53,6 +53,8 @@ as $$
   join interno.hosts_push h on x.host = h.sufijo or x.host like '%.' || h.sufijo
   where p_endpoint is not null and pg_catalog.length(p_endpoint) <= 1000
     and p_endpoint ~ '^https://[A-Za-z0-9.-]+/[^#\s]*$'
+    -- Etiquetas DNS válidas antes del sufijo: rechaza '.fcm…', 'a..fcm…', '-.push.apple.com'.
+    and x.host ~ '^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$'
   limit 1
 $$;
 revoke execute on function interno.servicio_push(text) from public, anon, authenticated;
@@ -63,8 +65,10 @@ revoke execute on function interno.servicio_push(text) from public, anon, authen
 --   22023 endpoint_invalido → no es https, tiene credenciales o puerto, o el host no está permitido;
 --   22023 claves_invalidas  → p256dh no es base64url de 65 bytes (punto sin comprimir, 0x04) o auth no es de 16;
 --   P0001 limite_llamadas.
--- Endpoint nuevo: fila del acceso. Ya existente del mismo acceso: actualiza claves y la reactiva. De otro dueño
--- (otro acceso, otro paciente o el profesional): pasa a este acceso y queda en admin_log sin datos (§7.4).
+-- Endpoint nuevo: fila del acceso. Ya existente del mismo acceso: actualiza claves y la reactiva. De otro acceso o
+-- paciente del mismo consultorio: pasa a este acceso y queda en admin_log sin datos (§7.4). Del profesional o de otro
+-- consultorio: 22023 endpoint_en_uso, sin tocar la fila (el portal muestra "En este celular los avisos ya los recibe
+-- otra cuenta"; quien manda el endpoint ya sabe que es suyo, no aprende nada nuevo).
 -- Máximo 5 activas por paciente: borra las de uso más viejo.
 create function interno.guardar_suscripcion(
   p_token text,
@@ -111,6 +115,12 @@ begin
 
   select s.* into v_existente from public.suscripciones_push s where s.endpoint = p_endpoint for update;
   if found then
+    -- Solo se reasigna dentro del mismo consultorio y entre pacientes; nunca la del profesional ni la de otro
+    -- consultorio (no se toca la fila).
+    if v_existente.acceso_id is distinct from v_acceso.o_acceso
+       and (v_existente.profesional_id <> v_acceso.o_profesional or v_existente.paciente_id is null) then
+      raise exception using errcode = '22023', message = 'endpoint_en_uso';
+    end if;
     update public.suscripciones_push s
     set p256dh = p_p256dh, auth = p_auth, plataforma = pg_catalog.left(p_plataforma, 40),
         profesional_id = v_acceso.o_profesional, paciente_id = v_acceso.o_paciente, acceso_id = v_acceso.o_acceso,
@@ -120,8 +130,7 @@ begin
     if v_existente.acceso_id is distinct from v_acceso.o_acceso then
       insert into public.admin_log (admin_user_id, accion, entidad, entidad_id, detalle)
       values (null, 'suscripcion_reasignada', 'suscripcion', v_id, pg_catalog.jsonb_build_object(
-        'mismo_profesional', v_existente.profesional_id = v_acceso.o_profesional,
-        'era_del_profesional', v_existente.paciente_id is null));
+        'mismo_profesional', true, 'era_del_profesional', false));
     end if;
   else
     insert into public.suscripciones_push (endpoint, p256dh, auth, profesional_id, paciente_id, acceso_id, plataforma,

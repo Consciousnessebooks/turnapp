@@ -143,6 +143,7 @@ begin
     'pacientes_con_avisos', (select pg_catalog.count(distinct s.paciente_id) from public.suscripciones_push s
                              where s.paciente_id is not null and s.activa),
     'suscripciones_activas', (select pg_catalog.count(*) from public.suscripciones_push s where s.activa),
+    -- Solo 'confirmado': los descartados (N-23) son 'cancelado_profesional', así que el predicado no hace falta.
     'turnos_proximos_7_dias', (select pg_catalog.count(*) from public.turnos t
                                where t.estado = 'confirmado' and t.inicio >= v_ahora
                                  and t.inicio < v_ahora + interval '7 days'),

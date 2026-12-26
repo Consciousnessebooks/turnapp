@@ -123,7 +123,7 @@ select is_empty(
   'PUBLIC no tiene privilegios en tablas ni vistas'
 );
 
--- 6. EXECUTE revocado a PUBLIC y anon salvo portal_* y ping.
+-- 6. EXECUTE revocado a PUBLIC y anon salvo portal_* y ping (§6.3).
 select is_empty(
   $$ select n.nspname || '.' || p.proname
      from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
@@ -167,7 +167,10 @@ select set_eq(
         -- 2c-2: Super Admin (con aal2 adentro) y suscripciones del portal.
         'admin_profesionales', 'admin_resumen_profesional', 'admin_dashboard', 'admin_plataforma',
         'admin_suspender_profesional', 'admin_reactivar_profesional', 'portal_guardar_suscripcion',
-        'portal_confirmar_recepcion'],
+        'portal_confirmar_recepcion',
+        -- 2c-3: vinculación inversa y token ics.
+        'portal_vinculacion_iniciar', 'portal_vinculacion_canjear', 'portal_aprobar_vinculacion', 'aprobar_vinculacion',
+        'portal_token_ics', 'portal_ics'],
   'authenticated ejecuta solo las RPC previstas de public'
 );
 -- El motor de agenda (2b-1), los núcleos de las operaciones y sus auxiliares (2b-2) solo los ejecuta el dueño: ningún

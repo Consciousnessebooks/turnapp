@@ -1,9 +1,9 @@
 # PROGRESO — TURNAPP
-Actualizado: 2026-12-27 (hora Argentina) — M-20 resuelto; 2d en curso
+Actualizado: 2026-12-27 (hora Argentina) — 2d con puerta APROBADA; PR abierto, espera M-05
 Fase actual: 2d — Deploy de migraciones (modo A), freno y ping
 Rama de trabajo: claude/stoic-ride-yk4por (base: acce739)
-PR abierto: ninguno
-Último commit verificado: 8dab16a — npm ci, lint, typecheck, 1034 unit, build, size 159.96 kB, audit, secretos, db reset, db lint, test:db "Files=22, Tests=1193, Result: PASS" (dos veces), réplica OK, tipos sin diff, e2e 234/234, gitleaks limpio, exit 0 (.verificacion/8dab16a/)
+PR abierto: 2d (ver Historial)
+Último commit verificado: a7b9316 — los 18 pasos de verificación con exit 0 (unit 1108, test:db 1193 PASS dos veces, réplica OK, e2e 234/234, freno 33 migraciones OK) (.verificacion/a7b9316/)
 ## Arranque (terminado 2026-11-16)
 - [x] 1. CLAUDE.md cargado; los 7 subagentes aparecen en la herramienta de agentes
 - [x] 2. `bash .claude/hooks/probar-guardia.sh` → "TODAS LAS PRUEBAS PASARON (118 casos)", exit 0. `git push origin main` real → "BLOQUEADO por .claude/hooks/guardia.sh: push a main prohibido"
@@ -64,6 +64,7 @@ Paso 4: CI del PR y merge.
 - La API REST `repos/.../environments` responde 403 desde el proxy de la sesión: no se puede leer qué entornos hay.
 - Un comando de Bash que mezcla un GET a `*.supabase.co` con un POST cualquiera lo bloquea la guarda: separar los comandos.
 ## Historial (una línea por sesión, la más nueva arriba)
+- 2026-12-27 — 2d: puerta APROBADA (4 revisores, dos rondas) en a7b9316; PR abierto; antes del merge, M-05 (entorno produccion, secretos, ruleset con checks, pg_cron)
 - 2026-12-27 — M-20 resuelto (token con Database: Read); introspección: producción sin migraciones aplicadas, igual a la réplica; empieza la 2d
 - 2026-12-26 — 2c-3 mergeada (#23), CI verde en b9a72f6; el token de solo lectura sigue dando 401 (M-20)
 - 2026-12-21 — 2c-3: puerta APROBADA (5 revisores, dos rondas) en 8dab16a; PR abierto

@@ -1,6 +1,6 @@
 # PROGRESO — TURNAPP
-Actualizado: 2026-12-26 (hora Argentina) — 2c-3 mergeada (#23); próxima: 2d, frenada por M-20
-Fase actual: 2d — Deploy de migraciones e introspección de producción (espera M-20)
+Actualizado: 2026-12-27 (hora Argentina) — M-20 resuelto; 2d en curso
+Fase actual: 2d — Deploy de migraciones (modo A), freno y ping
 Rama de trabajo: claude/stoic-ride-yk4por (base: acce739)
 PR abierto: ninguno
 Último commit verificado: 8dab16a — npm ci, lint, typecheck, 1034 unit, build, size 159.96 kB, audit, secretos, db reset, db lint, test:db "Files=22, Tests=1193, Result: PASS" (dos veces), réplica OK, tipos sin diff, e2e 234/234, gitleaks limpio, exit 0 (.verificacion/8dab16a/)
@@ -56,7 +56,7 @@ PR abierto: ninguno
 ## Próximo paso
 Paso 4: CI del PR y merge.
 ## Esperando a Martín
-- M-23 (confirmar feriados 2027 antes del 25/1/2027; no frena la 2b-4). M-20 (renovar el token de solo lectura de Supabase; no frena la 2b, sí la 2d). M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
+- M-23 (confirmar feriados 2027 antes del 25/1/2027; no frena la 2b-4). M-06 (dominio) en pausa por decisión de Martín (N-12); vence antes de la Fase 5.
 ## Decisiones pendientes de Martín
 - Profesional piloto (se pregunta en la Puerta del piloto, M-16)
 ## Problemas conocidos e intentos fallidos
@@ -64,6 +64,7 @@ Paso 4: CI del PR y merge.
 - La API REST `repos/.../environments` responde 403 desde el proxy de la sesión: no se puede leer qué entornos hay.
 - Un comando de Bash que mezcla un GET a `*.supabase.co` con un POST cualquiera lo bloquea la guarda: separar los comandos.
 ## Historial (una línea por sesión, la más nueva arriba)
+- 2026-12-27 — M-20 resuelto (token con Database: Read); introspección: producción sin migraciones aplicadas, igual a la réplica; empieza la 2d
 - 2026-12-26 — 2c-3 mergeada (#23), CI verde en b9a72f6; el token de solo lectura sigue dando 401 (M-20)
 - 2026-12-21 — 2c-3: puerta APROBADA (5 revisores, dos rondas) en 8dab16a; PR abierto
 - 2026-12-21 — 2c-2 mergeada (#22), CI verde en 3a93e9e

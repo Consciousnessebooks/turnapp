@@ -71,6 +71,11 @@ Martín sube el kit a `main` antes de la primera sesión (guía). Por eso `CLAUD
 ## Registro de decisiones nuevas (Claude Code)
 _(agregá acá, la más nueva arriba)_
 
+### N-30a · 2026-12-27 · M-20 resuelto: token de solo lectura con alcance
+- Martín generó un token personal de Supabase con alcance de proyecto (TURNAPP) y un único permiso: Database → Read (`database_read`, el que pide el endpoint de solo lectura). Fuentes consultadas el 2026-12-27: la referencia "v1 read only query" de la Management API y el anuncio "Scope your personal access tokens" en el blog de Supabase. No se usó el preset "Read-only" porque incluye las claves del proyecto.
+- El secreto viejo, atado a la ruta exacta, tenía prioridad sobre el nuevo y seguía mandando el token vencido: hubo que borrarlo. Queda un solo secreto para el host de la Management API.
+- Introspección de solo lectura (2026-12-27): producción no tiene `supabase_migrations.schema_migrations` (nunca se aplicó una migración), `public` tiene las mismas 11 tablas y 2 vistas que `supabase/fixtures/esquema-produccion.sql`, 3 usuarios de Auth, extensiones de fábrica sin btree_gist ni pg_cron. La réplica de CI sigue siendo fiel.
+
 ### N-29 · 2026-12-21 · Fase 2c-3: vinculación inversa y token ics
 - **Vinculación inversa (§6.2):** usa `vinculaciones_pendientes` e `intentos_vinculacion` de la 2a, sin tablas nuevas en public.
   - `portal_vinculacion_iniciar(secreto)` (anon): secreto base64url de 43 caracteres; guarda sha256 del secreto y HMAC del código (ver arreglos de la puerta). Código `ABCD-EFGH` del alfabeto §6.2 sin sesgo (rechazo de bytes >= 248), válido 10 minutos. Tope de 500 vinculaciones vigentes sin canjear en la plataforma (`P0001 limite_llamadas`).

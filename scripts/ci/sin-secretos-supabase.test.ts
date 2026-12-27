@@ -67,6 +67,68 @@ describe('scripts/ci/sin-secretos-supabase.sh', () => {
     expect(codigo, salida).toBe(0);
   });
 
+  it('permite secrets.SUPABASE_* y el entorno produccion solo en deploy-produccion.yml', () => {
+    const deploy =
+      'name: d\non: push\njobs:\n  j:\n    runs-on: ubuntu-latest\n    environment: produccion\n    steps:\n      - run: echo hola\n        env:\n          X: ${{ secrets.SUPABASE_ACCESS_TOKEN }}\n';
+    const { codigo, salida } = correr(
+      directorio({ '.github/workflows/deploy-produccion.yml': deploy }),
+    );
+    expect(codigo, salida).toBe(0);
+  });
+
+  it.each([
+    [
+      'otro nombre de archivo',
+      '.github/workflows/deploy-produccion.yaml',
+      '${{ secrets.SUPABASE_X }}',
+    ],
+    ['otra carpeta', '.github/actions/deploy-produccion.yml', '${{ secrets.SUPABASE_X }}'],
+    [
+      'toJSON(secrets) en el permitido',
+      '.github/workflows/deploy-produccion.yml',
+      '${{ toJSON(secrets) }}',
+    ],
+  ])('falla con %s', (_caso, ruta, linea) => {
+    const { codigo, salida } = correr(directorio({ [ruta]: workflow(linea) }));
+    expect(codigo, salida).toBe(1);
+    expect(salida).toContain(ruta);
+  });
+
+  it.each([
+    ['environment: produccion', '    environment: produccion\n'],
+    ["environment: 'produccion'", "    environment: 'produccion'\n"],
+    ['environment con name', '    environment:\n      name: produccion\n'],
+    ['environment en flow style', '    environment: { name: produccion, url: https://x.test }\n'],
+    ['environment con comillas dobles', '    environment: "produccion"\n'],
+  ])('falla si otro workflow usa el entorno (%s)', (_caso, entorno) => {
+    const contenido = `name: w\non: push\njobs:\n  j:\n    runs-on: ubuntu-latest\n${entorno}    steps:\n      - run: echo hola\n`;
+    const { codigo, salida } = correr(directorio({ '.github/workflows/w.yml': contenido }));
+    expect(codigo, salida).toBe(1);
+    expect(salida).toContain('.github/workflows/w.yml');
+  });
+
+  it.each([
+    ['secrets[variable]', '${{ secrets[matrix.nombre] }}'],
+    ['secrets[format(...)]', "${{ secrets[format('SUPA{0}', 'BASE_X')] }}"],
+    ['secrets[env.X]', '${{ secrets[ env.X ] }}'],
+  ])('falla con un índice no literal (%s), aun en deploy-produccion.yml', (_caso, linea) => {
+    for (const ruta of ['.github/workflows/w.yml', '.github/workflows/deploy-produccion.yml']) {
+      const { codigo, salida } = correr(directorio({ [ruta]: workflow(linea) }));
+      expect(codigo, salida).toBe(1);
+      expect(salida).toContain(ruta);
+    }
+  });
+
+  it('falla con secrets: inherit dentro de deploy-produccion.yml', () => {
+    const contenido =
+      'name: d\non: push\njobs:\n  j:\n    uses: ./.github/workflows/otro.yml\n    secrets: inherit\n';
+    const { codigo, salida } = correr(
+      directorio({ '.github/workflows/deploy-produccion.yml': contenido }),
+    );
+    expect(codigo, salida).toBe(1);
+    expect(salida).toContain('.github/workflows/deploy-produccion.yml');
+  });
+
   it('pasa si no hay carpeta .github', () => {
     const { codigo, salida } = correr(directorio({ 'README.txt': 'nada' }));
     expect(codigo, salida).toBe(0);

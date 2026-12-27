@@ -101,14 +101,24 @@ jobs:
     env:
       SUPABASE_TELEMETRY_DISABLED: '1'
     steps:
+      # Historial completo: el freno compara contra la base del PR o el commit anterior del push.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
+
+      # §5.4: drop/truncate/delete fuera de funciones solo con "-- APROBADO-POR-MARTIN" citado en
+      # DECISIONES.md. Sin base (primer push) revisa todas las migraciones.
+      - name: Freno de migraciones destructivas
+        env:
+          BASE_PR: ${{ github.event.pull_request.base.sha }}
+          ANTES_PUSH: ${{ github.event.before }}
+        run: bash scripts/ci/freno-migraciones.sh --base "${BASE_PR:-$ANTES_PUSH}"
 
       # Sin scripts de instalación, como en verificar; solo el CLI baja su binario.
       - name: Instalar dependencias

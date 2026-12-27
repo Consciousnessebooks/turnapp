@@ -1,0 +1,83 @@
+# Ping a la base y mantenimiento del repo (ESPECIFICACION §5.2; DECISIONES N-30).
+# - ping: llama a la RPC pública `ping()` (sin datos salvo version_minima) para que el plan gratuito
+#   no pause el proyecto por inactividad, y falla visible si la base no responde. Usa la clave
+#   publishable (pública por diseño: va en el bundle del frontend) desde la variable de repositorio
+#   SUPABASE_PUBLISHABLE_KEY; ningún secreto. La URL del proyecto no es secreta.
+# - mantenimiento: en un repo público GitHub desactiva los workflows programados tras 60 días sin
+#   actividad; si main lleva 45 días sin commits, abre un issue para que Martín haga uno.
+name: Ping a la base
+
+on:
+  schedule:
+    # Dos veces por día (08:17 y 20:17 en Argentina; cron en UTC).
+    - cron: '17 11 * * *'
+    - cron: '17 23 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ping
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      URL_PROYECTO: https://hszobstcatbyzijbdnpv.supabase.co
+      CLAVE_PUBLICABLE: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - name: Llamar a ping()
+        run: |
+          if [ -z "$CLAVE_PUBLICABLE" ]; then
+            echo "::error::Falta la variable de repositorio SUPABASE_PUBLISHABLE_KEY (docs/propuestas/M-05.md)."
+            exit 1
+          fi
+          # Las variables se ven en el log: solo se acepta una clave publishable, nunca una secreta.
+          if [[ ! $CLAVE_PUBLICABLE =~ ^sb_publishable_[A-Za-z0-9_-]+$ ]]; then
+            echo "::error::SUPABASE_PUBLISHABLE_KEY no tiene forma de clave publishable (sb_publishable_...). Si pegaste otra clave, borrala de las variables y rotala."
+            exit 1
+          fi
+          respuesta=$(curl -sS --fail-with-body --max-time 30 --retry 3 --retry-all-errors --retry-delay 20 \
+            -X POST "$URL_PROYECTO/rest/v1/rpc/ping" \
+            -H "apikey: $CLAVE_PUBLICABLE" \
+            -H 'Content-Type: application/json' \
+            -d '{}')
+          ok=$(jq -r '.ok // empty' <<<"$respuesta")
+          version_minima=$(jq -r '.version_minima // "sin valor"' <<<"$respuesta")
+          if [ "$ok" != "true" ]; then
+            echo "::error::ping() respondió algo inesperado"
+            exit 1
+          fi
+          echo "Base OK. version_minima: $version_minima"
+          echo "Base OK ($(date -u +%Y-%m-%dT%H:%MZ)). version_minima: $version_minima" >> "$GITHUB_STEP_SUMMARY"
+
+  mantenimiento:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      TITULO: 'Mantenimiento: TURNAPP necesita un commit'
+    steps:
+      - name: Avisar si main lleva 45 días sin commits
+        run: |
+          ultimo=$(gh api "repos/$REPO/commits?sha=main&per_page=1" --jq '.[0].commit.committer.date')
+          dias=$(( ( $(date -u +%s) - $(date -u -d "$ultimo" +%s) ) / 86400 ))
+          echo "Último commit en main: $ultimo (hace $dias días)"
+          if [ "$dias" -lt 45 ]; then
+            exit 0
+          fi
+          abierto=$(gh api "repos/$REPO/issues?state=open&per_page=100" \
+            --jq "[.[] | select(.pull_request == null and .title == env.TITULO)][0].number // empty")
+          if [ -n "$abierto" ]; then
+            echo "Ya hay un issue abierto: #$abierto"
+            exit 0
+          fi
+          cuerpo="main lleva $dias días sin commits. En un repo público, GitHub desactiva los workflows programados (como el ping que evita que Supabase pause la base) a los 60 días sin actividad. Pedile a Claude Code un commit de mantenimiento o mergeá cualquier PR pendiente, y cerrá este issue. Si GitHub ya lo desactivó: Actions → \"Ping a la base\" → \"Enable workflow\"."
+          gh api "repos/$REPO/issues" -f title="$TITULO" -f body="$cuerpo" --jq '.html_url'

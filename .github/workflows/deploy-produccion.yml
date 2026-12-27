@@ -1,0 +1,208 @@
+# Deploy de la base a producción (ESPECIFICACION §5.3 modo A y §5.4; DECISIONES N-30).
+# Corre solo desde main (el entorno `produccion` tiene "Deployment branches" = main y sus secretos
+# no existen en otra rama). Orden: CI del mismo commit en verde → versión del CLI → vincular → lista de migraciones pendientes (dry-run) → freno de
+# migraciones destructivas → respaldo del esquema → migraciones → Edge Functions (si hay).
+# El frontend no se publica desde acá: hoy no usa la base de producción (N-10); el orden
+# base → frontend con el deploy del hosting llega en la Fase 3.
+# Crear o cambiar este archivo lleva "DEPLOY" en el título del PR (§5.3).
+name: Deploy a producción
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/**'
+      - '.github/workflows/deploy-produccion.yml'
+      # La versión del CLI (package-lock.json) y el freno también cambian lo que hace el deploy.
+      - 'package-lock.json'
+      - 'scripts/ci/freno-migraciones.*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-produccion
+  cancel-in-progress: false
+
+jobs:
+  # Antes de tocar producción, el CI del mismo commit (jobs `verificar` y `base` de ci.yml) tiene
+  # que haber terminado en verde. En un push a main corren a la vez: se espera hasta 40 minutos.
+  ci-verde:
+    name: CI del commit en verde
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      checks: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      SHA: ${{ github.sha }}
+    steps:
+      - name: Esperar los checks verificar y base
+        run: |
+          for intento in $(seq 1 80); do
+            estados=$(gh api "repos/$REPO/commits/$SHA/check-runs?filter=latest&per_page=100" \
+              --jq '[.check_runs[] | select(.app.slug == "github-actions" and (.name == "verificar" or .name == "base")) | "\(.name)=\(.status)/\(.conclusion)"] | sort | join(" ")')
+            echo "Intento $intento: ${estados:-sin checks todavía}"
+            if [ "$estados" = "base=completed/success verificar=completed/success" ]; then
+              echo "CI en verde para $SHA"
+              exit 0
+            fi
+            # Cualquiera de los dos terminado con algo distinto de success frena enseguida.
+            if [[ " $estados" =~ \ (base|verificar)=completed/ ]] && [[ ! " $estados " =~ ^(\ [a-z]+=(completed/success|(queued|in_progress|waiting|requested|pending)/[a-z_]*))+\ $ ]]; then
+              echo "::error::El CI de este commit no terminó en verde ($estados): no se toca producción."
+              exit 1
+            fi
+            sleep 30
+          done
+          echo "::error::El CI de este commit no terminó en 40 minutos: no se toca producción."
+          exit 1
+
+  base:
+    name: Base de producción
+    needs: ci-verde
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: produccion
+    env:
+      SUPABASE_TELEMETRY_DISABLED: '1'
+      PROYECTO: hszobstcatbyzijbdnpv
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # Sin scripts de instalación, como en ci.yml; solo el CLI (versión fijada en package.json)
+      # baja su binario. Los secretos se pasan paso por paso, nunca al job entero ni a npm.
+      - name: Instalar dependencias
+        run: |
+          npm ci --ignore-scripts
+          npm rebuild supabase
+
+      # Antes de pasar cualquier secreto: el CLI que corre es exactamente el fijado en package.json.
+      - name: Versión del CLI
+        run: |
+          esperada=$(node -p "require('./package.json').devDependencies.supabase")
+          real=$(npx supabase --version | tail -n 1 | tr -d '[:space:]')
+          echo "CLI de Supabase: $real (package.json: $esperada)"
+          if [ "$real" != "$esperada" ]; then
+            echo "::error::La versión del CLI ($real) no es la de package.json ($esperada)."
+            exit 1
+          fi
+
+      # `link` no se conecta a la base: solo necesita el token (lectura de la configuración del
+      # proyecto). La contraseña la usan los pasos que se conectan.
+      - name: Vincular el proyecto
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: npx supabase link --project-ref "$PROYECTO"
+
+      - name: Migraciones pendientes (dry-run)
+        id: plan
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          npx supabase db push --remote --dry-run --output-format json > "$RUNNER_TEMP/plan.json"
+          # Lista exacta de archivos a aplicar, con ruta desde la raíz; si el JSON no tiene la
+          # forma esperada, falla (mejor frenar que aplicar sin saber qué).
+          node -e '
+            const fs = require("node:fs");
+            const plan = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+            const lista = plan.migrations ?? plan.result?.migrations;
+            if (!Array.isArray(lista)) { console.error("Respuesta inesperada del dry-run"); process.exit(1); }
+            const rutas = lista.map((m) => "supabase/migrations/" + String(m).split("/").pop());
+            fs.writeFileSync(process.argv[2], rutas.map((r) => r + "\n").join(""));
+          ' "$RUNNER_TEMP/plan.json" "$RUNNER_TEMP/pendientes.txt"
+          pendientes=$(wc -l < "$RUNNER_TEMP/pendientes.txt")
+          echo "pendientes=$pendientes" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Migraciones a aplicar en producción: $pendientes"
+            sed 's/^/- /' "$RUNNER_TEMP/pendientes.txt"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Migraciones a aplicar: $pendientes"
+          cat "$RUNNER_TEMP/pendientes.txt"
+
+      # Mismo freno que en ci.yml, pero sobre la lista exacta que se va a aplicar.
+      - name: Freno de migraciones destructivas
+        if: steps.plan.outputs.pendientes != '0'
+        run: |
+          mapfile -t pendientes < "$RUNNER_TEMP/pendientes.txt"
+          bash scripts/ci/freno-migraciones.sh "${pendientes[@]}"
+
+      # Solo estructura (db dump sin --data-only no copia filas). Sin datos reales todavía (N-11);
+      # con datos reales, la decisión de §5.2 (dump cifrado fuera de GitHub). Si el dump tuviera
+      # algo con forma de clave, el job frena antes de subirlo y antes de migrar.
+      - name: Respaldo del esquema
+        if: steps.plan.outputs.pendientes != '0'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/respaldo"
+          archivo="$RUNNER_TEMP/respaldo/esquema-$(date -u +%Y%m%dT%H%M%SZ)-${GITHUB_SHA:0:7}.sql"
+          npx supabase db dump --remote -f "$archivo"
+          if [ ! -s "$archivo" ]; then
+            echo "::error::El respaldo del esquema quedó vacío"
+            exit 1
+          fi
+          if grep -qE 'eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}|sb_secret_|sbp_[A-Za-z0-9]' "$archivo"; then
+            echo "::error::El respaldo tiene algo con forma de clave: no se sube ni se migra. Revisar a mano."
+            exit 1
+          fi
+          echo "Respaldo: $(wc -l < "$archivo") líneas, sha256 $(sha256sum "$archivo" | cut -d' ' -f1)"
+
+      - name: Guardar el respaldo (7 días)
+        if: steps.plan.outputs.pendientes != '0'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: respaldo-esquema-${{ github.run_id }}
+          path: ${{ runner.temp }}/respaldo/
+          retention-days: 7
+          if-no-files-found: error
+
+      # --yes: sin terminal, el CLI exige confirmar explícitamente los cambios en un proyecto alojado.
+      # --skip-vault: los secretos de Vault no se sincronizan desde config.toml (se cargan aparte).
+      - name: Aplicar migraciones
+        if: steps.plan.outputs.pendientes != '0'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: npx supabase db push --remote --yes --skip-vault
+
+      - name: Producción al día con las migraciones
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+        run: |
+          npx supabase db push --remote --dry-run --output-format json > "$RUNNER_TEMP/despues.json"
+          node -e '
+            const fs = require("node:fs");
+            const plan = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+            const lista = plan.migrations ?? plan.result?.migrations;
+            if (!Array.isArray(lista) || lista.length > 0) {
+              console.error("Después de migrar quedan migraciones pendientes o la respuesta es inesperada");
+              process.exit(1);
+            }
+            console.log("OK: producción tiene todas las migraciones");
+          ' "$RUNNER_TEMP/despues.json"
+
+      - name: Edge Functions
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          shopt -s nullglob
+          funciones=(supabase/functions/*/index.ts)
+          if [ ${#funciones[@]} -eq 0 ]; then
+            echo "No hay Edge Functions en supabase/functions: nada que publicar."
+            exit 0
+          fi
+          npx supabase functions deploy --use-api --yes

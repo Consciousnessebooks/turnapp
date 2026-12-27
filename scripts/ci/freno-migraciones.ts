@@ -6,8 +6,15 @@
 // Se revisa el SQL que corre al aplicar la migración: los comentarios no cuentan y los cuerpos entre
 // $$...$$ o $tag$...$tag$ tampoco (cuerpos de función o comandos de pg_cron, que no corren en la
 // migración), salvo los bloques `do`, que sí corren y se revisan enteros. Las cadenas entre comillas
-// simples se revisan (un `execute 'drop table x'` dentro de un `do` frena). Límite conocido: una
-// función destructiva creada y llamada en la misma migración no se detecta; eso lo ve la revisión.
+// simples se revisan (un `execute 'drop table x'` dentro de un `do` frena). Cualquier cuerpo entre
+// dólares de una sentencia que empieza con `do` (con `language plpgsql`, `language 'plpgsql'` o lo
+// que sea antes) se revisa entero.
+// Límites conocidos (los ve la revisión, N-30):
+// - una función destructiva creada y llamada en la misma migración no se detecta;
+// - el comando de un job de pg_cron (`cron.schedule(..., $$delete from ...$$)`) no se revisa: no
+//   corre al migrar, pero corre solo después, en cada ejecución del job.
+// Ante SQL raro (por ejemplo `as$$` pegado, que PostgreSQL lee como identificador) el cuerpo queda
+// visible y frena: falla cerrado.
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
@@ -33,7 +40,8 @@ export interface Resultado {
   readonly bloquea: boolean;
 }
 
-// Las del §5.4 y otras que borran datos de una vez (cascade, extensiones, secuencias, roles).
+// Las del §5.4, otras que borran datos de una vez (cascade, extensiones, secuencias, roles, merge) y
+// las que abren datos sacando la seguridad por filas (políticas y RLS).
 const REGLAS: readonly { readonly nombre: string; readonly patron: RegExp }[] = [
   { nombre: 'drop table', patron: /\bdrop\s+table\b/i },
   { nombre: 'drop column', patron: /\bdrop\s+column\b/i },
@@ -47,6 +55,10 @@ const REGLAS: readonly { readonly nombre: string; readonly patron: RegExp }[] = 
   { nombre: 'drop owned', patron: /\bdrop\s+owned\b/i },
   { nombre: 'drop database', patron: /\bdrop\s+database\b/i },
   { nombre: 'drop ... cascade', patron: /\bdrop\b[^;]*?\bcascade\b/i },
+  { nombre: 'merge ... then delete', patron: /\bmerge\s+into\b[^;]*?\bthen\s+delete\b/i },
+  { nombre: 'drop policy', patron: /\bdrop\s+policy\b/i },
+  { nombre: 'disable row level security', patron: /\bdisable\s+row\s+level\s+security\b/i },
+  { nombre: 'no force row level security', patron: /\bno\s+force\s+row\s+level\s+security\b/i },
 ];
 
 // Sentencias que no pueden borrar datos aunque nombren `delete` o `truncate` (privilegios, eventos
@@ -85,6 +97,11 @@ function finComentarioBloque(sql: string, i: number): number {
   return sql.length;
 }
 
+/** `E'...'`: cadena con escapes de barra invertida (`E'\\''` no cierra en la segunda comilla). */
+function esCadenaConEscapes(sql: string, i: number): boolean {
+  return sql[i] === "'" && /[eE]/.test(sql[i - 1] ?? '') && !esLetraDeIdentificador(sql[i - 2]);
+}
+
 /** Fin (exclusivo) de la cadena entre comillas `comilla` que empieza en `i`. */
 function finCadena(sql: string, i: number, comilla: string, conEscapes: boolean): number {
   let j = i + 1;
@@ -120,9 +137,7 @@ function textoEjecutable(sql: string, abrirDolares: boolean): string {
       salida += sql.slice(i, fin).replace(/[^\n]/g, ' ');
       i = fin;
     } else if (c === "'" || c === '"') {
-      const conEscapes =
-        c === "'" && /[eE]/.test(sql[i - 1] ?? '') && !esLetraDeIdentificador(sql[i - 2]);
-      const fin = finCadena(sql, i, c, conEscapes);
+      const fin = finCadena(sql, i, c, esCadenaConEscapes(sql, i));
       salida += sql.slice(i, fin);
       i = fin;
     } else if (c === '$' && tagDolar(sql, i) !== null) {
@@ -131,7 +146,7 @@ function textoEjecutable(sql: string, abrirDolares: boolean): string {
       const cierre = sql.indexOf(tag, inicioCuerpo);
       const fin = cierre === -1 ? sql.length : cierre + tag.length;
       const cuerpo = sql.slice(inicioCuerpo, cierre === -1 ? sql.length : cierre);
-      const esDo = abrirDolares || /(^|;)\s*do(\s+language\s+\w+)?\s*$/i.test(salida);
+      const esDo = abrirDolares || /(^|;)\s*do\b[^;]*$/i.test(salida);
       salida += esDo
         ? ` ${textoEjecutable(cuerpo, true)} `
         : `$$${sql.slice(i, fin).replace(/[^\n]/g, '')}$$`;
@@ -162,7 +177,7 @@ export function sentencias(sql: string): Sentencia[] {
   while (i < texto.length) {
     const c = texto[i];
     if (c === "'" || c === '"') {
-      const fin = finCadena(texto, i, c, false);
+      const fin = finCadena(texto, i, c, esCadenaConEscapes(texto, i));
       linea += (texto.slice(i, fin).match(/\n/g) ?? []).length;
       i = fin;
       continue;

@@ -33,6 +33,15 @@ describe('buscarDestructivas', () => {
     ['drop owned', 'drop owned by viejo;'],
     ['drop database', 'drop database postgres;'],
     ['drop ... cascade', 'drop type public.estado cascade;'],
+    [
+      'merge ... then delete',
+      'merge into public.turnos t using x on t.id = x.id\n  when matched then delete;',
+    ],
+    ['drop policy', 'drop policy if exists leer on public.turnos;'],
+    ['disable row level security', 'alter table public.turnos disable row level security;'],
+    ['no force row level security', 'alter table public.turnos no force row level security;'],
+    ['drop table', 'drop/**/table public.x;'],
+    ['delete from', 'delete--c\nfrom public.x;'],
   ])('detecta %s en: %s', (regla, sql) => {
     expect(reglas(sql)).toContain(regla);
   });
@@ -102,6 +111,31 @@ create policy borrar on public.bloqueos for delete to authenticated using (true)
     expect(buscarDestructivas(sql)).toEqual([{ linea: 8, regla: 'drop table' }]);
   });
 
+  it('merge con then update no frena', () => {
+    const sql =
+      'merge into public.turnos t using x on t.id = x.id when matched then update set estado = x.estado;';
+    expect(buscarDestructivas(sql)).toEqual([]);
+  });
+
+  it.each([
+    ["do language 'plpgsql' $$ begin delete from public.turnos; end $$;"],
+    ['do language "plpgsql" $$ begin delete from public.turnos; end $$;'],
+    ['do language plpgsql $cuerpo$ begin delete from public.turnos; end $cuerpo$;'],
+    ['DO /* comentario */ LANGUAGE plpgsql\n$$ begin delete from public.turnos; end $$;'],
+  ])('revisa el bloque do con cualquier cosa antes del cuerpo: %s', (sql) => {
+    expect(reglas(sql)).toEqual(['delete from']);
+  });
+
+  it('falla cerrado con as$$ pegado (PostgreSQL lo lee como identificador)', () => {
+    const sql = 'create function f() returns void language sql as$$ delete from public.t $$;';
+    expect(reglas(sql)).toContain('delete from');
+  });
+
+  it("E'\\'' no desarma las cadenas: lo que sigue se revisa", () => {
+    const sql = "select E'\\'';\ndelete from public.t;\nselect E'a\\'b' as x; truncate public.t;";
+    expect(reglas(sql)).toEqual(['delete from', 'truncate']);
+  });
+
   it('identificadores con $ no abren un cuerpo entre dólares', () => {
     const sentenciasLeidas = sentencias('select a$b$ from t; delete from t;');
     expect(sentenciasLeidas.map((s) => s.texto)).toEqual(['select a$b$ from t', 'delete from t']);
@@ -152,6 +186,13 @@ describe('revisarMigracion', () => {
       expect(revisarMigracion('m.sql', sql, extra).bloquea).toBe(true);
     },
   );
+
+  it('frena con una línea de aprobación precedida por BOM', () => {
+    const sql = `\uFEFF-- APROBADO-POR-MARTIN: 2027-01-05 PR #30\n${destructiva}`;
+    const r = revisarMigracion('m.sql', sql, decisiones);
+    expect(r.bloquea).toBe(true);
+    expect(r.problemaAprobacion).toContain('primera');
+  });
 
   it('pasa una migración aditiva sin aprobación', () => {
     const sql =
@@ -248,6 +289,51 @@ describe('scripts/ci/freno-migraciones.sh', () => {
     const { dir, base } = repo({});
     commit(dir, { 'supabase/migrations/20260101000000_vieja.sql': 'drop schema legado;\n' });
     expect(correr(dir, '--base', base).codigo).toBe(1);
+  });
+
+  it('revisa una migración renombrada', () => {
+    const { dir, base } = repo({ 'supabase/migrations/20260102000000_vieja.sql': 'truncate t;\n' });
+    git(
+      dir,
+      'mv',
+      'supabase/migrations/20260102000000_vieja.sql',
+      'supabase/migrations/20270101000000_otra.sql',
+    );
+    git(dir, 'commit', '-q', '-m', 'renombre');
+    const { codigo, salida } = correr(dir, '--base', base);
+    expect(codigo, salida).toBe(1);
+    expect(salida).toContain('20270101000000_otra.sql:1 — truncate');
+  });
+
+  it('con una aprobada y otra no, sale 1 y frena solo la segunda', () => {
+    const { dir, base } = repo({});
+    commit(dir, {
+      'supabase/migrations/20270101000000_aprobada.sql':
+        '-- APROBADO-POR-MARTIN: 2027-01-05 PR #30\ndrop table legado.pagos;\n',
+      'supabase/migrations/20270102000000_sin_aprobar.sql': 'drop table legado.turnos;\n',
+      'docs/DECISIONES.md': '# DECISIONES\nAPROBADO-POR-MARTIN: 2027-01-05 PR #30\n',
+    });
+    const { codigo, salida } = correr(dir, '--base', base);
+    expect(codigo, salida).toBe(1);
+    const frenos = salida.split('\n').filter((l) => l.startsWith('FRENO'));
+    expect(frenos, salida).toEqual([
+      'FRENO: supabase/migrations/20270102000000_sin_aprobar.sql:1 — drop table',
+    ]);
+    expect(salida).toContain('1 migración(es) destructiva(s) sin aprobación');
+  });
+
+  it('con una lista explícita de archivos, una destructiva sale 1', () => {
+    const { dir } = repo({
+      'supabase/migrations/20270101000000_a.sql': 'create table a (id int);\n',
+      'supabase/migrations/20270102000000_b.sql': 'delete from a;\n',
+    });
+    const { codigo, salida } = correr(
+      dir,
+      'supabase/migrations/20270101000000_a.sql',
+      'supabase/migrations/20270102000000_b.sql',
+    );
+    expect(codigo, salida).toBe(1);
+    expect(salida).toContain('FRENO: supabase/migrations/20270102000000_b.sql:1 — delete from');
   });
 
   it.each(['', '0000000000000000000000000000000000000000'])(

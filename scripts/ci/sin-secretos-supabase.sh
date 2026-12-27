@@ -4,14 +4,16 @@
 # que se busca sin distinguirlas, y también las formas `secrets['...']`, `toJSON(secrets)` y
 # `secrets: inherit`, que exponen todos los secretos de una vez.
 # Permitido: solo `.github/workflows/deploy-produccion.yml` (Fase 2d, modo A), y solo con
-# referencias explícitas `secrets.SUPABASE_*`; `toJSON(secrets)` y `secrets: inherit` no se permiten
-# en ningún archivo. El entorno `produccion` (que guarda esos secretos) tampoco se puede usar desde
+# referencias explícitas `secrets.SUPABASE_*`; `toJSON(secrets)`, `secrets: inherit` y `secrets[...]`
+# con un índice que no es un texto literal no se permiten en ningún archivo. El entorno `produccion`
+# (que guarda esos secretos) tampoco se puede usar desde
 # otro archivo. `bootstrap-secretos.yml` se agrega en la Fase 6. PERMITIDOS es una regex anclada a
 # la ruta que imprime grep ("ruta:línea:texto").
 set -euo pipefail
 PERMITIDOS='^\.github/workflows/deploy-produccion\.yml:'
-patron_supabase='secrets(\.|\[ *['"'"'"])supabase_|environment *: *['"'"'"]?produccion|^ *name *: *['"'"'"]?produccion['"'"'"]? *$'
-patron_todos='tojson\( *secrets *\)|secrets *: *inherit'
+patron_supabase='secrets(\.|\[ *['"'"'"])supabase_|environment.*produccion|^ *name *: *['"'"'"]?produccion['"'"'"]? *$'
+# secrets[expresión] (índice no literal) puede armar cualquier nombre: prohibido en todos lados.
+patron_todos='tojson\( *secrets *\)|secrets *: *inherit|secrets\[ *[^ '"'"'"]'
 dirs=()
 for d in .github/workflows .github/actions; do
   if [ -d "$d" ]; then dirs+=("$d"); fi

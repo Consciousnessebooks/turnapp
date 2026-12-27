@@ -1,6 +1,6 @@
 # Deploy de la base a producción (ESPECIFICACION §5.3 modo A y §5.4; DECISIONES N-30).
 # Corre solo desde main (el entorno `produccion` tiene "Deployment branches" = main y sus secretos
-# no existen en otra rama). Orden: vincular → lista de migraciones pendientes (dry-run) → freno de
+# no existen en otra rama). Orden: CI del mismo commit en verde → versión del CLI → vincular → lista de migraciones pendientes (dry-run) → freno de
 # migraciones destructivas → respaldo del esquema → migraciones → Edge Functions (si hay).
 # El frontend no se publica desde acá: hoy no usa la base de producción (N-10); el orden
 # base → frontend con el deploy del hosting llega en la Fase 3.
@@ -13,6 +13,9 @@ on:
     paths:
       - 'supabase/**'
       - '.github/workflows/deploy-produccion.yml'
+      # La versión del CLI (package-lock.json) y el freno también cambian lo que hace el deploy.
+      - 'package-lock.json'
+      - 'scripts/ci/freno-migraciones.*'
   workflow_dispatch:
 
 permissions:
@@ -23,8 +26,43 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Antes de tocar producción, el CI del mismo commit (jobs `verificar` y `base` de ci.yml) tiene
+  # que haber terminado en verde. En un push a main corren a la vez: se espera hasta 40 minutos.
+  ci-verde:
+    name: CI del commit en verde
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      checks: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      SHA: ${{ github.sha }}
+    steps:
+      - name: Esperar los checks verificar y base
+        run: |
+          for intento in $(seq 1 80); do
+            estados=$(gh api "repos/$REPO/commits/$SHA/check-runs?filter=latest&per_page=100" \
+              --jq '[.check_runs[] | select(.app.slug == "github-actions" and (.name == "verificar" or .name == "base")) | "\(.name)=\(.status)/\(.conclusion)"] | sort | join(" ")')
+            echo "Intento $intento: ${estados:-sin checks todavía}"
+            if [ "$estados" = "base=completed/success verificar=completed/success" ]; then
+              echo "CI en verde para $SHA"
+              exit 0
+            fi
+            # Cualquiera de los dos terminado con algo distinto de success frena enseguida.
+            if [[ " $estados" =~ \ (base|verificar)=completed/ ]] && [[ ! " $estados " =~ ^(\ [a-z]+=(completed/success|(queued|in_progress|waiting|requested|pending)/[a-z_]*))+\ $ ]]; then
+              echo "::error::El CI de este commit no terminó en verde ($estados): no se toca producción."
+              exit 1
+            fi
+            sleep 30
+          done
+          echo "::error::El CI de este commit no terminó en 40 minutos: no se toca producción."
+          exit 1
+
   base:
     name: Base de producción
+    needs: ci-verde
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -48,6 +86,17 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npm rebuild supabase
+
+      # Antes de pasar cualquier secreto: el CLI que corre es exactamente el fijado en package.json.
+      - name: Versión del CLI
+        run: |
+          esperada=$(node -p "require('./package.json').devDependencies.supabase")
+          real=$(npx supabase --version | tail -n 1 | tr -d '[:space:]')
+          echo "CLI de Supabase: $real (package.json: $esperada)"
+          if [ "$real" != "$esperada" ]; then
+            echo "::error::La versión del CLI ($real) no es la de package.json ($esperada)."
+            exit 1
+          fi
 
       # `link` no se conecta a la base: solo necesita el token (lectura de la configuración del
       # proyecto). La contraseña la usan los pasos que se conectan.
